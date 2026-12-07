@@ -13,7 +13,14 @@ jobs:
           java-version: 21
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platforms;android-37 build-tools;36.0.0"
+          packages: ""
+      - name: Install Android 37 platform
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --list 2>/dev/null | grep -oE "platforms;android-37[^ ]*" | sort -u
+          PKG=$(sdkmanager --list 2>/dev/null | grep -oE "platforms;android-37[^ ]*" | sort -u | head -1)
+          echo "Installing $PKG"
+          sdkmanager "$PKG" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
