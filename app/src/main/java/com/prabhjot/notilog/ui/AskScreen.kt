@@ -1,0 +1,281 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+
+package com.prabhjot.notilog.ui
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import com.prabhjot.notilog.AskPhase
+import com.prabhjot.notilog.AskState
+import com.prabhjot.notilog.ai.AiStatus
+
+private val suggestions = listOf(
+    "What did I miss today?",
+    "Did anyone message me last night?",
+    "Any delivery or order updates?",
+    "Summarize the last few hours",
+)
+
+@Composable
+fun AskScreen(
+    state: AskState,
+    aiStatus: AiStatus,
+    onAsk: (String) -> Unit,
+    onClear: () -> Unit,
+    onDownload: () -> Unit,
+) {
+    var input by rememberSaveable { mutableStateOf("") }
+    var expandedId by remember { mutableStateOf<Long?>(null) }
+    val focus = LocalFocusManager.current
+    val busy = state.phase == AskPhase.Searching || state.phase == AskPhase.Answering
+
+    fun submit(q: String = input) {
+        val question = q.trim()
+        if (question.isEmpty() || busy) return
+        input = question
+        focus.clearFocus()
+        onAsk(question)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 128.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        AiStatusCard(aiStatus, onDownload)
+
+        TextField(
+            value = input,
+            onValueChange = { input = it },
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text("Ask anything about your notifications") },
+            shape = RoundedCornerShape(28.dp),
+            maxLines = 4,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { submit() }),
+            trailingIcon = {
+                FilledIconButton(
+                    onClick = { submit() },
+                    enabled = input.isNotBlank() && !busy,
+                    modifier = Modifier.padding(end = 6.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Ask")
+                }
+            },
+            colors = TextFieldDefaults.colors(
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+            ),
+        )
+
+        AnimatedVisibility(visible = state.phase == AskPhase.Idle) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                suggestions.forEach { s ->
+                    SuggestionChip(onClick = { input = s; submit(s) }, label = { Text(s) })
+                }
+            }
+        }
+
+        AnswerCard(state, onClear)
+
+        if (state.sources.isNotEmpty() && state.phase != AskPhase.Searching) {
+            Text(
+                text = "Matching notifications",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                state.sources.forEachIndexed { i, e ->
+                    NotificationRow(
+                        entry = e,
+                        shape = segmentShape(i, state.sources.size),
+                        expanded = expandedId == e.id,
+                        onClick = { expandedId = if (expandedId == e.id) null else e.id },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiStatusCard(status: AiStatus, onDownload: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    when (status) {
+        AiStatus.Checking -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
+            LoadingIndicator(Modifier.size(32.dp))
+            Spacer(Modifier.width(12.dp))
+            Text("Checking for Gemini Nano…", style = MaterialTheme.typography.bodyMedium)
+        }
+
+        AiStatus.Ready -> Card(
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer),
+        ) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                ShapeBadge(
+                    icon = Icons.Filled.Star,
+                    spinning = true,
+                    container = scheme.tertiary,
+                    content = scheme.onTertiary,
+                    size = 48.dp,
+                    shape = MaterialShapes.SoftBurst.toShape(),
+                )
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text("Gemini Nano is ready", style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Runs on your phone. Nothing leaves the device.", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+
+        AiStatus.Downloadable -> Card(shape = RoundedCornerShape(28.dp)) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("One-time AI download", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Gemini Nano runs on-device through Android AICore. It needs to download once before you can ask questions.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = onDownload) { Text("Download Gemini Nano") }
+            }
+        }
+
+        is AiStatus.Downloading -> Card(shape = RoundedCornerShape(28.dp)) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val mb = status.bytes / (1024 * 1024)
+                Text(
+                    if (mb > 0) "Downloading Gemini Nano… $mb MB" else "Downloading Gemini Nano…",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text("You can leave this screen; Android finishes the download in the background.", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
+        is AiStatus.Unavailable -> Card(
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh),
+        ) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+                Icon(Icons.Filled.Info, contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    "On-device AI isn't available right now" +
+                        (status.reason?.let { " ($it)" } ?: "") +
+                        ". Questions still work as a keyword search. On Pixels, make sure AICore and " +
+                        "Android System Intelligence are up to date.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnswerCard(state: AskState, onClear: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    when (state.phase) {
+        AskPhase.Idle -> Unit
+
+        AskPhase.Searching -> Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                ContainedLoadingIndicator()
+                Spacer(Modifier.width(16.dp))
+                Text("Searching your notifications…", style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+
+        AskPhase.Answering, AskPhase.Done -> Card(
+            shape = RoundedCornerShape(32.dp),
+            colors = CardDefaults.cardColors(containerColor = scheme.secondaryContainer, contentColor = scheme.onSecondaryContainer),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                Modifier
+                    .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(state.question, style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer.copy(alpha = 0.75f))
+                if (state.answer.isBlank() && state.phase == AskPhase.Answering) {
+                    LoadingIndicator(Modifier.size(40.dp))
+                } else {
+                    Text(state.answer, style = MaterialTheme.typography.bodyLarge)
+                }
+                state.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                if (state.phase == AskPhase.Done) {
+                    TextButton(onClick = onClear, modifier = Modifier.align(Alignment.End)) { Text("New question") }
+                }
+            }
+        }
+
+        AskPhase.Error -> Card(
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = scheme.errorContainer, contentColor = scheme.onErrorContainer),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Couldn't answer that", style = MaterialTheme.typography.titleMedium)
+                Text(state.note.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onClear) { Text("Try again") }
+            }
+        }
+    }
+}
