@@ -2,7 +2,18 @@
 
 package com.prabhjot.notilog.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,6 +87,7 @@ fun AskScreen(
     var input by rememberSaveable { mutableStateOf("") }
     var expandedId by remember { mutableStateOf<Long?>(null) }
     val focus = LocalFocusManager.current
+    val haptics = LocalHapticFeedback.current
     val busy = state.phase == AskPhase.Searching || state.phase == AskPhase.Answering
 
     fun submit(q: String = input) {
@@ -83,6 +95,7 @@ fun AskScreen(
         if (question.isEmpty() || busy) return
         input = question
         focus.clearFocus()
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onAsk(question)
     }
 
@@ -120,7 +133,11 @@ fun AskScreen(
             ),
         )
 
-        AnimatedVisibility(visible = state.phase == AskPhase.Idle) {
+        AnimatedVisibility(
+            visible = state.phase == AskPhase.Idle,
+            enter = fadeIn(Motion.smooth()) + expandVertically(Motion.smooth()),
+            exit = fadeOut(Motion.snappy()) + shrinkVertically(Motion.smooth()),
+        ) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 suggestions.forEach { s ->
                     SuggestionChip(onClick = { input = s; submit(s) }, label = { Text(s) })
@@ -139,12 +156,15 @@ fun AskScreen(
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 state.sources.forEachIndexed { i, e ->
-                    NotificationRow(
-                        entry = e,
-                        shape = segmentShape(i, state.sources.size),
-                        expanded = expandedId == e.id,
-                        onClick = { expandedId = if (expandedId == e.id) null else e.id },
-                    )
+                    androidx.compose.runtime.key(state.question, e.id) {
+                        NotificationRow(
+                            entry = e,
+                            shape = segmentShape(i, state.sources.size),
+                            expanded = expandedId == e.id,
+                            onClick = { expandedId = if (expandedId == e.id) null else e.id },
+                            modifier = Modifier.staggeredEntrance(i, enabled = true),
+                        )
+                    }
                 }
             }
         }
@@ -230,8 +250,28 @@ private fun AiStatusCard(status: AiStatus, onDownload: () -> Unit) {
 
 @Composable
 private fun AnswerCard(state: AskState, onClear: () -> Unit) {
+    // Searching -> answer -> error morph into each other: new card scales up from 92% and fades in.
+    val stage = when (state.phase) {
+        AskPhase.Idle -> AskPhase.Idle
+        AskPhase.Searching -> AskPhase.Searching
+        AskPhase.Answering, AskPhase.Done -> AskPhase.Done
+        AskPhase.Error -> AskPhase.Error
+    }
+    AnimatedContent(
+        targetState = stage,
+        transitionSpec = {
+            (fadeIn(Motion.smooth()) + scaleIn(Motion.smooth(), initialScale = 0.92f))
+                .togetherWith(fadeOut(Motion.snappy()) + scaleOut(Motion.snappy(), targetScale = 0.96f))
+                .using(SizeTransform(clip = false))
+        },
+        label = "answer",
+    ) { shown -> AnswerCardContent(state, shown, onClear) }
+}
+
+@Composable
+private fun AnswerCardContent(state: AskState, shown: AskPhase, onClear: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    when (state.phase) {
+    when (if (shown == AskPhase.Done) state.phase.let { if (it == AskPhase.Answering) AskPhase.Answering else AskPhase.Done } else shown) {
         AskPhase.Idle -> Unit
 
         AskPhase.Searching -> Card(shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()) {
@@ -249,7 +289,7 @@ private fun AnswerCard(state: AskState, onClear: () -> Unit) {
         ) {
             Column(
                 Modifier
-                    .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+                    .animateContentSize(Motion.smooth())
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {

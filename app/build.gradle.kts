@@ -11,14 +11,30 @@ android {
         applicationId = "com.prabhjot.notilog"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    // A permanent key from repo secrets (set by CI) lets every new build install as an update
+    // over the old one, keeping your log and notification access. Falls back to the debug key.
+    val keystorePath = System.getenv("NOTILOG_KEYSTORE_PATH")
+    signingConfigs {
+        create("release") {
+            if (keystorePath != null) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("NOTILOG_KEYSTORE_PASSWORD")
+                keyAlias = "notilog"
+                keyPassword = System.getenv("NOTILOG_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName(if (keystorePath != null) "release" else "debug")
         }
     }
 

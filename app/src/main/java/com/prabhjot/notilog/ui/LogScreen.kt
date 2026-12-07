@@ -2,7 +2,19 @@
 
 package com.prabhjot.notilog.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,6 +76,13 @@ fun LogScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var appFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var expandedId by remember { mutableStateOf<Long?>(null) }
+
+    // Intro: rows composed in the first moment rise in, staggered. After that, rows just appear.
+    var intro by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(900)
+        intro = false
+    }
 
     val topApps = remember(entries) {
         entries.groupBy { it.pkg }
@@ -132,6 +151,7 @@ fun LogScreen(
             }
         }
 
+        var rowIndex = 0
         sections.forEach { (day, list) ->
             item(key = "header_$day") {
                 Text(
@@ -141,13 +161,21 @@ fun LogScreen(
                     modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 8.dp),
                 )
             }
+            val base = rowIndex
+            rowIndex += list.size
             itemsIndexed(list, key = { _, e -> e.id }) { i, e ->
                 NotificationRow(
                     entry = e,
                     shape = segmentShape(i, list.size),
                     expanded = expandedId == e.id,
                     onClick = { expandedId = if (expandedId == e.id) null else e.id },
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier
+                        .animateItem(
+                            fadeInSpec = Motion.gentle(),
+                            placementSpec = Motion.smooth(IntOffset.VisibilityThreshold),
+                            fadeOutSpec = Motion.smooth(),
+                        )
+                        .staggeredEntrance(base + i, intro),
                 )
             }
         }
@@ -173,17 +201,30 @@ private fun StatusCard(enabled: Boolean, count: Int, onGrantAccess: () -> Unit, 
                 content = if (enabled) scheme.onPrimary else scheme.onError,
             )
             Spacer(Modifier.width(16.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = if (enabled) "Logging is on" else "Logging is off",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    text = if (enabled) "$count notification${if (count == 1) "" else "s"} from the last 48 hours. " +
-                        "You can close the app; it keeps logging in the background."
-                    else "Give NotiLog notification access and it will keep a rolling 48-hour log.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                if (enabled) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        RollingNumber(count)
+                        Text(
+                            text = " in the last 48h",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(bottom = 6.dp),
+                        )
+                    }
+                    Text(
+                        text = "You can close the app; it keeps logging in the background.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    Text(
+                        text = "Give NotiLog notification access and it will keep a rolling 48-hour log.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
         if (!enabled) {
@@ -197,6 +238,27 @@ private fun StatusCard(enabled: Boolean, count: Int, onGrantAccess: () -> Unit, 
                 TextButton(onClick = onOpenAppInfo) { Text("Open App info") }
             }
         }
+    }
+}
+
+/** Number that rolls up or down like an odometer when it changes. */
+@Composable
+private fun RollingNumber(value: Int) {
+    AnimatedContent(
+        targetState = value,
+        transitionSpec = {
+            val up = targetState > initialState
+            (slideInVertically(Motion.smooth(IntOffset.VisibilityThreshold)) { if (up) it else -it } + fadeIn(Motion.smooth()))
+                .togetherWith(slideOutVertically(Motion.smooth(IntOffset.VisibilityThreshold)) { if (up) -it else it } + fadeOut(Motion.smooth()))
+                .using(SizeTransform(clip = false))
+        },
+        label = "count",
+    ) { n ->
+        Text(
+            text = n.toString(),
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 

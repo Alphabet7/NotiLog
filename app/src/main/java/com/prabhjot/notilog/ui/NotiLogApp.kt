@@ -8,9 +8,17 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,7 +73,7 @@ fun NotiLogApp(vm: MainViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val haptics = LocalHapticFeedback.current
 
     Scaffold(
         modifier = Modifier
@@ -92,7 +100,17 @@ fun NotiLogApp(vm: MainViewModel) {
         ) {
             AnimatedContent(
                 targetState = tab,
-                transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
+                // Direction-aware push, like moving between iOS tabs/pages: the new screen
+                // slides in from the side you're heading toward with a slight scale settle.
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1 else -1
+                    (slideInHorizontally(Motion.smooth(IntOffset.VisibilityThreshold)) { w -> dir * w / 5 } +
+                        fadeIn(Motion.smooth()) + scaleIn(Motion.smooth(), initialScale = 0.97f))
+                        .togetherWith(
+                            slideOutHorizontally(Motion.smooth(IntOffset.VisibilityThreshold)) { w -> -dir * w / 5 } +
+                                fadeOut(Motion.snappy()) + scaleOut(Motion.smooth(), targetScale = 0.97f)
+                        )
+                },
                 label = "tab",
             ) { t ->
                 if (t == 0) {
@@ -121,9 +139,15 @@ fun NotiLogApp(vm: MainViewModel) {
                     .navigationBarsPadding()
                     .padding(bottom = 16.dp),
             ) {
-                TabToggle("Log", Icons.Filled.Notifications, tab == 0) { tab = 0 }
+                TabToggle("Log", Icons.Filled.Notifications, tab == 0) {
+                    if (tab != 0) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    tab = 0
+                }
                 Spacer(Modifier.width(4.dp))
-                TabToggle("Ask AI", Icons.Filled.Star, tab == 1) { tab = 1 }
+                TabToggle("Ask AI", Icons.Filled.Star, tab == 1) {
+                    if (tab != 1) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    tab = 1
+                }
             }
         }
     }

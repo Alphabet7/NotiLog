@@ -24,16 +24,29 @@ jobs:
           echo "Installing $PKG"
           sdkmanager "$PKG" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew assembleDebug --stacktrace
+      - name: Load signing key from repo secrets
+        env:
+          KS_B64: ${{ secrets.NOTILOG_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.NOTILOG_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/notilog.jks"
+            echo "NOTILOG_KEYSTORE_PATH=$RUNNER_TEMP/notilog.jks" >> "$GITHUB_ENV"
+            echo "NOTILOG_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "Using permanent signing key"
+          else
+            echo "::warning::No signing secrets set; using a throwaway debug key"
+          fi
+      - run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: NotiLog-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/release/*.apk
       - name: Publish APK as the "latest" release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk NotiLog.apk
+          cp app/build/outputs/apk/release/app-release.apk NotiLog.apk
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest NotiLog.apk --title "NotiLog (latest build)" --notes "Built from ${GITHUB_SHA::7}. Download NotiLog.apk on your phone and install it."
