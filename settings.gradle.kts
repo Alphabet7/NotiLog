@@ -12,5 +12,16 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "NotiLog"
-include(":app")
+rootProject.name = "PixelApps"
+
+// Shared design system (theme, motion, shapes) used by every app.
+include(":core")
+
+// Every folder in apps/ with a build.gradle.kts is an app, picked up automatically.
+file("apps").listFiles()
+    ?.filter { File(it, "build.gradle.kts").exists() }
+    ?.sortedBy { it.name }
+    ?.forEach { dir ->
+        include(":${dir.name}")
+        project(":${dir.name}").projectDir = dir
+    }

@@ -2,6 +2,8 @@
 
 package com.prabhjot.notilog.ui
 
+import com.prabhjot.core.ui.*
+
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent

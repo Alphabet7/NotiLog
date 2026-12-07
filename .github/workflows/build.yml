@@ -1,52 +1,99 @@
-name: Build APK
+name: Build & release apps
+
+# Every push to main builds every app in apps/. Each app whose code changed (or everything,
+# if core/build files changed) gets its own GitHub release: <app>-v1.<run>, asset <app>-1.<run>.apk.
+# Obtainium on the phone watches these releases and installs updates.
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
       - uses: android-actions/setup-android@v3
         with:
           packages: ""
-      - name: Install Android 37 platform
+
+      - name: Install newest Android 37 platform
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager --list 2>/dev/null | grep -oE "platforms;android-37[^ ]*" | sort -u
           PKG=$(sdkmanager --list 2>/dev/null | grep -oE "platforms;android-37[^ ]*" | sort -u | head -1)
           echo "Installing $PKG"
           sdkmanager "$PKG" "build-tools;36.0.0"
+
       - uses: gradle/actions/setup-gradle@v4
+
       - name: Load signing key from repo secrets
         env:
-          KS_B64: ${{ secrets.NOTILOG_KEYSTORE_BASE64 }}
-          KS_PASS: ${{ secrets.NOTILOG_KEYSTORE_PASSWORD }}
+          KS_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/notilog.jks"
-            echo "NOTILOG_KEYSTORE_PATH=$RUNNER_TEMP/notilog.jks" >> "$GITHUB_ENV"
-            echo "NOTILOG_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "SIGNING_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
             echo "Using permanent signing key"
           else
-            echo "::warning::No signing secrets set; using a throwaway debug key"
+            echo "::warning::No signing secrets set; using a throwaway debug key (updates won't install over each other)"
           fi
-      - run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NotiLog-apk
-          path: app/build/outputs/apk/release/*.apk
-      - name: Publish APK as the "latest" release
-        if: github.ref == 'refs/heads/main'
+
+      - name: Build all apps
+        run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
+
+      - name: Publish changed apps
         env:
           GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk NotiLog.apk
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest NotiLog.apk --title "NotiLog (latest build)" --notes "Built from ${GITHUB_SHA::7}. Download NotiLog.apk on your phone and install it."
+          set -e
+          VERSION="1.${GITHUB_RUN_NUMBER}"
+          # Old single-app release from before the multi-app setup.
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+
+          if [ "$EVENT" = "workflow_dispatch" ] || [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            CHANGED="ALL"
+          else
+            CHANGED=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          fi
+
+          for dir in apps/*/; do
+            app=$(basename "$dir")
+            [ -f "$dir/build.gradle.kts" ] || continue
+            if [ "$CHANGED" != "ALL" ] && ! echo "$CHANGED" | grep -qE "^(apps/$app/|core/|gradle/|build.gradle.kts|settings.gradle.kts|gradle.properties|\.github/)"; then
+              echo "$app: unchanged, skipping"
+              continue
+            fi
+            apk="$dir/build/outputs/apk/release/$app-release.apk"
+            [ -f "$apk" ] || { echo "::error::$apk missing"; exit 1; }
+            cp "$apk" "$app-$VERSION.apk"
+            gh release create "$app-v$VERSION" "$app-$VERSION.apk" \
+              --title "$app $VERSION" \
+              --notes "Automatic build of $app from ${GITHUB_SHA::7}. Install with Obtainium or download the APK." \
+              --latest=false
+            echo "$app: published $VERSION"
+
+            # Keep only the 3 newest releases per app.
+            gh release list --limit 200 --json tagName,createdAt \
+              --jq "[.[] | select(.tagName | startswith(\"$app-v\"))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName" \
+              | while read -r old; do gh release delete "$old" --yes --cleanup-tag || true; done
+          done

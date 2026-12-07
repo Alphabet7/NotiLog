@@ -1,4 +1,4 @@
-package com.prabhjot.notilog.ui.theme
+package com.prabhjot.core.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 /** Material 3 Expressive: wallpaper-based dynamic color + the springy expressive motion scheme. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun NotiLogTheme(content: @Composable () -> Unit) {
+fun AppTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val colors = if (isSystemInDarkTheme()) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     MaterialExpressiveTheme(

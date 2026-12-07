@@ -2,6 +2,8 @@
 
 package com.prabhjot.notilog.ui
 
+import com.prabhjot.core.ui.*
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState

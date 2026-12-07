@@ -2,6 +2,8 @@
 
 package com.prabhjot.notilog.ui
 
+import com.prabhjot.core.ui.*
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -73,58 +75,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * iOS-style motion: critically-damped-ish springs with just a hint of overshoot,
- * instead of fixed-duration easing curves. Everything interruptible, nothing linear.
- */
-object Motion {
-    fun <T> smooth(visibilityThreshold: T? = null): SpringSpec<T> =
-        spring(dampingRatio = 0.86f, stiffness = 380f, visibilityThreshold = visibilityThreshold)
-
-    fun <T> snappy(visibilityThreshold: T? = null): SpringSpec<T> =
-        spring(dampingRatio = 0.72f, stiffness = 700f, visibilityThreshold = visibilityThreshold)
-
-    fun <T> gentle(visibilityThreshold: T? = null): SpringSpec<T> =
-        spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessLow, visibilityThreshold = visibilityThreshold)
-}
-
-/** Shrinks slightly while pressed and springs back on release, like iOS list cells and buttons. */
-@Composable
-fun Modifier.springPress(interactionSource: MutableInteractionSource, pressedScale: Float = 0.965f): Modifier {
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = Motion.snappy(),
-        label = "press",
-    )
-    return this.graphicsLayer {
-        scaleX = scale
-        scaleY = scale
-    }
-}
-
-/**
- * Rises and fades in once, staggered by [index]. Rows composed with [enabled] = false
- * (e.g. while scrolling later) just appear, so scrolling never replays the intro.
- */
-@Composable
-fun Modifier.staggeredEntrance(index: Int, enabled: Boolean): Modifier {
-    val progress = remember { Animatable(if (enabled) 0f else 1f) }
-    LaunchedEffect(Unit) {
-        if (progress.value < 1f) {
-            delay(index.coerceAtMost(12) * 40L)
-            progress.animateTo(1f, Motion.gentle())
-        }
-    }
-    return this.graphicsLayer {
-        alpha = progress.value.coerceIn(0f, 1f)
-        translationY = (1f - progress.value) * 28.dp.toPx()
-        val s = 0.96f + 0.04f * progress.value
-        scaleX = s
-        scaleY = s
-    }
-}
-
-/**
  * Revealed when a notification is expanded. "Open" fires the notification's own tap action
  * (straight into that chat/email/etc.); if the app has since withdrawn it, opens the app instead.
  */
@@ -172,18 +122,6 @@ private fun OpenActions(entry: NotificationEntry) {
     }
 }
 
-/** Expressive "segmented list" shapes: big outer corners, tight inner corners. */
-fun segmentShape(index: Int, count: Int): Shape {
-    val big = 24.dp
-    val small = 6.dp
-    return when {
-        count == 1 -> RoundedCornerShape(big)
-        index == 0 -> RoundedCornerShape(big, big, small, small)
-        index == count - 1 -> RoundedCornerShape(small, small, big, big)
-        else -> RoundedCornerShape(small)
-    }
-}
-
 private object AppIcons {
     private val cache = LruCache<String, ImageBitmap>(80)
 
@@ -216,42 +154,6 @@ fun AppIcon(pkg: String, label: String, size: Dp, modifier: Modifier = Modifier)
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
-    }
-}
-
-/** A slowly spinning Material shape with an icon inside — the "alive" indicator. */
-@Composable
-fun ShapeBadge(
-    icon: ImageVector = Icons.Filled.Notifications,
-    spinning: Boolean,
-    container: Color,
-    content: Color,
-    size: Dp = 64.dp,
-    shape: Shape = MaterialShapes.Cookie9Sided.toShape(),
-) {
-    val transition = rememberInfiniteTransition(label = "badge")
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing)),
-        label = "rotation",
-    )
-    Box(
-        modifier = Modifier
-            .size(size)
-            .graphicsLayer { rotationZ = if (spinning) rotation else 0f }
-            .clip(shape)
-            .background(container),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier
-                .size(size * 0.45f)
-                .graphicsLayer { rotationZ = if (spinning) -rotation else 0f },
-        )
     }
 }
 

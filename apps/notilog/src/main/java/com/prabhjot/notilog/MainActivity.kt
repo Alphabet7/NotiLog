@@ -6,7 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.prabhjot.notilog.ui.NotiLogApp
-import com.prabhjot.notilog.ui.theme.NotiLogTheme
+import com.prabhjot.core.ui.AppTheme
 
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            NotiLogTheme { NotiLogApp(vm) }
+            AppTheme { NotiLogApp(vm) }
         }
     }
 
