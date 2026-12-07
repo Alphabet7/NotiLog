@@ -58,6 +58,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prabhjot.notilog.MainViewModel
 import com.prabhjot.notilog.service.NotificationLoggerService
@@ -70,10 +79,23 @@ fun NotiLogApp(vm: MainViewModel) {
     val aiStatus by vm.aiStatus.collectAsStateWithLifecycle()
     val askState by vm.ask.collectAsStateWithLifecycle()
 
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val pager = rememberPagerState(pageCount = { 2 })
+    val scope = rememberCoroutineScope()
     var confirmClear by remember { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val haptics = LocalHapticFeedback.current
+
+    // Haptic tick whenever the page you're on changes, whether by swipe or by tapping the toolbar.
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage }.drop(1).collect {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+    }
+
+    // Ask AI is "active" only while it's fully on screen and not being swiped.
+    // Starting a swipe away drops the keyboard immediately.
+    val askActive = pager.settledPage == 1 && !pager.isScrollInProgress
+    val page = pager.targetPage
 
     Scaffold(
         modifier = Modifier
@@ -81,9 +103,18 @@ fun NotiLogApp(vm: MainViewModel) {
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
-                title = { Text(if (tab == 0) "Notification log" else "Ask AI") },
+                title = {
+                    AnimatedContent(
+                        targetState = page,
+                        transitionSpec = {
+                            (fadeIn(Motion.smooth()) + scaleIn(Motion.smooth(), initialScale = 0.96f))
+                                .togetherWith(fadeOut(Motion.snappy()))
+                        },
+                        label = "title",
+                    ) { p -> Text(if (p == 0) "Notification log" else "Ask AI") }
+                },
                 actions = {
-                    if (tab == 0 && entries.isNotEmpty()) {
+                    if (page == 0 && entries.isNotEmpty()) {
                         IconButton(onClick = { confirmClear = true }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Clear log")
                         }
@@ -98,36 +129,41 @@ fun NotiLogApp(vm: MainViewModel) {
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding())
         ) {
-            AnimatedContent(
-                targetState = tab,
-                // Direction-aware push, like moving between iOS tabs/pages: the new screen
-                // slides in from the side you're heading toward with a slight scale settle.
-                transitionSpec = {
-                    val dir = if (targetState > initialState) 1 else -1
-                    (slideInHorizontally(Motion.smooth(IntOffset.VisibilityThreshold)) { w -> dir * w / 5 } +
-                        fadeIn(Motion.smooth()) + scaleIn(Motion.smooth(), initialScale = 0.97f))
-                        .togetherWith(
-                            slideOutHorizontally(Motion.smooth(IntOffset.VisibilityThreshold)) { w -> -dir * w / 5 } +
-                                fadeOut(Motion.snappy()) + scaleOut(Motion.smooth(), targetScale = 0.97f)
+            HorizontalPager(
+                state = pager,
+                beyondViewportPageCount = 1,
+                modifier = Modifier.fillMaxSize(),
+            ) { index ->
+                // iOS-style depth while swiping: the page leaving shrinks and dims slightly.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val offset = ((pager.currentPage - index) + pager.currentPageOffsetFraction)
+                                .absoluteValue.coerceIn(0f, 1f)
+                            val scale = 1f - 0.06f * offset
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = 1f - 0.35f * offset
+                        }
+                ) {
+                    if (index == 0) {
+                        LogScreen(
+                            entries = entries,
+                            enabled = enabled,
+                            onGrantAccess = { openListenerSettings(context) },
+                            onOpenAppInfo = { openAppInfo(context) },
                         )
-                },
-                label = "tab",
-            ) { t ->
-                if (t == 0) {
-                    LogScreen(
-                        entries = entries,
-                        enabled = enabled,
-                        onGrantAccess = { openListenerSettings(context) },
-                        onOpenAppInfo = { openAppInfo(context) },
-                    )
-                } else {
-                    AskScreen(
-                        state = askState,
-                        aiStatus = aiStatus,
-                        onAsk = vm::ask,
-                        onClear = vm::resetAsk,
-                        onDownload = vm::downloadAi,
-                    )
+                    } else {
+                        AskScreen(
+                            state = askState,
+                            aiStatus = aiStatus,
+                            active = askActive,
+                            onAsk = vm::ask,
+                            onClear = vm::resetAsk,
+                            onDownload = vm::downloadAi,
+                        )
+                    }
                 }
             }
 
@@ -139,14 +175,12 @@ fun NotiLogApp(vm: MainViewModel) {
                     .navigationBarsPadding()
                     .padding(bottom = 16.dp),
             ) {
-                TabToggle("Log", Icons.Filled.Notifications, tab == 0) {
-                    if (tab != 0) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    tab = 0
+                TabToggle("Log", Icons.Filled.Notifications, page == 0) {
+                    scope.launch { pager.animateScrollToPage(0, animationSpec = Motion.smooth()) }
                 }
                 Spacer(Modifier.width(4.dp))
-                TabToggle("Ask AI", Icons.Filled.Star, tab == 1) {
-                    if (tab != 1) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    tab = 1
+                TabToggle("Ask AI", Icons.Filled.Star, page == 1) {
+                    scope.launch { pager.animateScrollToPage(1, animationSpec = Motion.smooth()) }
                 }
             }
         }

@@ -13,6 +13,11 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +85,7 @@ private val suggestions = listOf(
 fun AskScreen(
     state: AskState,
     aiStatus: AiStatus,
+    active: Boolean,
     onAsk: (String) -> Unit,
     onClear: () -> Unit,
     onDownload: () -> Unit,
@@ -88,6 +94,25 @@ fun AskScreen(
     var expandedId by remember { mutableStateOf<Long?>(null) }
     val focus = LocalFocusManager.current
     val haptics = LocalHapticFeedback.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusRequester = remember { FocusRequester() }
+
+    // Land on Ask AI -> keyboard up, suggestions showing. Start swiping away -> keyboard down,
+    // so the swipe back always works. Doesn't pop the keyboard over an answer you're reading.
+    LaunchedEffect(active) {
+        if (active && state.phase == AskPhase.Idle) {
+            delay(60)
+            try {
+                focusRequester.requestFocus()
+                keyboard?.show()
+            } catch (_: IllegalStateException) {
+                // Field not attached yet; harmless.
+            }
+        } else if (!active) {
+            focus.clearFocus()
+            keyboard?.hide()
+        }
+    }
     val busy = state.phase == AskPhase.Searching || state.phase == AskPhase.Answering
 
     fun submit(q: String = input) {
@@ -111,7 +136,9 @@ fun AskScreen(
         TextField(
             value = input,
             onValueChange = { input = it },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
             placeholder = { Text("Ask anything about your notifications") },
             shape = RoundedCornerShape(28.dp),
             maxLines = 4,

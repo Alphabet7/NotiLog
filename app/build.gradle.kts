@@ -11,8 +11,8 @@ android {
         applicationId = "com.prabhjot.notilog"
         minSdk = 31
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     // A permanent key from repo secrets (set by CI) lets every new build install as an update

@@ -60,6 +60,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import android.content.Context
+import android.widget.Toast
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import com.prabhjot.notilog.service.NotificationActions
 import android.util.LruCache
 import com.prabhjot.notilog.ai.NotificationSearch
 import com.prabhjot.notilog.data.NotificationEntry
@@ -116,6 +121,54 @@ fun Modifier.staggeredEntrance(index: Int, enabled: Boolean): Modifier {
         val s = 0.96f + 0.04f * progress.value
         scaleX = s
         scaleY = s
+    }
+}
+
+/**
+ * Revealed when a notification is expanded. "Open" fires the notification's own tap action
+ * (straight into that chat/email/etc.); if the app has since withdrawn it, opens the app instead.
+ */
+@Composable
+private fun OpenActions(entry: NotificationEntry) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val direct = remember(entry.key) { NotificationActions.canOpenDirectly(entry.key) }
+    val interaction = remember { MutableInteractionSource() }
+
+    Row(
+        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilledTonalButton(
+            onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                when (NotificationActions.open(context, entry.key, entry.pkg)) {
+                    NotificationActions.Result.OpenedNotification -> Unit
+                    NotificationActions.Result.OpenedApp -> if (direct) {
+                        Toast.makeText(context, "That notification expired, so ${entry.app} was opened instead", Toast.LENGTH_SHORT).show()
+                    }
+                    NotificationActions.Result.Failed ->
+                        Toast.makeText(context, "Couldn't open ${entry.app}", Toast.LENGTH_SHORT).show()
+                }
+            },
+            interactionSource = interaction,
+            modifier = Modifier.springPress(interaction, pressedScale = 0.93f),
+        ) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize),
+            )
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text(if (direct) "Open" else "Open ${entry.app}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+    if (!direct) {
+        Text(
+            text = "The original notification is gone, so this opens the app.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline,
+        )
     }
 }
 
@@ -267,6 +320,7 @@ fun NotificationRow(
                     )
                 }
                 if (expanded) {
+                    OpenActions(entry)
                     val extra = listOfNotNull(
                         entry.subText,
                         "${NotificationSearch.dayLabel(entry.postTime)} at ${NotificationSearch.timeLabel(entry.postTime)}",

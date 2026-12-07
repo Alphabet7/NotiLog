@@ -21,6 +21,13 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class NotificationLoggerService : NotificationListenerService() {
 
+    companion object {
+        /** The live, connected listener (null when notification access is off). */
+        @Volatile
+        var instance: NotificationLoggerService? = null
+            private set
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var store: NotificationStore
 
@@ -31,6 +38,7 @@ class NotificationLoggerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        instance = this
         // Catch whatever is already sitting in the shade when we (re)connect.
         scope.launch {
             val active = try {
@@ -49,15 +57,18 @@ class NotificationLoggerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        if (instance === this) instance = null
         requestRebind(ComponentName(this, NotificationLoggerService::class.java))
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         scope.cancel()
         super.onDestroy()
     }
 
     private fun log(sbn: StatusBarNotification) {
+        NotificationActions.remember(sbn)
         try {
             val entry = NotificationParser.parse(this, sbn) ?: return
             store.insert(entry)
