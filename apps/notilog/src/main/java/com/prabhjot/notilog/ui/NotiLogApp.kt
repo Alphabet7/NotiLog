@@ -250,7 +250,7 @@ fun NotiLogApp(vm: MainViewModel) {
             }
 
             // Slides away while typing so it never floats over the keyboard.
-            AnimatedVisibility(
+            androidx.compose.animation.AnimatedVisibility(
                 visible = !imeVisible,
                 enter = slideInVertically(Motion.smooth(IntOffset.VisibilityThreshold)) { it * 2 } + fadeIn(Motion.smooth()),
                 exit = slideOutVertically(Motion.snappy(IntOffset.VisibilityThreshold)) { it * 2 } + fadeOut(Motion.snappy()),
