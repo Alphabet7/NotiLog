@@ -17,6 +17,8 @@ android {
         targetSdk = 36
         versionCode = 100 + ciRun
         versionName = "1.$ciRun"
+        // Pixel 10 Pro XL is arm64-only: drop native code for other chips (much smaller APKs).
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     // One permanent key (from repo secrets) so every build installs as an update.
