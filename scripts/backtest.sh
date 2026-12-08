@@ -35,10 +35,11 @@ fi
 P=com.prabhjot.bambu
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
 start $P
-need "Printer IP address" bambu && adb shell input text "192.168.1.250"
-need "Serial number" bambu && adb shell input text "TESTSERIAL01"
-need "Access code" bambu && adb shell input text "12345678"
-hide_kb
+sleep 3 # let the update banner settle so taps don't land on a shifting layout
+need "Printer IP address" bambu && adb shell input text "192.168.1.250"; hide_kb
+need "Serial number" bambu && adb shell input text "TESTSERIAL01"; hide_kb
+need "Access code" bambu && adb shell input text "12345678"; hide_kb
+check $P "Bambu: closing keyboard keeps setup open" "Save and connect"
 if need "Save and connect" bambu; then
   sleep 4
   if need "Printer settings" bambu; then sleep 2; back; check $P "Bambu settings -> dashboard" "Print Monitor"; fi

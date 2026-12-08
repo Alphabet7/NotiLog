@@ -37,6 +37,8 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 - Use `androidx.activity.compose.BackHandler` per state, plus `com.prabhjot.core.ui.ScrollToTopOnBack(state)`
   on every scrollable main screen. Inner handlers registered later run first.
 - When fixing back behavior (or any shared UX behavior), apply it to ALL apps in the same change.
+- Keyboard: every screen with a text field must keep it visible above the keyboard (`imePadding()` on the
+  scroll container, or a bottom-anchored input like NotiLog's Ask AI). Never let back-to-close-keyboard leave a screen.
 - `scripts/backtest.sh` (run by the emulator workflow) drives each app's sub-screens and fails CI if back exits;
   extend it whenever a new screen/mode is added.
 
