@@ -11,10 +11,14 @@ def find(label):
     xml = dump()
     for node in re.finditer(r"<node [^>]*>", xml):
         n = node.group(0)
-        text = re.search(r'text="([^"]*)"', n).group(1)
-        desc = re.search(r'content-desc="([^"]*)"', n).group(1)
+        t = re.search(r' text="([^"]*)"', n)
+        d = re.search(r'content-desc="([^"]*)"', n)
+        text = t.group(1) if t else ""
+        desc = d.group(1) if d else ""
         if label.lower() in (text.lower(), desc.lower()) or (len(label) > 6 and label.lower() in text.lower()):
             b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+            if not b:
+                continue
             x1, y1, x2, y2 = map(int, b.groups())
             return (x1 + x2) // 2, (y1 + y2) // 2
     return None

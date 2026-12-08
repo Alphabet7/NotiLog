@@ -11,37 +11,39 @@ check() { # pkg description expected_text
   if in_app "$1" && ui has "$3" >/dev/null; then echo "PASS back: $2"
   else echo "::error::FAIL back: $2 (app exited or wrong screen; expected \"$3\")"; front; fail=1; fi
 }
+need() { ui tap "$1" || { echo "::error::FAIL back test: couldn't reach \"$1\" ($2)"; fail=1; return 1; }; }
+hide_kb() { adb shell input keyevent KEYCODE_ESCAPE; sleep 1; }
 start() { adb shell am force-stop "$1"; adb shell monkey -p "$1" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 7; }
 
 # --- NotiLog: Ask AI tab -> back -> Log tab
 P=com.prabhjot.notilog; start $P
-if ui tap "Ask AI"; then sleep 3; back; back; check $P "NotiLog Ask AI -> Log" "Notification log"; fi
+if need "Ask AI" notilog; then sleep 3; hide_kb; back; check $P "NotiLog Ask AI -> Log" "Notification log"; fi
 
 # --- Screenshot Brain: open a screenshot -> back -> grid; search -> back clears search
 P=com.prabhjot.shots
-adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_ci_test.png
-adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/Screenshots/Screenshot_ci_test.png >/dev/null 2>&1
-start $P; sleep 5
-if ui tap "Open screenshot"; then sleep 3; back; check $P "Shots screenshot -> grid" "Screenshot Brain"
-else echo "::warning::no screenshot tile found to open"; fi
-if ui tap "Search anything you screenshotted"; then
-  adb shell input text "grease"; sleep 2; back; back; check $P "Shots search -> cleared" "Search anything you screenshotted"
+# A real system screenshot (lands in Pictures/Screenshots and MediaStore like on the phone).
+adb shell input keyevent KEYCODE_SYSRQ; sleep 4
+start $P; sleep 6
+if need "Open screenshot" shots; then sleep 3; back; check $P "Shots screenshot -> grid" "Screenshot Brain"; fi
+if need "Search anything you screenshotted" shots; then
+  adb shell input text "grease"; sleep 2; hide_kb; back; check $P "Shots search -> cleared" "Search anything you screenshotted"
 fi
 
 # --- Print Monitor: set up -> open settings -> back -> dashboard
 P=com.prabhjot.bambu
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
 start $P
-ui tap "Printer IP address" && adb shell input text "192.168.1.250" && back
-ui tap "Serial number" && adb shell input text "TESTSERIAL01" && back
-ui tap "Access code" && adb shell input text "12345678" && back
-if ui tap "Save and connect"; then
+need "Printer IP address" bambu && adb shell input text "192.168.1.250"
+need "Serial number" bambu && adb shell input text "TESTSERIAL01"
+need "Access code" bambu && adb shell input text "12345678"
+hide_kb
+if need "Save and connect" bambu; then
   sleep 4
-  if ui tap "Printer settings"; then sleep 2; back; check $P "Bambu settings -> dashboard" "Print Monitor"; fi
+  if need "Printer settings" bambu; then sleep 2; back; check $P "Bambu settings -> dashboard" "Print Monitor"; fi
 fi
 
 # --- Ride Dash: settings dialog -> back closes dialog, app stays
 P=com.prabhjot.vesc; start $P
-if ui tap "Settings"; then sleep 2; back; check $P "VESC settings dialog -> closed" "Ride Dash"; fi
+if need "Settings" vesc; then sleep 2; back; check $P "VESC settings dialog -> closed" "Ride Dash"; fi
 
 exit $fail
