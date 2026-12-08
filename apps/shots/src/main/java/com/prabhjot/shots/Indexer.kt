@@ -116,8 +116,11 @@ class Describer {
     private val model: GenerativeModel by lazy { Generation.getClient() }
 
     suspend fun available(): Boolean = try {
-        model.checkStatus() == FeatureStatus.AVAILABLE
-    } catch (_: Exception) {
+        val s = model.checkStatus()
+        android.util.Log.i("ShotsAI", "checkStatus=$s")
+        s == FeatureStatus.AVAILABLE
+    } catch (e: Exception) {
+        android.util.Log.e("ShotsAI", "checkStatus failed", e)
         false
     }
 

@@ -11,3 +11,9 @@
 -keep class * extends androidx.work.InputMerger { <init>(); }
 # androidx.startup initializers are listed in the manifest and created reflectively.
 -keep class * implements androidx.startup.Initializer { <init>(); }
+
+# ML Kit (incl. Gemini Nano / GenAI) discovers its components via manifest meta-data and creates them
+# by reflection; without these constructors the GenAI client ends up null (NullPointerException).
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
+-keep class com.google.mlkit.common.internal.** { <init>(...); }
+-keep class com.google.mlkit.common.sdkinternal.** { *; }

@@ -46,14 +46,16 @@ class NotificationAi {
 
     /** Never hides the cause: the exact status / AICore error ends up in the UI with a matching fix. */
     suspend fun status(): AiStatus = try {
-        when (val s = model.checkStatus()) {
+        when (val s = model.checkStatus().also { android.util.Log.i("NotiLogAI", "checkStatus=$it") }) {
             FeatureStatus.AVAILABLE -> AiStatus.Ready
             FeatureStatus.DOWNLOADABLE -> AiStatus.Downloadable
             FeatureStatus.DOWNLOADING -> AiStatus.Downloading(0)
             else -> AiStatus.Unavailable("AICore reports Gemini Nano as unavailable (status $s)")
         }
     } catch (e: Exception) {
-        AiStatus.Unavailable("${e.javaClass.simpleName}: ${e.message ?: "no details"}")
+        android.util.Log.e("NotiLogAI", "checkStatus failed", e)
+        val where = e.stackTrace.firstOrNull()?.let { " at ${it.className}.${it.methodName}" }.orEmpty()
+        AiStatus.Unavailable("${e.javaClass.simpleName}: ${e.message ?: "no message"}$where")
     }
 
     fun download(): Flow<AiStatus> = model.download().map { s ->
