@@ -35,6 +35,7 @@ class MonitorService : Service() {
     companion object {
         private const val CH_LIVE = "live"
         private const val CH_IDLE = "idle"
+        private const val CH_COMPACT = "compact"
         private const val CH_ALERT = "alerts"
         private const val ID_ONGOING = 1
         private const val ID_ALERT = 2
@@ -45,6 +46,13 @@ class MonitorService : Service() {
         fun start(context: Context) {
             if (PrinterConfig.load(context) == null) return
             ContextCompat.startForegroundService(context, Intent(context, MonitorService::class.java))
+        }
+
+        private val refreshTick = MutableStateFlow(0)
+
+        /** Re-render the notification now (style changed, button tapped, notification dismissed). */
+        fun refresh() {
+            refreshTick.value = refreshTick.value + 1
         }
 
         fun restart(context: Context) {
@@ -67,6 +75,15 @@ class MonitorService : Service() {
         LiveUpdates.ensureChannel(this, CH_LIVE, "Live print progress", NotificationManager.IMPORTANCE_DEFAULT)
         LiveUpdates.ensureChannel(this, CH_IDLE, "Watching printer (idle)", NotificationManager.IMPORTANCE_MIN)
         LiveUpdates.ensureChannel(this, CH_ALERT, "Print finished / failed", NotificationManager.IMPORTANCE_HIGH, silent = false)
+        LiveUpdates.ensureChannel(this, CH_COMPACT, "Print progress (compact)", NotificationManager.IMPORTANCE_LOW)
+        scope.launch {
+            refreshTick.collect {
+                if (it > 0) {
+                    lastPostedKey = ""
+                    updateOngoing(_status.value, 0)
+                }
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -152,6 +169,7 @@ class MonitorService : Service() {
                 val offline = _status.value.copy(configured = true, connected = false, error = msg)
                 _status.value = offline
                 updateOngoing(offline, offlineFor = System.currentTimeMillis() - disconnectedSince)
+                PrintWidget.push(this, offline)
                 delay(backoffMs)
                 backoffMs = (backoffMs * 2).coerceAtMost(60_000L)
             } finally {
@@ -176,39 +194,108 @@ class MonitorService : Service() {
         previousError = s.printError
         if (s.gcodeState.isNotEmpty()) previousState = s.gcodeState
         updateOngoing(s, offlineFor = 0)
+        PrintWidget.push(this, s)
     }
 
+    @Synchronized
     private fun updateOngoing(s: PrinterStatus, offlineFor: Long) {
         val nm = getSystemService(NotificationManager::class.java)
         val notification = if (s.isPrinting) {
             val name = s.jobName.ifBlank { "Print" }
+            val offline = !s.connected && offlineFor > 60_000
             val detail = buildList {
-                if (!s.connected && offlineFor > 60_000) add("Printer unreachable · last ${s.percent}%")
+                if (offline) add("Printer unreachable · last ${s.percent}%")
                 else {
                     if (s.gcodeState == "PAUSE") add("Paused")
+                    if (s.gcodeState == "PREPARE") add("Heating up")
                     if (s.totalLayers > 0) add("Layer ${s.layer}/${s.totalLayers}")
                     if (s.remainingMin > 0) add("${formatMinutes(s.remainingMin)} left")
                 }
             }.joinToString(" · ")
-            val chip = when {
-                s.gcodeState == "PAUSE" -> "Paused"
-                s.remainingMin > 0 -> formatMinutes(s.remainingMin)
-                else -> "${s.percent}%"
-            }
-            val key = "p|$name|$detail|$chip|${s.percent}"
+
+            val job = s.jobKey
+            val override = NotifPrefs.override(this, job)
+            // Swiped away: stay gone for the rest of this print (finish/fail alerts still arrive).
+            if (override == NotifPrefs.DISMISSED) return
+            val style = override?.let { runCatching { NotifStyle.valueOf(it) }.getOrNull() } ?: NotifPrefs.default(this)
+
+            val key = "p|$style|$name|$detail|${s.percent}|${s.gcodeState}"
             if (key == lastPostedKey) return
             lastPostedKey = key
-            LiveUpdates.progress(
-                context = this,
-                channelId = CH_LIVE,
-                smallIcon = R.drawable.ic_stat,
-                title = "$name · ${s.percent}%",
-                text = detail.ifBlank { s.stateLabel },
-                chip = chip,
-                progress = s.percent,
-                color = 0xFF2E7D32.toInt(),
-                contentIntent = openApp(),
-            )
+
+            val counting = s.gcodeState == "RUNNING" && s.remainingMin > 0 && !offline
+            val heating = s.gcodeState == "PREPARE" || s.gcodeState == "SLICING"
+            val dismissed = NotifActionReceiver.intent(this, NotifActionReceiver.DISMISSED, job, 10)
+            when (style) {
+                NotifStyle.LIVE -> LiveUpdates.progress(
+                    context = this,
+                    channelId = CH_LIVE,
+                    smallIcon = R.drawable.ic_stat,
+                    title = "$name · ${s.percent}%",
+                    text = detail.ifBlank { s.stateLabel },
+                    // Chip: a live countdown that ticks every second by itself; text only when paused/offline.
+                    chip = when {
+                        s.gcodeState == "PAUSE" -> "Paused"
+                        offline -> "Offline"
+                        counting -> null
+                        else -> "${s.percent}%"
+                    },
+                    progress = s.percent,
+                    color = 0xFF2E7D32.toInt(),
+                    contentIntent = openApp(),
+                    trackerIcon = R.drawable.ic_nozzle,   // print head rides along the bar
+                    indeterminate = heating,              // animated shimmer while heating up
+                    points = listOf(25, 50, 75),          // milestone dots
+                    pointColor = 0xFFA5D6A7.toInt(),
+                    countdownTo = if (counting) System.currentTimeMillis() + s.remainingMin * 60_000L else null,
+                    actions = listOf(
+                        LiveUpdates.action(this, "Minimize", NotifActionReceiver.intent(this, NotifActionReceiver.MINIMIZE, job, 11)),
+                        LiveUpdates.action(this, "Hide", NotifActionReceiver.intent(this, NotifActionReceiver.HIDE, job, 12)),
+                    ),
+                    deleteIntent = dismissed,
+                    // Live Updates must be "ongoing"; Android 14+ still lets you swipe a service's
+                    // notification away, and the delete intent makes that stick for this print.
+                    ongoing = true,
+                )
+                NotifStyle.COMPACT -> LiveUpdates.progress(
+                    context = this,
+                    channelId = CH_COMPACT,
+                    smallIcon = R.drawable.ic_stat,
+                    title = "$name · ${s.percent}%",
+                    text = detail.ifBlank { s.stateLabel },
+                    chip = null,
+                    progress = s.percent,
+                    color = 0xFF2E7D32.toInt(),
+                    contentIntent = openApp(),
+                    promote = false,
+                    trackerIcon = R.drawable.ic_nozzle,
+                    indeterminate = heating,
+                    countdownTo = if (counting) System.currentTimeMillis() + s.remainingMin * 60_000L else null,
+                    actions = listOf(
+                        LiveUpdates.action(this, "Live Update", NotifActionReceiver.intent(this, NotifActionReceiver.SHOW, job, 13)),
+                        LiveUpdates.action(this, "Hide", NotifActionReceiver.intent(this, NotifActionReceiver.HIDE, job, 14)),
+                    ),
+                    deleteIntent = dismissed,
+                    ongoing = false,
+                )
+                NotifStyle.HIDDEN -> LiveUpdates.progress(
+                    context = this,
+                    channelId = CH_IDLE, // minimum importance: no status-bar icon, collapsed at the bottom
+                    smallIcon = R.drawable.ic_stat,
+                    title = "Watching your printer",
+                    text = "$name · ${s.percent}%",
+                    chip = null,
+                    progress = null,
+                    color = 0,
+                    contentIntent = openApp(),
+                    promote = false,
+                    actions = listOf(
+                        LiveUpdates.action(this, "Show progress", NotifActionReceiver.intent(this, NotifActionReceiver.SHOW, job, 15)),
+                    ),
+                    deleteIntent = dismissed,
+                    ongoing = false,
+                )
+            }
         } else {
             val text = when {
                 !s.connected -> s.error ?: "Reconnecting…"

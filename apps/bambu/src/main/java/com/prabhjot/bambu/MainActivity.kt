@@ -60,6 +60,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -298,7 +301,66 @@ private fun Dashboard(s: PrinterStatus) {
             }
         }
 
+        NotificationAndWidget(s)
         ReliabilityChecks()
+    }
+}
+
+/** Notification style (Live Update / Compact / Hidden) and a one-tap "add widget". */
+@Composable
+private fun NotificationAndWidget(s: PrinterStatus) {
+    val context = LocalContext.current
+    var style by remember { mutableStateOf(NotifPrefs.default(context)) }
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        tick++
+        onPauseOrDispose { }
+    }
+    val override = remember(tick, s.jobKey) { if (s.isPrinting) NotifPrefs.override(context, s.jobKey) else null }
+
+    Text("Notification", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp, top = 4.dp))
+    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                NotifStyle.entries.forEachIndexed { i, option ->
+                    SegmentedButton(
+                        selected = style == option,
+                        onClick = {
+                            style = option
+                            NotifPrefs.setDefault(context, option)
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(i, NotifStyle.entries.size),
+                    ) { Text(option.label, maxLines = 1) }
+                }
+            }
+            Text(
+                when (style) {
+                    NotifStyle.LIVE -> "Status-bar chip with a live countdown, lock screen and the top of your notifications."
+                    NotifStyle.COMPACT -> "A quiet notification with the progress bar, no chip."
+                    NotifStyle.HIDDEN -> "Just a tiny line at the bottom of your notifications. You still get an alert when it finishes or fails."
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (override != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (override == NotifPrefs.DISMISSED) "You dismissed it for this print." else "Changed to ${override.lowercase()} for this print.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = {
+                        NotifPrefs.setOverride(context, s.jobKey, null)
+                        tick++
+                    }) { Text("Show again") }
+                }
+            }
+            val manager = remember { context.getSystemService(android.appwidget.AppWidgetManager::class.java) }
+            if (manager?.isRequestPinAppWidgetSupported == true) {
+                FilledTonalButton(onClick = {
+                    manager.requestPinAppWidget(android.content.ComponentName(context, PrintWidget::class.java), null, null)
+                }) { Text("Add progress widget to home screen") }
+            }
+        }
     }
 }
 

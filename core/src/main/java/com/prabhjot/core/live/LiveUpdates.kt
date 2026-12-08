@@ -96,32 +96,58 @@ object LiveUpdates {
         color: Int,
         contentIntent: PendingIntent?,
         promote: Boolean = true,
+        /** Drawable that rides along the bar as progress moves (Android 16). */
+        trackerIcon: Int? = null,
+        /** Animated "working on it" bar, e.g. while heating up. */
+        indeterminate: Boolean = false,
+        /** Milestone dots on the bar (0..100). */
+        points: List<Int> = emptyList(),
+        pointColor: Int = color,
+        /** If set, the chip/timestamp counts down to this time live, every second, with no reposting. */
+        countdownTo: Long? = null,
+        actions: List<Notification.Action> = emptyList(),
+        deleteIntent: PendingIntent? = null,
+        ongoing: Boolean = true,
     ): Notification {
         val b = Notification.Builder(context, channelId)
             .setSmallIcon(smallIcon)
             .setContentTitle(title)
             .setContentText(text)
-            .setOngoing(true)
+            .setOngoing(ongoing)
             .setOnlyAlertOnce(true)
-            .setShowWhen(false)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setContentIntent(contentIntent)
+        if (countdownTo != null) {
+            b.setShowWhen(true).setWhen(countdownTo).setUsesChronometer(true).setChronometerCountDown(true)
+        } else {
+            b.setShowWhen(false)
+        }
+        deleteIntent?.let { b.setDeleteIntent(it) }
+        actions.forEach { b.addAction(it) }
 
         if (Build.VERSION.SDK_INT >= 36) {
-            if (progress != null) {
+            if (progress != null || indeterminate) {
                 val style = Notification.ProgressStyle()
                     .setStyledByProgress(true)
                     .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100).setColor(color)))
-                    .setProgress(progress.coerceIn(0, 100))
+                    .setProgress((progress ?: 0).coerceIn(0, 100))
+                    .setProgressIndeterminate(indeterminate)
+                if (points.isNotEmpty()) {
+                    style.setProgressPoints(points.map { Notification.ProgressStyle.Point(it.coerceIn(1, 99)).setColor(pointColor) })
+                }
+                trackerIcon?.let { style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(context, it)) }
                 b.setStyle(style)
             }
             if (chip != null) b.setShortCriticalText(chip)
             if (promote) b.setRequestPromotedOngoing(true)
-        } else if (progress != null) {
-            b.setProgress(100, progress.coerceIn(0, 100), false)
+        } else if (progress != null || indeterminate) {
+            b.setProgress(100, (progress ?: 0).coerceIn(0, 100), indeterminate)
         }
         return b.build()
     }
+
+    fun action(context: Context, title: String, intent: PendingIntent): Notification.Action =
+        Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(context, android.R.drawable.ic_menu_close_clear_cancel), title, intent).build()
 
     /** A regular one-off alert (print finished, ride saved, etc). */
     fun alert(

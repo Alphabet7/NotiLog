@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Print Monitor</string>
+    <string name="widget_description">Print progress ring</string>
 </resources>

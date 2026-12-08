@@ -59,7 +59,10 @@ data class PrinterStatus(
     val chamber: Float? = null,
     val printError: Long = 0,
     val lastReport: Long = 0,
+    val taskId: String = "",
 ) {
+    /** Identifies one print, so "minimize/hide/dismiss" apply to this print only. */
+    val jobKey get() = "$taskId|$jobName"
     val isPrinting get() = gcodeState in setOf("RUNNING", "PREPARE", "PAUSE", "SLICING")
 
     val stateLabel
@@ -111,6 +114,7 @@ data class PrinterStatus(
                 chamber = p.optDoubleOrNull("chamber_temper")?.toFloat(),
                 printError = p.optLong("print_error", 0),
                 lastReport = System.currentTimeMillis(),
+                taskId = p.optString("task_id", "").ifBlank { p.optString("job_id", "") },
             )
         }
 
