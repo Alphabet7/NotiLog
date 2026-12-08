@@ -79,7 +79,7 @@ jobs:
           for dir in apps/*/; do
             app=$(basename "$dir")
             [ -f "$dir/build.gradle.kts" ] || continue
-            if [ "$CHANGED" != "ALL" ] && ! echo "$CHANGED" | grep -qE "^(apps/$app/|core/|gradle/|build.gradle.kts|settings.gradle.kts|gradle.properties|\.github/)"; then
+            if [ "$CHANGED" != "ALL" ] && ! echo "$CHANGED" | grep -qE "^(apps/$app/|core/|gradle/|build.gradle.kts|settings.gradle.kts|gradle.properties|\.github/workflows/build\.yml)"; then
               echo "$app: unchanged, skipping"
               continue
             fi

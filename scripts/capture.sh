@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Visual check: screenshots of every app + frame-by-frame sheets of NotiLog's swipe/keyboard behaviour.
+# Results are pushed to the `ci-screens` branch so they can be inspected without a phone.
+set -u
+out=screens
+rm -rf "$out" && mkdir -p "$out"
+adb shell settings put secure show_ime_with_hard_keyboard 1 || true
+read -r W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+echo "screen ${W}x${H}"
+
+sheet() { # mp4 -> contact sheet png
+  ffmpeg -loglevel error -y -i "$1" -vf "fps=6,scale=240:-1,tile=6x3" -frames:v 1 "$2" || true
+}
+record() { # name seconds -- command...
+  local name=$1 secs=$2; shift 2
+  adb shell screenrecord --time-limit "$secs" --bit-rate 6000000 "/sdcard/$name.mp4" &
+  local rec=$!
+  sleep 0.8
+  "$@"
+  wait $rec
+  adb pull "/sdcard/$name.mp4" "$out/$name.mp4" >/dev/null 2>&1 && sheet "$out/$name.mp4" "$out/$name-frames.png"
+  rm -f "$out/$name.mp4"
+}
+swipe_left()  { adb shell input swipe $((W*85/100)) $((H*55/100)) $((W*15/100)) $((H*55/100)) 220; sleep "${1:-4}"; }
+swipe_right() { adb shell input swipe $((W*15/100)) $((H*55/100)) $((W*85/100)) $((H*55/100)) 220; sleep "${1:-4}"; }
+back()        { adb shell input keyevent KEYCODE_BACK; sleep "${1:-2}"; }
+shot()        { adb exec-out screencap -p > "$out/$1.png"; }
+
+for app in notilog bambu vesc shots; do
+  apk="apps/$app/build/outputs/apk/release/$app-release.apk"
+  [ -f "$apk" ] || continue
+  adb install -r -g "$apk" >/dev/null
+done
+
+# Seed a few notifications so the log isn't empty (posted by the shell; logged once access is granted).
+adb shell cmd notification allow_listener com.prabhjot.notilog/com.prabhjot.notilog.service.NotificationLoggerService || true
+for i in 1 2 3 4 5; do
+  adb shell cmd notification post -S bigtext -t "Test sender $i" "tag$i" "Message number $i about the e-bike grease and the print" >/dev/null 2>&1 || true
+done
+
+adb shell am start -n com.prabhjot.notilog/.MainActivity >/dev/null; sleep 6
+shot notilog-1-log
+record notilog-2-swipe-to-ask 6 swipe_left 5
+shot notilog-3-ask-keyboard
+record notilog-4-swipe-back-with-keyboard 5 swipe_right 4
+shot notilog-5-back-on-log
+swipe_left 3
+back 2; shot notilog-6-after-back-on-ask
+back 2; shot notilog-7-after-second-back
+adb shell am force-stop com.prabhjot.notilog
+
+for app in bambu vesc shots; do
+  adb shell monkey -p "com.prabhjot.$app" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 7
+  shot "$app-1-launch"
+  back 2; shot "$app-2-after-back"
+  adb shell am force-stop "com.prabhjot.$app"
+done
+
+ls -la "$out"
+if [ -n "${GH_TOKEN:-}" ]; then
+  cd "$out" && git init -q && git checkout -q -b ci-screens && git add -A \
+    && git -c user.name=ci -c user.email=ci@localhost commit -qm "screens for ${GITHUB_SHA:-local}" \
+    && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens \
+    && echo "screens pushed to ci-screens"
+fi

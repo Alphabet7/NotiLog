@@ -39,7 +39,8 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 - `notilog`: logs all notifications for a rolling 48h (NotificationListenerService + SQLite), Open button
   fires the original PendingIntent, Ask AI tab uses on-device Gemini Nano (ML Kit GenAI Prompt API).
 - `bambu`: Bambu H2D monitor. Own MQTT 3.1.1 client (`MiniMqtt`, TLS with trust-on-first-use cert pin) to
-  printer:8883, user `bblp`, password = access code; needs LAN Only + Developer Mode on the printer. Foreground
+  printer:8883, user `bblp`, password = access code; read-only, so works in normal cloud mode (LAN Only/Dev Mode
+  only as fallback). Foreground
   service (connectedDevice) keeps the Live Update; SSDP discovery on UDP 2021; alerts on finish/fail/pause.
 - `vesc`: e-bike ride dash. BLE Nordic UART to VESC Express, polls COMM_GET_VALUES at 10 Hz, GPS for speed and
   distance (mid-drive: motor RPM isn't road speed), Live Update with speed chip + battery bar, rides in SQLite.
