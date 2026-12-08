@@ -20,7 +20,9 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 - Release builds are minified (R8) and arm64-v8a only. Signing key alias `notilog` (shared by all apps), read from env
   `SIGNING_KEYSTORE_PATH` / `SIGNING_KEYSTORE_PASSWORD`, which CI fills from repo secrets
   `SIGNING_KEYSTORE_BASE64` / `SIGNING_KEYSTORE_PASSWORD`.
-- No Android SDK in the Claude workspace: verify by pushing to `main` and watching the
+- No Android SDK in the Claude workspace: verify by pushing to `main` and watching both workflows:
+  "Launch test on emulator" (installs + launches every app on an Android 16 emulator, prints crash logs)
+  and
   "Build & release apps" workflow (`gh run list/view`). Use REST `gh api`, not GraphQL.
 - CI publishes a release `<name>-v1.<run>` with asset `<name>-1.<run>.apk` for every app whose files
   (or core/build files) changed. Apps update themselves through `UpdateBanner`; `GITHUB_REPO` in
