@@ -46,7 +46,12 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 ## Shared helpers
 - `com.prabhjot.core.live.LiveUpdates`: Android 16 Live Update (promoted ProgressStyle + status chip) builder,
   channel setup, promotion/battery-optimization settings shortcuts. Apps using it declare
-  `POST_PROMOTED_NOTIFICATIONS` and have a drawable `ic_stat`.
+  `POST_PROMOTED_NOTIFICATIONS` and have a drawable `ic_stat`. Live Update APIs appeared across Android 16
+  point releases (setRequestPromotedOngoing is missing on 36.0): never gate newer platform APIs on SDK_INT alone;
+  LiveUpdates wraps them in `ifSupported` (catches NoSuchMethodError) — do the same for any new platform call.
+- CI emulator runs `scripts/fake_printer.py` (fake Bambu MQTT/TLS at 10.0.2.2:8883, print "Benchy"), and
+  `backtest.sh` checks the print notification end to end (shows, Hide, Show again, swipe-away stays gone,
+  no stale placeholder). Failed checks dump the crash log + a screenshot to the `ci-screens` branch.
 
 ## Apps
 - `notilog`: logs all notifications for a rolling 48h (NotificationListenerService + SQLite), Open button

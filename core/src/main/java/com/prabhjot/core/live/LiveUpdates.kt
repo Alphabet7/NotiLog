@@ -19,6 +19,19 @@ import android.provider.Settings
  */
 object LiveUpdates {
 
+    /**
+     * Live Update APIs landed across several Android 16 releases (36.0, 36.1 …), so the SDK level alone
+     * can't tell what exists. Each newer call goes through this: missing on this phone = just skipped.
+     */
+    private inline fun ifSupported(block: () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (_: NoSuchMethodError) {
+        false
+    } catch (_: NoClassDefFoundError) {
+        false
+    }
+
     fun ensureChannel(
         context: Context,
         id: String,
@@ -41,7 +54,9 @@ object LiveUpdates {
     /** True if the user allows this app's Live Updates (always true below Android 16). */
     fun canPostPromoted(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < 36) return true
-        return context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+        var allowed = true
+        ifSupported { allowed = context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications() }
+        return allowed
     }
 
     fun openPromotionSettings(context: Context) {
@@ -125,23 +140,29 @@ object LiveUpdates {
         deleteIntent?.let { b.setDeleteIntent(it) }
         actions.forEach { b.addAction(it) }
 
-        if (Build.VERSION.SDK_INT >= 36) {
-            if (progress != null || indeterminate) {
+        var styled = false
+        if (Build.VERSION.SDK_INT >= 36 && (progress != null || indeterminate)) {
+            styled = ifSupported {
                 val style = Notification.ProgressStyle()
                     .setStyledByProgress(true)
                     .setProgressSegments(listOf(Notification.ProgressStyle.Segment(100).setColor(color)))
                     .setProgress((progress ?: 0).coerceIn(0, 100))
                     .setProgressIndeterminate(indeterminate)
                 if (points.isNotEmpty()) {
-                    style.setProgressPoints(points.map { Notification.ProgressStyle.Point(it.coerceIn(1, 99)).setColor(pointColor) })
+                    ifSupported { style.setProgressPoints(points.map { Notification.ProgressStyle.Point(it.coerceIn(1, 99)).setColor(pointColor) }) }
                 }
-                trackerIcon?.let { style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(context, it)) }
+                trackerIcon?.let { icon ->
+                    ifSupported { style.setProgressTrackerIcon(android.graphics.drawable.Icon.createWithResource(context, icon)) }
+                }
                 b.setStyle(style)
             }
-            if (chip != null) b.setShortCriticalText(chip)
-            if (promote) b.setRequestPromotedOngoing(true)
-        } else if (progress != null || indeterminate) {
+        }
+        if (!styled && (progress != null || indeterminate)) {
             b.setProgress(100, (progress ?: 0).coerceIn(0, 100), indeterminate)
+        }
+        if (Build.VERSION.SDK_INT >= 36) {
+            if (chip != null) ifSupported { b.setShortCriticalText(chip) }
+            if (promote) ifSupported { b.setRequestPromotedOngoing(true) }
         }
         return b.build()
     }
