@@ -3,15 +3,17 @@
 # Fails the run if an app exits when it should have gone back.
 set -u
 fail=0
+rm -rf failshots && mkdir -p failshots
+snap() { adb exec-out screencap -p > "failshots/$(echo "$1" | tr -c 'a-zA-Z0-9' '-').png"; adb shell uiautomator dump /sdcard/f.xml >/dev/null 2>&1; adb shell cat /sdcard/f.xml > "failshots/$(echo "$1" | tr -c 'a-zA-Z0-9' '-').xml"; }
 ui() { python3 scripts/ui.py "$@"; }
 front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" ; }
 in_app() { front | grep -q "$1"; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
 check() { # pkg description expected_text
   if in_app "$1" && ui has "$3" >/dev/null; then echo "PASS back: $2"
-  else echo "::error::FAIL back: $2 (app exited or wrong screen; expected \"$3\")"; front; fail=1; fi
+  else echo "::error::FAIL back: $2 (app exited or wrong screen; expected \"$3\")"; front; snap "$2"; fail=1; fi
 }
-need() { ui tap "$1" || { echo "::error::FAIL back test: couldn't reach \"$1\" ($2)"; fail=1; return 1; }; }
+need() { ui tap "$1" || { snap "missing $1"; echo "::error::FAIL back test: couldn't reach \"$1\" ($2)"; fail=1; return 1; }; }
 # Like a user: if the keyboard is up, back closes it (and must NOT leave the screen).
 kb_shown() { adb shell dumpsys input_method | grep -q "mInputShown=true"; }
 hide_kb() { if kb_shown; then adb shell input keyevent KEYCODE_BACK; sleep 1.5; fi; }

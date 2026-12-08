@@ -4,6 +4,7 @@
 set -u
 out=screens
 rm -rf "$out" && mkdir -p "$out"
+cp failshots/* "$out/" 2>/dev/null || true
 adb shell settings put secure show_ime_with_hard_keyboard 1 || true
 read -r W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
 echo "screen ${W}x${H}"
