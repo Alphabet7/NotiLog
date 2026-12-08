@@ -1,23 +1,24 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
 package com.prabhjot.notilog.ui
 
 import com.prabhjot.core.ui.*
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
-import kotlinx.coroutines.delay
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,83 +26,139 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.prabhjot.notilog.ai.NotificationSearch
 import com.prabhjot.notilog.data.NotificationEntry
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.max
 
 private data class AppCount(val pkg: String, val label: String, val count: Int)
+
+/** Everything a notification row can do; null means "not offered here". */
+class RowActions(
+    val onTogglePin: (NotificationEntry) -> Unit,
+    val onDelete: ((NotificationEntry) -> Unit)? = null,
+    val onMute: ((NotificationEntry) -> Unit)? = null,
+)
 
 @Composable
 fun LogScreen(
     entries: List<NotificationEntry>,
     enabled: Boolean,
+    isCurrent: Boolean,
+    actions: RowActions,
     onGrantAccess: () -> Unit,
     onOpenAppInfo: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var appFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var savedOnly by rememberSaveable { mutableStateOf(false) }
     var expandedId by remember { mutableStateOf<Long?>(null) }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
-    // Intro: rows composed in the first moment rise in, staggered. After that, rows just appear.
+    // Back steps through what you did: collapse -> clear filters -> scroll to top -> (then the system exits).
+    BackHandler(
+        enabled = isCurrent && (expandedId != null || query.isNotEmpty() || appFilter != null || savedOnly ||
+            listState.firstVisibleItemIndex > 0)
+    ) {
+        when {
+            expandedId != null -> expandedId = null
+            query.isNotEmpty() || appFilter != null || savedOnly -> {
+                query = ""; appFilter = null; savedOnly = false
+            }
+            else -> scope.launch { listState.animateScrollToItem(0) }
+        }
+    }
+
     var intro by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         delay(900)
         intro = false
     }
 
+    val savedCount = remember(entries) { entries.count { it.pinned } }
     val topApps = remember(entries) {
         entries.groupBy { it.pkg }
             .map { (pkg, list) -> AppCount(pkg, list.first().app, list.size) }
             .sortedByDescending { it.count }
             .take(15)
     }
-    val filtered = remember(entries, query, appFilter) { NotificationSearch.filter(entries, query, appFilter) }
-    val sections = remember(filtered) { filtered.groupBy { NotificationSearch.dayLabel(it.postTime) } }
+    val filtered = remember(entries, query, appFilter, savedOnly) {
+        NotificationSearch.filter(entries, query, appFilter).let { l -> if (savedOnly) l.filter { it.pinned } else l }
+    }
+    val sections = remember(filtered) {
+        filtered.groupBy { if (it.pinned && savedOnly) "Saved" else NotificationSearch.dayLabel(it.postTime) }
+    }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = listState,
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 128.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item(key = "status") {
-            StatusCard(enabled, entries.size, onGrantAccess, onOpenAppInfo)
+            StatusCard(enabled, entries, onGrantAccess, onOpenAppInfo)
             Spacer(Modifier.height(14.dp))
         }
 
@@ -130,6 +187,16 @@ fun LogScreen(
             }
             item(key = "apps") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (savedCount > 0) {
+                        item(key = "saved") {
+                            FilterChip(
+                                selected = savedOnly,
+                                onClick = { savedOnly = !savedOnly },
+                                label = { Text("Saved · $savedCount") },
+                                leadingIcon = { Icon(Icons.Filled.Star, null, Modifier.size(18.dp)) },
+                            )
+                        }
+                    }
                     items(topApps, key = { it.pkg }) { app ->
                         FilterChip(
                             selected = appFilter == app.pkg,
@@ -140,15 +207,25 @@ fun LogScreen(
                     }
                 }
             }
+            item(key = "hint") {
+                Text(
+                    "Swipe right to save past 48h · swipe left to delete",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.padding(start = 8.dp, top = 8.dp),
+                )
+            }
         }
 
         if (filtered.isEmpty()) {
             item(key = "empty") {
                 EmptyState(
-                    if (entries.isEmpty()) {
-                        if (enabled) "Nothing logged yet.\nNew notifications will show up here as they arrive."
-                        else "Turn on notification access to start logging."
-                    } else "No notifications match that filter."
+                    when {
+                        entries.isEmpty() && enabled -> "Nothing logged yet.\nNew notifications will show up here as they arrive."
+                        entries.isEmpty() -> "Turn on notification access to start logging."
+                        savedOnly -> "Nothing saved yet.\nSwipe a notification right to keep it."
+                        else -> "No notifications match that filter."
+                    }
                 )
             }
         }
@@ -160,17 +237,19 @@ fun LogScreen(
                     text = "$day · ${list.size}",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(start = 8.dp, top = 18.dp, bottom = 8.dp),
+                    modifier = Modifier
+                        .animateItem()
+                        .padding(start = 8.dp, top = 18.dp, bottom = 8.dp),
                 )
             }
             val base = rowIndex
             rowIndex += list.size
             itemsIndexed(list, key = { _, e -> e.id }) { i, e ->
-                NotificationRow(
+                val shape = segmentShape(i, list.size)
+                SwipeRow(
                     entry = e,
-                    shape = segmentShape(i, list.size),
-                    expanded = expandedId == e.id,
-                    onClick = { expandedId = if (expandedId == e.id) null else e.id },
+                    shape = shape,
+                    actions = actions,
                     modifier = Modifier
                         .animateItem(
                             fadeInSpec = Motion.gentle(),
@@ -178,17 +257,97 @@ fun LogScreen(
                             fadeOutSpec = Motion.smooth(),
                         )
                         .staggeredEntrance(base + i, intro),
-                )
+                ) {
+                    NotificationRow(
+                        entry = e,
+                        shape = shape,
+                        expanded = expandedId == e.id,
+                        onClick = { expandedId = if (expandedId == e.id) null else e.id },
+                        actions = actions,
+                    )
+                }
             }
         }
     }
 }
 
+/** Swipe right = save/unsave (springs back), swipe left = delete (with undo). Like iOS Mail. */
 @Composable
-private fun StatusCard(enabled: Boolean, count: Int, onGrantAccess: () -> Unit, onOpenAppInfo: () -> Unit) {
+private fun SwipeRow(
+    entry: NotificationEntry,
+    shape: Shape,
+    actions: RowActions,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    @Suppress("DEPRECATION")
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                    actions.onTogglePin(entry)
+                    false
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    val delete = actions.onDelete
+                    if (delete != null) {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        delete(entry)
+                        true
+                    } else false
+                }
+                SwipeToDismissBoxValue.Settled -> false
+            }
+        },
+    )
+    val scheme = MaterialTheme.colorScheme
+    SwipeToDismissBox(
+        state = state,
+        modifier = modifier.clip(shape),
+        enableDismissFromEndToStart = actions.onDelete != null,
+        backgroundContent = {
+            val toPin = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            val bg by animateColorAsState(
+                when (state.dismissDirection) {
+                    SwipeToDismissBoxValue.StartToEnd -> scheme.tertiaryContainer
+                    SwipeToDismissBoxValue.EndToStart -> scheme.errorContainer
+                    else -> Color.Transparent
+                },
+                label = "swipe",
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(bg)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = if (toPin) Alignment.CenterStart else Alignment.CenterEnd,
+            ) {
+                if (state.dismissDirection != SwipeToDismissBoxValue.Settled) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (toPin) Icons.Filled.Star else Icons.Filled.Delete, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (toPin) (if (entry.pinned) "Unsave" else "Save") else "Delete",
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
+        },
+    ) { content() }
+}
+
+@Composable
+private fun StatusCard(enabled: Boolean, entries: List<NotificationEntry>, onGrantAccess: () -> Unit, onOpenAppInfo: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val container by animateColorAsState(if (enabled) scheme.primaryContainer else scheme.errorContainer, label = "status")
     val onContainer = if (enabled) scheme.onPrimaryContainer else scheme.onErrorContainer
+    val recentCount = remember(entries) {
+        val cutoff = System.currentTimeMillis() - 48L * 3_600_000
+        entries.count { it.postTime >= cutoff }
+    }
 
     Card(
         shape = RoundedCornerShape(32.dp),
@@ -210,17 +369,13 @@ private fun StatusCard(enabled: Boolean, count: Int, onGrantAccess: () -> Unit, 
                 )
                 if (enabled) {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        RollingNumber(count)
+                        RollingNumber(recentCount)
                         Text(
                             text = " in the last 48h",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(bottom = 6.dp),
                         )
                     }
-                    Text(
-                        text = "You can close the app; it keeps logging in the background.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
                 } else {
                     Text(
                         text = "Give NotiLog notification access and it will keep a rolling 48-hour log.",
@@ -228,6 +383,9 @@ private fun StatusCard(enabled: Boolean, count: Int, onGrantAccess: () -> Unit, 
                     )
                 }
             }
+        }
+        if (enabled && entries.isNotEmpty()) {
+            ActivityBars(entries, scheme.primary, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 18.dp))
         }
         if (!enabled) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -239,6 +397,46 @@ private fun StatusCard(enabled: Boolean, count: Int, onGrantAccess: () -> Unit, 
                 )
                 TextButton(onClick = onOpenAppInfo) { Text("Open App info") }
             }
+        }
+    }
+}
+
+/** 48 hourly bars: when your phone was busiest. Grows in with a spring on first show. */
+@Composable
+private fun ActivityBars(entries: List<NotificationEntry>, color: Color, modifier: Modifier = Modifier) {
+    val buckets = remember(entries) {
+        val now = System.currentTimeMillis()
+        IntArray(48).also { b ->
+            entries.forEach { e ->
+                val h = ((now - e.postTime) / 3_600_000L).toInt()
+                if (h in 0..47) b[47 - h]++
+            }
+        }
+    }
+    val grow = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { grow.animateTo(1f, Motion.gentle()) }
+    Column(modifier) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(40.dp)
+        ) {
+            val peak = max(1, buckets.max())
+            val w = size.width / buckets.size
+            buckets.forEachIndexed { i, c ->
+                val h = max(3f, (c.toFloat() / peak) * size.height * grow.value)
+                drawRoundRect(
+                    color = color.copy(alpha = if (i >= 24) 0.95f else 0.4f),
+                    topLeft = Offset(i * w + w * 0.18f, size.height - h),
+                    size = Size(w * 0.64f, h),
+                    cornerRadius = CornerRadius(w * 0.32f),
+                )
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            Text("48h ago", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+            Text("yesterday", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            Text("now", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
         }
     }
 }
@@ -267,7 +465,9 @@ private fun RollingNumber(value: Int) {
 @Composable
 private fun EmptyState(message: String) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {

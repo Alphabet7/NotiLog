@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 
 package com.prabhjot.notilog.ui
 
@@ -60,6 +60,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import com.prabhjot.notilog.AskPhase
+import com.prabhjot.notilog.service.NotificationParser
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.prabhjot.core.update.UpdateBanner
@@ -83,29 +100,64 @@ fun NotiLogApp(vm: MainViewModel) {
     val enabled by vm.listenerEnabled.collectAsStateWithLifecycle()
     val aiStatus by vm.aiStatus.collectAsStateWithLifecycle()
     val askState by vm.ask.collectAsStateWithLifecycle()
+    val recentQuestions by vm.recentQuestions.collectAsStateWithLifecycle()
+    val muted by vm.muted.collectAsStateWithLifecycle()
 
     val pager = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
     var confirmClear by remember { mutableStateOf(false) }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    var showMenu by remember { mutableStateOf(false) }
+    var showMuted by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
     val haptics = LocalHapticFeedback.current
+    val imeVisible = WindowInsets.isImeVisible
 
-    // Haptic tick whenever the page you're on changes, whether by swipe or by tapping the toolbar.
+    // The big title only collapses from scrolling the Log, never from Ask AI's keyboard/answers.
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(canScroll = { pager.currentPage == 0 })
+
     LaunchedEffect(pager) {
         snapshotFlow { pager.currentPage }.drop(1).collect {
             haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
         }
     }
 
-    // Ask AI is "active" only while it's fully on screen and not being swiped.
-    // Starting a swipe away drops the keyboard immediately.
+    // Ask AI is "active" only while fully on screen and not being swiped.
     val askActive = pager.settledPage == 1 && !pager.isScrollInProgress
     val page = pager.targetPage
+
+    // Back on Ask AI: first clear the answer, then go back to the Log. (The Log handles its own steps.)
+    BackHandler(enabled = pager.currentPage == 1) {
+        if (askState.phase != AskPhase.Idle) vm.resetAsk()
+        else scope.launch { pager.animateScrollToPage(0, animationSpec = Motion.smooth()) }
+    }
+
+    val actions = remember(vm) {
+        RowActions(
+            onTogglePin = { e -> vm.togglePin(e) },
+            onDelete = { e ->
+                vm.delete(e)
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val r = snackbar.showSnackbar("Deleted", actionLabel = "Undo", withDismissAction = true)
+                    if (r == SnackbarResult.ActionPerformed) vm.restore(e)
+                }
+            },
+            onMute = { e ->
+                vm.mute(e.pkg)
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val r = snackbar.showSnackbar("Stopped logging ${e.app}", actionLabel = "Undo", withDismissAction = true)
+                    if (r == SnackbarResult.ActionPerformed) vm.unmute(e.pkg)
+                }
+            },
+        )
+    }
 
     Scaffold(
         modifier = Modifier
             .fillMaxSize()
             .nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = if (imeVisible) 0.dp else 80.dp)) },
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -119,9 +171,22 @@ fun NotiLogApp(vm: MainViewModel) {
                     ) { p -> Text(if (p == 0) "Notification log" else "Ask AI") }
                 },
                 actions = {
-                    if (page == 0 && entries.isNotEmpty()) {
-                        IconButton(onClick = { confirmClear = true }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Clear log")
+                    Box {
+                        IconButton(onClick = { showMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
+                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Muted apps" + if (muted.isNotEmpty()) " (${muted.size})" else "") },
+                                onClick = { showMenu = false; showMuted = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Clear log") },
+                                enabled = entries.isNotEmpty(),
+                                onClick = { showMenu = false; confirmClear = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Notification access settings") },
+                                onClick = { showMenu = false; openListenerSettings(context) },
+                            )
                         }
                     }
                 },
@@ -163,6 +228,8 @@ fun NotiLogApp(vm: MainViewModel) {
                         LogScreen(
                             entries = entries,
                             enabled = enabled,
+                            isCurrent = pager.currentPage == 0,
+                            actions = actions,
                             onGrantAccess = { openListenerSettings(context) },
                             onOpenAppInfo = { openAppInfo(context) },
                         )
@@ -171,6 +238,8 @@ fun NotiLogApp(vm: MainViewModel) {
                             state = askState,
                             aiStatus = aiStatus,
                             active = askActive,
+                            recentQuestions = recentQuestions,
+                            actions = actions,
                             onAsk = vm::ask,
                             onClear = vm::resetAsk,
                             onDownload = vm::downloadAi,
@@ -180,20 +249,27 @@ fun NotiLogApp(vm: MainViewModel) {
                 }
             }
 
-            HorizontalFloatingToolbar(
-                expanded = true,
-                colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+            // Slides away while typing so it never floats over the keyboard.
+            AnimatedVisibility(
+                visible = !imeVisible,
+                enter = slideInVertically(Motion.smooth(IntOffset.VisibilityThreshold)) { it * 2 } + fadeIn(Motion.smooth()),
+                exit = slideOutVertically(Motion.snappy(IntOffset.VisibilityThreshold)) { it * 2 } + fadeOut(Motion.snappy()),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(bottom = 16.dp),
             ) {
-                TabToggle("Log", Icons.Filled.Notifications, page == 0) {
-                    scope.launch { pager.animateScrollToPage(0, animationSpec = Motion.smooth()) }
-                }
-                Spacer(Modifier.width(4.dp))
-                TabToggle("Ask AI", Icons.Filled.Star, page == 1) {
-                    scope.launch { pager.animateScrollToPage(1, animationSpec = Motion.smooth()) }
+                HorizontalFloatingToolbar(
+                    expanded = true,
+                    colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+                ) {
+                    TabToggle("Log", Icons.Filled.Notifications, page == 0) {
+                        scope.launch { pager.animateScrollToPage(0, animationSpec = Motion.smooth()) }
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    TabToggle("Ask AI", Icons.Filled.Star, page == 1) {
+                        scope.launch { pager.animateScrollToPage(1, animationSpec = Motion.smooth()) }
+                    }
                 }
             }
         } // Box
@@ -204,13 +280,38 @@ fun NotiLogApp(vm: MainViewModel) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text("Clear the log?") },
-            text = { Text("Deletes every logged notification. Logging keeps running.") },
+            text = { Text("Deletes every logged notification except the ones you saved. Logging keeps running.") },
             confirmButton = {
                 TextButton(onClick = { vm.clearLog(); confirmClear = false }) { Text("Clear") }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
             },
+        )
+    }
+
+    if (showMuted) {
+        AlertDialog(
+            onDismissRequest = { showMuted = false },
+            title = { Text("Muted apps") },
+            text = {
+                if (muted.isEmpty()) {
+                    Text("No muted apps. Expand any notification and tap \"Stop logging\" to mute its app.")
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        muted.sorted().forEach { pkg ->
+                            val label = remember(pkg) { NotificationParser.appLabel(context, pkg) }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AppIcon(pkg, label, 28.dp)
+                                Spacer(Modifier.width(12.dp))
+                                Text(label, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { vm.unmute(pkg) }) { Text("Unmute") }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showMuted = false }) { Text("Done") } },
         )
     }
 }

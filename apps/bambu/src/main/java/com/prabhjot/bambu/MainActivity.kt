@@ -111,6 +111,8 @@ private fun BambuApp() {
     var editing by remember { mutableStateOf(false) }
     val status by MonitorService.status.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // Back from printer settings returns to the dashboard instead of leaving the app.
+    androidx.activity.compose.BackHandler(enabled = configured && editing) { editing = false }
 
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         MonitorService.start(context)

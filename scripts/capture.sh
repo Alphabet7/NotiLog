@@ -45,8 +45,13 @@ shot notilog-3-ask-keyboard
 record notilog-4-swipe-back-with-keyboard 5 swipe_right 4
 shot notilog-5-back-on-log
 swipe_left 3
-back 2; shot notilog-6-after-back-on-ask
-back 2; shot notilog-7-after-second-back
+back 1; shot notilog-6-back-closes-keyboard
+back 2; shot notilog-7-back-returns-to-log
+# Expand the first notification row and show its actions, then swipe it right (save).
+adb shell input tap $((W/2)) $((H*72/100)); sleep 2; shot notilog-8-expanded-row
+adb shell input swipe $((W*20/100)) $((H*72/100)) $((W*85/100)) $((H*72/100)) 300; sleep 2; shot notilog-9-after-swipe-save
+back 2; shot notilog-10-back-collapses
+back 2; shot notilog-11-back-again
 adb shell am force-stop com.prabhjot.notilog
 
 for app in bambu vesc shots; do

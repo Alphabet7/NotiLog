@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalSharedTransitionApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.prabhjot.shots
 
@@ -13,6 +13,9 @@ import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.os.Bundle
 import android.util.LruCache
+import android.provider.MediaStore
+import androidx.activity.result.IntentSenderRequest
+import androidx.compose.runtime.rememberCoroutineScope
 import android.util.Size
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -41,6 +44,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -185,6 +189,10 @@ class ShotsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun refreshGallery() {
+        viewModelScope.launch(Dispatchers.IO) { store.syncWithGallery() }
+    }
+
     fun onPause() {
         indexing?.cancel() // Nano is foreground-only anyway
         _progress.value = _progress.value.copy(describing = false, ocrRunning = false)
@@ -270,7 +278,10 @@ private fun ShotsApp(vm: ShotsViewModel) {
             if (shot == null) {
                 GridScreen(vm, this@SharedTransitionLayout, this@AnimatedContent) { selected = it }
             } else {
-                DetailScreen(shot, this@SharedTransitionLayout, this@AnimatedContent) { selected = null }
+                DetailScreen(
+                    shot, this@SharedTransitionLayout, this@AnimatedContent,
+                    onDeleted = { vm.refreshGallery(); selected = null },
+                ) { selected = null }
             }
         }
     }
@@ -289,6 +300,7 @@ private fun GridScreen(
     val query by vm.query.collectAsStateWithLifecycle()
     val results by vm.results.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
+    BackHandler(enabled = query.isNotEmpty()) { vm.query.value = "" }
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(110.dp),
@@ -391,10 +403,20 @@ private fun DetailScreen(
     shot: Shot,
     shared: SharedTransitionScope,
     visibility: AnimatedVisibilityScope,
+    onDeleted: () -> Unit,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val thumb = rememberThumb(shot)
+    val scope = rememberCoroutineScope()
+    val describer = remember { Describer() }
+    var question by remember { mutableStateOf("") }
+    var answer by remember { mutableStateOf<String?>(null) }
+    var asking by remember { mutableStateOf(false) }
+    // Android shows its own "Allow deletion?" sheet; we only refresh once you confirm.
+    val deleteLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+        if (r.resultCode == android.app.Activity.RESULT_OK) onDeleted()
+    }
     val full by produceState<ImageBitmap?>(null, shot.id) {
         value = withContext(Dispatchers.IO) {
             try {
@@ -435,7 +457,7 @@ private fun DetailScreen(
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(onClick = {
                 context.startActivity(
                     Intent.createChooser(
@@ -452,12 +474,50 @@ private fun DetailScreen(
             FilledTonalButton(onClick = {
                 context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(shot.uri, "image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             }) { Text("Open in Photos") }
+            FilledTonalButton(onClick = {
+                val req = MediaStore.createDeleteRequest(context.contentResolver, listOf(shot.uri))
+                deleteLauncher.launch(IntentSenderRequest.Builder(req.intentSender).build())
+            }) { Text("Delete") }
             if (!shot.ocr.isNullOrBlank()) {
                 FilledTonalButton(onClick = {
                     context.getSystemService(ClipboardManager::class.java)
                         .setPrimaryClip(ClipData.newPlainText("Screenshot text", shot.ocr))
                     Toast.makeText(context, "Text copied", Toast.LENGTH_SHORT).show()
                 }) { Text("Copy text") }
+            }
+        }
+        // Ask Gemini Nano about this screenshot.
+        Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Ask about this screenshot", style = MaterialTheme.typography.labelLarge)
+                TextField(
+                    value = question,
+                    onValueChange = { question = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("e.g. What's the total? When is it due?") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(20.dp),
+                    colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
+                    trailingIcon = {
+                        FilledTonalIconButton(
+                            enabled = question.isNotBlank() && !asking,
+                            onClick = {
+                                asking = true
+                                answer = null
+                                scope.launch {
+                                    answer = try {
+                                        withContext(Dispatchers.IO) { describer.ask(context, shot, question.trim()) }.ifBlank { "No answer." }
+                                    } catch (e: Exception) {
+                                        "Gemini Nano couldn't answer: ${e.message ?: e.javaClass.simpleName}"
+                                    }
+                                    asking = false
+                                }
+                            },
+                        ) { Icon(Icons.Filled.Search, "Ask") }
+                    },
+                )
+                if (asking) LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                answer?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             }
         }
         shot.description?.takeIf { it.isNotBlank() }?.let {

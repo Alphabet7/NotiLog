@@ -137,6 +137,17 @@ class Describer {
         return response.candidates.firstOrNull()?.text?.trim().orEmpty()
     }
 
+    /** Ask Gemini Nano a question about one screenshot ("what's the total?", "what time is the booking?"). */
+    suspend fun ask(context: Context, shot: Shot, question: String): String {
+        val bitmap = loadScaled(context, shot, 1024)
+        val prompt = "Look at this phone screenshot and answer the question in 1-3 short sentences. " +
+            "If the answer isn't visible, say so. Question: $question"
+        val response = model.generateContent(
+            generateContentRequest(ImagePart(bitmap), TextPart(prompt)) { temperature = 0.2f }
+        )
+        return response.candidates.firstOrNull()?.text?.trim().orEmpty()
+    }
+
     private fun loadScaled(context: Context, shot: Shot, maxSide: Int): Bitmap {
         val source = ImageDecoder.createSource(context.contentResolver, shot.uri)
         return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->

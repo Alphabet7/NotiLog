@@ -95,6 +95,7 @@ object NotificationParser {
 
     fun parse(context: Context, sbn: StatusBarNotification): NotificationEntry? {
         if (sbn.packageName == context.packageName) return null
+        if (sbn.packageName in NotificationStore.mutedApps(context)) return null
         val n = sbn.notification ?: return null
 
         // Group summaries just repeat the child notifications.

@@ -22,6 +22,7 @@ data class NotificationEntry(
     val subText: String?,
     val category: String?,
     val postTime: Long,
+    val pinned: Boolean = false,
 )
 
 /**
@@ -30,7 +31,7 @@ data class NotificationEntry(
  * so [version] lets the UI refresh the moment a new notification is written.
  */
 class NotificationStore private constructor(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "notilog.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "notilog.db", null, 2) {
 
     private val _version = MutableStateFlow(0L)
     val version: StateFlow<Long> = _version.asStateFlow()
@@ -47,7 +48,8 @@ class NotificationStore private constructor(context: Context) :
                 body TEXT NOT NULL,
                 sub TEXT,
                 category TEXT,
-                post_time INTEGER NOT NULL
+                post_time INTEGER NOT NULL,
+                pinned INTEGER NOT NULL DEFAULT 0
             )
             """.trimIndent()
         )
@@ -56,8 +58,8 @@ class NotificationStore private constructor(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS notifications")
-        onCreate(db)
+        // Keep existing logs: just add the new column.
+        if (oldVersion < 2) db.execSQL("ALTER TABLE notifications ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
     }
 
     /** Inserts unless it's an update to the same notification with identical content. */
@@ -65,7 +67,7 @@ class NotificationStore private constructor(context: Context) :
     fun insert(entry: NotificationEntry): Boolean {
         val db = writableDatabase
         val now = System.currentTimeMillis()
-        db.delete("notifications", "post_time < ?", arrayOf((now - RETENTION_MS).toString()))
+        db.delete("notifications", "post_time < ? AND pinned = 0", arrayOf((now - RETENTION_MS).toString()))
 
         // Apps re-post the same notification all the time (progress, re-alerts, group updates).
         db.rawQuery(
@@ -99,8 +101,8 @@ class NotificationStore private constructor(context: Context) :
     fun recent(): List<NotificationEntry> {
         val cutoff = System.currentTimeMillis() - RETENTION_MS
         return readableDatabase.rawQuery(
-            "SELECT id, nkey, pkg, app, title, body, sub, category, post_time FROM notifications " +
-                "WHERE post_time >= ? ORDER BY post_time DESC",
+            "SELECT id, nkey, pkg, app, title, body, sub, category, post_time, pinned FROM notifications " +
+                "WHERE post_time >= ? OR pinned = 1 ORDER BY post_time DESC",
             arrayOf(cutoff.toString()),
         ).use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }
     }
@@ -108,13 +110,43 @@ class NotificationStore private constructor(context: Context) :
     @Synchronized
     fun prune() {
         val cutoff = System.currentTimeMillis() - RETENTION_MS
-        val removed = writableDatabase.delete("notifications", "post_time < ?", arrayOf(cutoff.toString()))
+        val removed = writableDatabase.delete("notifications", "post_time < ? AND pinned = 0", arrayOf(cutoff.toString()))
         if (removed > 0) _version.value = _version.value + 1
     }
 
+    /** Clears everything except saved notifications. */
     @Synchronized
     fun clear() {
-        writableDatabase.delete("notifications", null, null)
+        writableDatabase.delete("notifications", "pinned = 0", null)
+        _version.value = _version.value + 1
+    }
+
+    /** Saved notifications are kept past 48 hours until unsaved. */
+    @Synchronized
+    fun setPinned(id: Long, pinned: Boolean) {
+        writableDatabase.update("notifications", ContentValues().apply { put("pinned", if (pinned) 1 else 0) }, "id = ?", arrayOf(id.toString()))
+        _version.value = _version.value + 1
+    }
+
+    @Synchronized
+    fun delete(id: Long) {
+        writableDatabase.delete("notifications", "id = ?", arrayOf(id.toString()))
+        _version.value = _version.value + 1
+    }
+
+    /** Re-inserts an entry removed by mistake (undo). */
+    @Synchronized
+    fun restore(e: NotificationEntry) {
+        writableDatabase.insert("notifications", null, ContentValues().apply {
+            put("nkey", e.key); put("pkg", e.pkg); put("app", e.app); put("title", e.title); put("body", e.body)
+            put("sub", e.subText); put("category", e.category); put("post_time", e.postTime); put("pinned", if (e.pinned) 1 else 0)
+        })
+        _version.value = _version.value + 1
+    }
+
+    @Synchronized
+    fun deleteApp(pkg: String) {
+        writableDatabase.delete("notifications", "pkg = ? AND pinned = 0", arrayOf(pkg))
         _version.value = _version.value + 1
     }
 
@@ -128,9 +160,31 @@ class NotificationStore private constructor(context: Context) :
         subText = if (isNull(6)) null else getString(6),
         category = if (isNull(7)) null else getString(7),
         postTime = getLong(8),
+        pinned = getInt(9) == 1,
     )
 
     companion object {
+        private const val PREFS = "notilog_prefs"
+
+        /** Apps the user chose to stop logging. */
+        fun mutedApps(context: Context): Set<String> =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet("muted", emptySet()).orEmpty()
+
+        fun setMuted(context: Context, pkg: String, muted: Boolean) {
+            val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val now = mutedApps(context).toMutableSet().apply { if (muted) add(pkg) else remove(pkg) }
+            p.edit().putStringSet("muted", now).apply()
+        }
+
+        fun recentQuestions(context: Context): List<String> =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("questions", "")
+                .orEmpty().split('\n').filter { it.isNotBlank() }
+
+        fun rememberQuestion(context: Context, q: String) {
+            val list = (listOf(q) + recentQuestions(context).filter { it != q }).take(6)
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("questions", list.joinToString("\n")).apply()
+        }
+
         @Volatile private var instance: NotificationStore? = null
 
         fun get(context: Context): NotificationStore =

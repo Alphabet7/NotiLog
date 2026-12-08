@@ -76,6 +76,15 @@ import com.prabhjot.notilog.AskPhase
 import com.prabhjot.notilog.AskState
 import com.prabhjot.notilog.ai.AiStatus
 import com.prabhjot.notilog.ai.aiFixFor
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.material3.FilledTonalButton
@@ -93,6 +102,8 @@ fun AskScreen(
     state: AskState,
     aiStatus: AiStatus,
     active: Boolean,
+    recentQuestions: List<String>,
+    actions: RowActions,
     onAsk: (String) -> Unit,
     onClear: () -> Unit,
     onDownload: () -> Unit,
@@ -104,12 +115,15 @@ fun AskScreen(
     val haptics = LocalHapticFeedback.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
+    val scroll = rememberScrollState()
+    val imeVisible = WindowInsets.isImeVisible
 
-    // Land on Ask AI -> keyboard up, suggestions showing. Start swiping away -> keyboard down,
-    // so the swipe back always works. Doesn't pop the keyboard over an answer you're reading.
+    // Chat-style layout: the input lives at the bottom and rides up with the keyboard (no page jumps,
+    // no scrolling the field into view). Land on Ask AI -> keyboard up once the swipe has fully settled;
+    // start swiping away -> keyboard down, so the swipe back always works.
     LaunchedEffect(active) {
         if (active && state.phase == AskPhase.Idle) {
-            delay(60)
+            delay(250)
             try {
                 focusRequester.requestFocus()
                 keyboard?.show()
@@ -121,37 +135,95 @@ fun AskScreen(
             keyboard?.hide()
         }
     }
+    // Keep the newest part of the answer in view while it streams in.
+    LaunchedEffect(state.answer.length, state.phase) {
+        if (state.phase != AskPhase.Idle) scroll.animateScrollTo(scroll.maxValue)
+    }
     val busy = state.phase == AskPhase.Searching || state.phase == AskPhase.Answering
+    // Room for the floating tab bar when the keyboard is down; just a small gap above the keyboard otherwise.
+    val bottomGap by animateDpAsState(if (imeVisible) 8.dp else 92.dp, Motion.smooth(), label = "gap")
 
     fun submit(q: String = input) {
         val question = q.trim()
         if (question.isEmpty() || busy) return
-        input = question
+        input = ""
         focus.clearFocus()
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onAsk(question)
     }
 
     Column(
-        modifier = Modifier
+        Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 128.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+            .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
     ) {
-        AiStatusCard(aiStatus, onDownload, onRetryAi)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(scroll)
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            AiStatusCard(aiStatus, onDownload, onRetryAi)
+
+            AnimatedVisibility(
+                visible = state.phase == AskPhase.Idle,
+                enter = fadeIn(Motion.smooth()) + expandVertically(Motion.smooth()),
+                exit = fadeOut(Motion.snappy()) + shrinkVertically(Motion.smooth()),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Try asking", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        suggestions.forEach { s -> SuggestionChip(onClick = { submit(s) }, label = { Text(s) }) }
+                    }
+                    if (recentQuestions.isNotEmpty()) {
+                        Text("Recent", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            recentQuestions.forEach { q -> SuggestionChip(onClick = { submit(q) }, label = { Text(q) }) }
+                        }
+                    }
+                }
+            }
+
+            AnswerCard(state, onClear)
+
+            if (state.sources.isNotEmpty() && state.phase != AskPhase.Searching) {
+                Text(
+                    text = "Matching notifications",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    state.sources.forEachIndexed { i, e ->
+                        androidx.compose.runtime.key(state.question, e.id) {
+                            NotificationRow(
+                                entry = e,
+                                shape = segmentShape(i, state.sources.size),
+                                expanded = expandedId == e.id,
+                                onClick = { expandedId = if (expandedId == e.id) null else e.id },
+                                modifier = Modifier.staggeredEntrance(i, enabled = true),
+                                actions = RowActions(onTogglePin = actions.onTogglePin),
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         TextField(
             value = input,
             onValueChange = { input = it },
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = bottomGap)
                 .focusRequester(focusRequester),
-            placeholder = { Text("Ask anything about your notifications") },
+            placeholder = { Text(if (state.phase == AskPhase.Done) "Ask a follow-up…" else "Ask anything about your notifications") },
             shape = RoundedCornerShape(28.dp),
             maxLines = 4,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { submit() }),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { submit() }),
             trailingIcon = {
                 FilledIconButton(
                     onClick = { submit() },
@@ -167,42 +239,6 @@ fun AskScreen(
                 disabledIndicatorColor = Color.Transparent,
             ),
         )
-
-        AnimatedVisibility(
-            visible = state.phase == AskPhase.Idle,
-            enter = fadeIn(Motion.smooth()) + expandVertically(Motion.smooth()),
-            exit = fadeOut(Motion.snappy()) + shrinkVertically(Motion.smooth()),
-        ) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                suggestions.forEach { s ->
-                    SuggestionChip(onClick = { input = s; submit(s) }, label = { Text(s) })
-                }
-            }
-        }
-
-        AnswerCard(state, onClear)
-
-        if (state.sources.isNotEmpty() && state.phase != AskPhase.Searching) {
-            Text(
-                text = "Matching notifications",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 8.dp, top = 4.dp),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                state.sources.forEachIndexed { i, e ->
-                    androidx.compose.runtime.key(state.question, e.id) {
-                        NotificationRow(
-                            entry = e,
-                            shape = segmentShape(i, state.sources.size),
-                            expanded = expandedId == e.id,
-                            onClick = { expandedId = if (expandedId == e.id) null else e.id },
-                            modifier = Modifier.staggeredEntrance(i, enabled = true),
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -360,7 +396,20 @@ private fun AnswerCardContent(state: AskState, shown: AskPhase, onClear: () -> U
                 }
                 state.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                 if (state.phase == AskPhase.Done) {
-                    TextButton(onClick = onClear, modifier = Modifier.align(Alignment.End)) { Text("New question") }
+                    val context = LocalContext.current
+                    Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = {
+                            context.getSystemService(ClipboardManager::class.java)
+                                .setPrimaryClip(ClipData.newPlainText("Answer", state.answer))
+                        }) { Text("Copy") }
+                        TextButton(onClick = {
+                            context.startActivity(
+                                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, state.answer), null)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }) { Text("Share") }
+                        TextButton(onClick = onClear) { Text("New question") }
+                    }
                 }
             }
         }

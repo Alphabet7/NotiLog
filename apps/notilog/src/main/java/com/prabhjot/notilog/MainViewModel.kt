@@ -63,6 +63,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var askJob: Job? = null
 
+    private val _recentQuestions = MutableStateFlow(NotificationStore.recentQuestions(app))
+    val recentQuestions: StateFlow<List<String>> = _recentQuestions.asStateFlow()
+
+    private val _muted = MutableStateFlow(NotificationStore.mutedApps(app))
+    val muted: StateFlow<Set<String>> = _muted.asStateFlow()
+
+    fun togglePin(e: NotificationEntry) {
+        viewModelScope.launch(Dispatchers.IO) { store.setPinned(e.id, !e.pinned) }
+    }
+
+    fun delete(e: NotificationEntry) {
+        viewModelScope.launch(Dispatchers.IO) { store.delete(e.id) }
+    }
+
+    fun restore(e: NotificationEntry) {
+        viewModelScope.launch(Dispatchers.IO) { store.restore(e) }
+    }
+
+    /** Stop logging an app and drop what's already logged from it (saved ones stay). */
+    fun mute(pkg: String) {
+        val ctx = getApplication<Application>()
+        NotificationStore.setMuted(ctx, pkg, true)
+        _muted.value = NotificationStore.mutedApps(ctx)
+        viewModelScope.launch(Dispatchers.IO) { store.deleteApp(pkg) }
+    }
+
+    fun unmute(pkg: String) {
+        val ctx = getApplication<Application>()
+        NotificationStore.setMuted(ctx, pkg, false)
+        _muted.value = NotificationStore.mutedApps(ctx)
+    }
+
     init {
         checkAi()
     }
@@ -111,6 +143,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun ask(question: String) {
+        val ctx = getApplication<Application>()
+        NotificationStore.rememberQuestion(ctx, question)
+        _recentQuestions.value = NotificationStore.recentQuestions(ctx)
         askJob?.cancel()
         askJob = viewModelScope.launch {
             _ask.value = AskState(question = question, phase = AskPhase.Searching)

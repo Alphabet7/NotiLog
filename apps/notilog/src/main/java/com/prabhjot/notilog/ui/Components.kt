@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 
 package com.prabhjot.notilog.ui
 
@@ -63,6 +63,15 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import android.content.Context
 import android.widget.Toast
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -77,17 +86,20 @@ import kotlinx.coroutines.withContext
 /**
  * Revealed when a notification is expanded. "Open" fires the notification's own tap action
  * (straight into that chat/email/etc.); if the app has since withdrawn it, opens the app instead.
+ * The rest: save past 48h, share, copy, stop logging this app, delete.
  */
 @Composable
-private fun OpenActions(entry: NotificationEntry) {
+private fun RowActionBar(entry: NotificationEntry, actions: RowActions?) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val direct = remember(entry.key) { NotificationActions.canOpenDirectly(entry.key) }
     val interaction = remember { MutableInteractionSource() }
+    val text = listOf(entry.title, entry.body).filter { it.isNotBlank() }.joinToString("\n")
 
-    Row(
+    FlowRow(
         modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         FilledTonalButton(
             onClick = {
@@ -104,18 +116,48 @@ private fun OpenActions(entry: NotificationEntry) {
             interactionSource = interaction,
             modifier = Modifier.springPress(interaction, pressedScale = 0.93f),
         ) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize),
-            )
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text(if (direct) "Open" else "Open ${entry.app}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (actions != null) {
+            OutlinedButton(onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                actions.onTogglePin(entry)
+            }) {
+                Icon(Icons.Filled.Star, null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text(if (entry.pinned) "Saved" else "Save")
+            }
+        }
+        OutlinedButton(onClick = {
+            context.startActivity(
+                Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${entry.app}: $text"), null)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }) {
+            Icon(Icons.Filled.Share, null, Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+            Text("Share")
+        }
+        OutlinedButton(onClick = {
+            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Notification", text))
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        }) { Text("Copy") }
+        actions?.onMute?.let { mute ->
+            OutlinedButton(onClick = { mute(entry) }) { Text("Stop logging ${entry.app}", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        actions?.onDelete?.let { delete ->
+            OutlinedButton(onClick = { delete(entry) }) {
+                Icon(Icons.Filled.Delete, null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+                Text("Delete")
+            }
         }
     }
     if (!direct) {
         Text(
-            text = "The original notification is gone, so this opens the app.",
+            text = "The original notification is gone, so Open launches the app.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.outline,
         )
@@ -164,6 +206,7 @@ fun NotificationRow(
     expanded: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    actions: RowActions? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val haptics = LocalHapticFeedback.current
@@ -197,6 +240,14 @@ fun NotificationRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    if (entry.pinned) {
+                        Icon(
+                            Icons.Filled.Star,
+                            contentDescription = "Saved",
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(14.dp).padding(end = 2.dp),
+                        )
+                    }
                     Text(
                         text = NotificationSearch.timeLabel(entry.postTime),
                         style = MaterialTheme.typography.labelSmall,
@@ -222,7 +273,7 @@ fun NotificationRow(
                     )
                 }
                 if (expanded) {
-                    OpenActions(entry)
+                    RowActionBar(entry, actions)
                     val extra = listOfNotNull(
                         entry.subText,
                         "${NotificationSearch.dayLabel(entry.postTime)} at ${NotificationSearch.timeLabel(entry.postTime)}",
