@@ -12,7 +12,9 @@ check() { # pkg description expected_text
   else echo "::error::FAIL back: $2 (app exited or wrong screen; expected \"$3\")"; front; fail=1; fi
 }
 need() { ui tap "$1" || { echo "::error::FAIL back test: couldn't reach \"$1\" ($2)"; fail=1; return 1; }; }
-hide_kb() { adb shell input keyevent KEYCODE_ESCAPE; sleep 1; }
+# Like a user: if the keyboard is up, back closes it (and must NOT leave the screen).
+kb_shown() { adb shell dumpsys input_method | grep -q "mInputShown=true"; }
+hide_kb() { if kb_shown; then adb shell input keyevent KEYCODE_BACK; sleep 1.5; fi; }
 start() { adb shell am force-stop "$1"; adb shell monkey -p "$1" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 7; }
 
 # --- NotiLog: Ask AI tab -> back -> Log tab
