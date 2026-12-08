@@ -107,6 +107,7 @@ import com.prabhjot.core.ui.AppTheme
 import com.prabhjot.core.ui.Motion
 import com.prabhjot.core.ui.springPress
 import com.prabhjot.core.ui.ScrollToTopOnBack
+import com.prabhjot.core.ui.keepVisibleWhenFocused
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -507,7 +508,7 @@ private fun DetailScreen(
                 TextField(
                     value = question,
                     onValueChange = { question = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keepVisibleWhenFocused(),
                     placeholder = { Text("e.g. What's the total? When is it due?") },
                     singleLine = true,
                     shape = RoundedCornerShape(20.dp),

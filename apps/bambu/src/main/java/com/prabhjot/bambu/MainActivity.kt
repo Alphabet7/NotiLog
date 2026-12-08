@@ -87,6 +87,9 @@ import com.prabhjot.core.ui.Motion
 import com.prabhjot.core.ui.ShapeBadge
 import com.prabhjot.core.ui.segmentShape
 import com.prabhjot.core.ui.ScrollToTopOnBack
+import com.prabhjot.core.ui.keepVisibleWhenFocused
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.prabhjot.core.ui.staggeredEntrance
 import com.prabhjot.core.update.UpdateBanner
 import kotlinx.coroutines.Dispatchers
@@ -423,19 +426,21 @@ private fun SetupScreen(isEditing: Boolean, onSaved: () -> Unit, onCancel: () ->
             }
         }
 
+        // Next / Done on the keyboard walk through the form; the active field always stays visible.
         OutlinedTextField(
             value = ip, onValueChange = { ip = it }, label = { Text("Printer IP address") },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            singleLine = true, modifier = Modifier.fillMaxWidth().keepVisibleWhenFocused(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
         )
         OutlinedTextField(
             value = serial, onValueChange = { serial = it }, label = { Text("Serial number") },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, modifier = Modifier.fillMaxWidth().keepVisibleWhenFocused(),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Next),
         )
         OutlinedTextField(
             value = code, onValueChange = { code = it }, label = { Text("Access code") },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
+            singleLine = true, modifier = Modifier.fillMaxWidth().keepVisibleWhenFocused(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
         )
 
         Button(

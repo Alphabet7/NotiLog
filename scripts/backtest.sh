@@ -15,7 +15,7 @@ check() { # pkg description expected_text
 }
 need() { ui tap "$1" || { snap "missing $1"; echo "::error::FAIL back test: couldn't reach \"$1\" ($2)"; fail=1; return 1; }; }
 # Like a user: if the keyboard is up, back closes it (and must NOT leave the screen).
-kb_shown() { adb shell dumpsys input_method | grep -q "mInputShown=true"; }
+kb_shown() { adb shell dumpsys input_method | grep -qiE "mInputShown=true|inputShown=true|isInputViewShown=true|mIsInputViewShown=true"; }
 hide_kb() { if kb_shown; then adb shell input keyevent KEYCODE_BACK; sleep 1.5; fi; }
 start() { adb shell am force-stop "$1"; adb shell monkey -p "$1" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 7; }
 
@@ -38,10 +38,15 @@ P=com.prabhjot.bambu
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
 start $P
 sleep 3 # let the update banner settle so taps don't land on a shifting layout
-need "Printer IP address" bambu && adb shell input text "192.168.1.250"; hide_kb
-need "Serial number" bambu && adb shell input text "TESTSERIAL01"; hide_kb
-need "Access code" bambu && adb shell input text "12345678"; hide_kb
-check $P "Bambu: closing keyboard keeps setup open" "Save and connect"
+# Fill the form the way a person would: tap the first field, then the keyboard's Next / Done.
+enter() { adb shell input keyevent KEYCODE_ENTER; sleep 1.5; }
+if need "Printer IP address" bambu; then
+  adb shell input text "192.168.1.250"; enter
+  adb shell input text "TESTSERIAL01"; enter
+  adb shell input text "12345678"; enter
+fi
+hide_kb
+check $P "Bambu: form filled, still in setup" "Save and connect"
 if need "Save and connect" bambu; then
   sleep 4
   if need "Printer settings" bambu; then sleep 2; back; check $P "Bambu settings -> dashboard" "Print Monitor"; fi
