@@ -48,23 +48,50 @@ if ui long "Open photo"; then
   back; check $P "Gallery selection -> cleared" "Photos"
 else echo "::error::FAIL back test: couldn't long-press a photo"; fail=1; fi
 
-# --- Print Monitor: set up -> open settings -> back -> dashboard
+# --- Print Monitor: set up against the fake printer -> live notification -> swipe away -> reopen -> show again
 P=com.prabhjot.bambu
 adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb shell cmd notification allow_assistant 2>/dev/null || true
 start $P
 sleep 3 # let the update banner settle so taps don't land on a shifting layout
-# Fill the form the way a person would: tap the first field, then the keyboard's Next / Done.
 enter() { adb shell input keyevent KEYCODE_ENTER; sleep 1.5; }
 if need "Printer IP address" bambu; then
-  adb shell input text "192.168.1.250"; enter
+  adb shell input text "10.0.2.2"; enter
   adb shell input text "TESTSERIAL01"; enter
   adb shell input text "12345678"; enter   # Done closes the keyboard by itself
 fi
-echo "IME state after Done:"; adb shell dumpsys input_method | grep -iE "inputshown|InputViewShown|mImeWindowVis|showRequested" | head -5
 check $P "Bambu: form filled, still in setup" "Save and connect"
+notifs() { adb shell dumpsys notification --noredact | sed -n '/Notification List:/,/mSnoozedNotifications\|Snoozed/p'; }
+has_notif() { notifs | grep -q "$1"; }
+expect_notif() { if has_notif "$2"; then echo "PASS notif: $1"; else echo "::error::FAIL notif: $1 (no \"$2\")"; notifs | grep -E "android.title|android.text" | grep -i -A1 -B1 "printer\|benchy\|watching" | head -10; snap "notif $1"; fail=1; fi; }
+expect_no_notif() { if has_notif "$2"; then echo "::error::FAIL notif: $1 (still shows \"$2\")"; notifs | grep -E "android.title|android.text" | head -10; snap "notif $1"; fail=1; else echo "PASS notif: $1"; fi; }
 if need "Save and connect" bambu; then
-  sleep 4
+  sleep 8
+  check $P "Bambu connects and shows the print" "Benchy"
+  expect_notif "Live Update shows the running print" "Benchy"
+  expect_no_notif "no stale 'Connecting' placeholder while connected" "Connecting to printer"
   if need "Printer settings" bambu; then sleep 2; back; check $P "Bambu settings -> dashboard" "Print Monitor"; fi
+
+  # Notification buttons: Hide -> minimal line; Live Update comes back from the app.
+  adb shell cmd statusbar expand-notifications; sleep 2
+  if ui tap "Hide"; then sleep 3; adb shell cmd statusbar collapse; sleep 1
+    expect_notif "Hide button shrinks it to the minimal line" "Watching your printer"
+  else echo "::warning::Hide button not visible in the shade"; adb shell cmd statusbar collapse; fi
+  start $P; sleep 3
+  if ui tap "Show again"; then sleep 3; expect_notif "Show again brings the Live Update back" "Benchy"; fi
+
+  # Swipe it away, reopen the app: must not come back, and must never be a stale placeholder.
+  adb shell cmd statusbar expand-notifications; sleep 2
+  if ui swipe "Benchy"; then sleep 3; fi
+  adb shell cmd statusbar collapse; sleep 2
+  if has_notif "Benchy"; then
+    echo "::warning::Android kept the Live Update after a swipe (not dismissible on this version); use Hide instead"
+  else
+    echo "PASS notif: swiping the Live Update away removes it"
+    start $P; sleep 6
+    expect_no_notif "reopening the app doesn't bring a dismissed print back" "Benchy"
+  fi
+  expect_no_notif "never a stale 'Connecting' placeholder after reopening" "Connecting to printer"
 fi
 
 # --- Ride Dash: settings dialog -> back closes dialog, app stays

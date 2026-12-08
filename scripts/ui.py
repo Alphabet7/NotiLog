@@ -29,6 +29,8 @@ for _ in range(4):
     if pos:
         if cmd == "tap":
             subprocess.run(["adb", "shell", "input", "tap", str(pos[0]), str(pos[1])])
+        elif cmd == "swipe":  # swipe the element away to the right (e.g. a notification)
+            subprocess.run(["adb", "shell", "input", "swipe", str(pos[0]), str(pos[1]), str(pos[0] + 900), str(pos[1]), "250"])
         elif cmd == "long":
             subprocess.run(["adb", "shell", "input", "swipe", str(pos[0]), str(pos[1]), str(pos[0]), str(pos[1]), "900"])
         sys.exit(0)

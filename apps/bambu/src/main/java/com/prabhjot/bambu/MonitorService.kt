@@ -55,6 +55,13 @@ class MonitorService : Service() {
             refreshTick.value = refreshTick.value + 1
         }
 
+        @Volatile private var instance: MonitorService? = null
+
+        /** The user swiped the print notification away: nothing is on screen anymore, keep it that way. */
+        fun onDismissed() {
+            instance?.forcedVisible = false
+        }
+
         fun restart(context: Context) {
             context.stopService(Intent(context, MonitorService::class.java))
             start(context)
@@ -62,6 +69,9 @@ class MonitorService : Service() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var foreground = false
+    /** True while a notification is on screen that we put there ourselves (service start); false after a swipe-away. */
+    @Volatile private var forcedVisible = false
     private var loop: Job? = null
     @Volatile private var mqtt: MiniMqtt? = null
     private var lastPostedKey = ""
@@ -87,17 +97,27 @@ class MonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        startForeground(
-            ID_ONGOING,
-            idleNotification("Connecting to printer…"),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
-        )
-        lastPostedKey = "" // startForeground just replaced whatever was showing; repost on next report
-        if (loop?.isActive != true) loop = scope.launch { run() } else updateOngoing(_status.value, 0)
+        instance = this
+        // Opening the app calls this again; re-posting here would resurrect a notification you swiped away.
+        if (!foreground) {
+            // Android needs a notification the instant the service starts. That forced one must always
+            // show the real state (never a placeholder that later updates skip).
+            forcedVisible = true
+            startForeground(
+                ID_ONGOING,
+                idleNotification(if (_status.value.connected) "Printer ${_status.value.stateLabel.lowercase()}" else "Connecting to printer…"),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            )
+            foreground = true
+            lastPostedKey = ""
+            updateOngoing(_status.value, 0)
+        }
+        if (loop?.isActive != true) loop = scope.launch { run() }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         mqtt?.close()
         scope.cancel()
         super.onDestroy()
@@ -216,8 +236,13 @@ class MonitorService : Service() {
             val job = s.jobKey
             val override = NotifPrefs.override(this, job)
             // Swiped away: stay gone for the rest of this print (finish/fail alerts still arrive).
-            if (override == NotifPrefs.DISMISSED) return
-            val style = override?.let { runCatching { NotifStyle.valueOf(it) }.getOrNull() } ?: NotifPrefs.default(this)
+            // But if Android made us show a notification again (service restart), keep it accurate and minimal.
+            if (override == NotifPrefs.DISMISSED && !forcedVisible) return
+            val style = when (override) {
+                NotifPrefs.DISMISSED -> NotifStyle.HIDDEN
+                null -> NotifPrefs.default(this)
+                else -> runCatching { NotifStyle.valueOf(override) }.getOrDefault(NotifPrefs.default(this))
+            }
 
             val key = "p|$style|$name|$detail|${s.percent}|${s.gcodeState}"
             if (key == lastPostedKey) return

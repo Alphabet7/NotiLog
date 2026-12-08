@@ -64,6 +64,7 @@ class NotifActionReceiver : BroadcastReceiver() {
             DISMISSED -> NotifPrefs.DISMISSED
             else -> return
         }
+        if (intent.action == DISMISSED) MonitorService.onDismissed()
         NotifPrefs.setOverride(context, job, value)
     }
 }
