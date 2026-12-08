@@ -61,7 +61,6 @@ jobs:
       - name: Publish changed apps
         env:
           GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
           EVENT: ${{ github.event_name }}
         run: |
           set -e
@@ -69,19 +68,18 @@ jobs:
           # Old single-app release from before the multi-app setup.
           gh release delete latest --yes --cleanup-tag 2>/dev/null || true
 
-          if [ "$EVENT" = "workflow_dispatch" ] || [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
-             || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            CHANGED="ALL"
-          else
-            CHANGED=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
-          fi
-
+          git fetch --tags --force -q || true
           for dir in apps/*/; do
             app=$(basename "$dir")
             [ -f "$dir/build.gradle.kts" ] || continue
-            if [ "$CHANGED" != "ALL" ] && ! echo "$CHANGED" | grep -qE "^(apps/$app/|core/|gradle/|build.gradle.kts|settings.gradle.kts|gradle.properties|\.github/workflows/build\.yml)"; then
-              echo "$app: unchanged, skipping"
-              continue
+            # Compare against this app's own last release, so changes from failed builds are never lost.
+            last=$(git tag --list "$app-v*" --sort=-creatordate | head -1)
+            if [ "$EVENT" != "workflow_dispatch" ] && [ -n "$last" ]; then
+              CHANGED=$(git diff --name-only "$last" "$GITHUB_SHA")
+              if ! echo "$CHANGED" | grep -qE "^(apps/$app/|core/|gradle/|build.gradle.kts|settings.gradle.kts|gradle.properties|\.github/workflows/build\.yml)"; then
+                echo "$app: unchanged since $last, skipping"
+                continue
+              fi
             fi
             apk="$dir/build/outputs/apk/release/$app-release.apk"
             [ -f "$apk" ] || { echo "::error::$apk missing"; exit 1; }
@@ -89,7 +87,7 @@ jobs:
             gh release create "$app-v$VERSION" "$app-$VERSION.apk" \
               --title "$app $VERSION" \
               --notes "Automatic build of $app from ${GITHUB_SHA::7}. Install with Obtainium or download the APK." \
-              --latest=false
+              --target "$GITHUB_SHA" --latest=false
             echo "$app: published $VERSION"
 
             # Keep only the 3 newest releases per app.

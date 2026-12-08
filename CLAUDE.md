@@ -26,8 +26,9 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   "Launch test on emulator" (installs + launches every app on an Android 16 emulator, prints crash logs)
   and
   "Build & release apps" workflow (`gh run list/view`). Use REST `gh api`, not GraphQL.
-- CI publishes a release `<name>-v1.<run>` with asset `<name>-1.<run>.apk` for every app whose files
-  (or core/build files) changed. Apps update themselves through `UpdateBanner`; `GITHUB_REPO` in
+- CI publishes a release `<name>-v1.<run>` (tagged at the built commit) with asset `<name>-1.<run>.apk` for every app
+  whose files changed since that app's own last release tag
+  (or core/build files). Apps update themselves through `UpdateBanner`; `GITHUB_REPO` in
   `core/.../update/Updater.kt` must match the repo name.
 
 ## Shared helpers
