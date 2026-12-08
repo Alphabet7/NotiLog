@@ -60,6 +60,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import com.prabhjot.core.update.UpdateBanner
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.LaunchedEffect
@@ -126,10 +129,17 @@ fun NotiLogApp(vm: MainViewModel) {
             )
         },
     ) { padding ->
-        Box(
+        Column(
             Modifier
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding())
+        ) {
+        // Slides in only when a newer build is on GitHub; one tap downloads and installs it.
+        UpdateBanner(slug = "notilog")
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
         ) {
             HorizontalPager(
                 state = pager,
@@ -185,7 +195,8 @@ fun NotiLogApp(vm: MainViewModel) {
                     scope.launch { pager.animateScrollToPage(1, animationSpec = Motion.smooth()) }
                 }
             }
-        }
+        } // Box
+        } // Column
     }
 
     if (confirmClear) {

@@ -6,7 +6,8 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 ## Layout
 - `core/`: shared design system (`com.prabhjot.core.ui`): `AppTheme` (Material 3 Expressive,
   dynamic color, expressive motion), `Motion` springs, `springPress`, `staggeredEntrance`,
-  `segmentShape`, `ShapeBadge`. Every app depends on `project(":core")`, which exposes
+  `segmentShape`, `ShapeBadge`; and `com.prabhjot.core.update.UpdateBanner(slug)`, a self-updater that
+  checks GitHub releases on every resume and installs via PackageInstaller (put it at the top of every app). Every app depends on `project(":core")`, which exposes
   Material 3 1.5, Compose, lifecycle and coroutines via `api`.
 - `apps/<name>/`: one folder per app. Any folder with a `build.gradle.kts` is included automatically
   (see `settings.gradle.kts`). Copy `apps/notilog/build.gradle.kts` as the template for a new app.
@@ -22,7 +23,8 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 - No Android SDK in the Claude workspace: verify by pushing to `main` and watching the
   "Build & release apps" workflow (`gh run list/view`). Use REST `gh api`, not GraphQL.
 - CI publishes a release `<name>-v1.<run>` with asset `<name>-1.<run>.apk` for every app whose files
-  (or core/build files) changed. The phone installs updates through Obtainium.
+  (or core/build files) changed. Apps update themselves through `UpdateBanner`; `GITHUB_REPO` in
+  `core/.../update/Updater.kt` must match the repo name.
 
 ## Apps
 - `notilog`: logs all notifications for a rolling 48h (NotificationListenerService + SQLite), Open button
