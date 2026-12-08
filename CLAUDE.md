@@ -17,7 +17,9 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 - minSdk 31, compileSdk 37, targetSdk 36. AGP 9 built-in Kotlin: don't apply `kotlin-android`.
 - Package / applicationId: `com.prabhjot.<name>`.
 - versionCode/versionName come from `GITHUB_RUN_NUMBER`; never bump them by hand.
-- Release builds are minified (R8) and arm64-v8a only. Signing key alias `notilog` (shared by all apps), read from env
+- Release builds are minified (R8, compat mode: `android.enableR8.fullMode=false`, because ML Kit/Room create
+  objects by reflection and full mode stripped them, causing a Gemini Nano NPE and a WorkManager crash) and
+  arm64-v8a only. Reflection keep rules live in `core/consumer-rules.pro`. Signing key alias `notilog` (shared by all apps), read from env
   `SIGNING_KEYSTORE_PATH` / `SIGNING_KEYSTORE_PASSWORD`, which CI fills from repo secrets
   `SIGNING_KEYSTORE_BASE64` / `SIGNING_KEYSTORE_PASSWORD`.
 - No Android SDK in the Claude workspace: verify by pushing to `main` and watching both workflows:
