@@ -54,8 +54,14 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 - `bambu`: Bambu H2D monitor. Own MQTT 3.1.1 client (`MiniMqtt`, TLS with trust-on-first-use cert pin) to
   printer:8883, user `bblp`, password = access code; read-only, so works in normal cloud mode (LAN Only/Dev Mode
   only as fallback). Foreground
-  service (connectedDevice) keeps the Live Update; SSDP discovery on UDP 2021; alerts on finish/fail/pause.
+  service (connectedDevice) keeps the Live Update (print-head tracker icon, heating shimmer, milestone points,
+  chronometer countdown chip); per-print Minimize/Hide/dismiss via `NotifActionReceiver` + `NotifPrefs`;
+  default style setting; circular home-screen widget `PrintWidget` (bitmap ring, Material You system colors).
+  SSDP discovery on UDP 2021; alerts on finish/fail/pause.
 - `vesc`: e-bike ride dash. BLE Nordic UART to VESC Express, polls COMM_GET_VALUES at 10 Hz, GPS for speed and
   distance (mid-drive: motor RPM isn't road speed), Live Update with speed chip + battery bar, rides in SQLite.
-- `shots`: Screenshot Brain. ML Kit OCR in WorkManager (content-URI trigger on new images) + Gemini Nano image
-  descriptions while the app is open (AICore is foreground-only); SQLite FTS4 search; shared-element detail view.
+- `shots` (app name "Gallery"): full photo/video gallery. MediaStore images+videos, day sections, pinch to change
+  columns, albums, favorites (createFavoriteRequest), multi-select share/favorite/trash (createTrashRequest);
+  viewer with pager, pinch/double-tap zoom, swipe-down dismiss (shared element back to the tile), Media3 video.
+  AI search: ML Kit OCR + image labeling in WorkManager (content-URI trigger), Gemini Nano descriptions while
+  open, Nano query expansion when a search finds nothing; SQLite FTS4 (`gallery.db`).

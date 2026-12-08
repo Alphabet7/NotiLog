@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.provider.MediaStore
+import android.util.Size
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -12,6 +13,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.google.android.gms.tasks.Task
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
@@ -19,6 +21,8 @@ import com.google.mlkit.genai.prompt.ImagePart
 import com.google.mlkit.genai.prompt.TextPart
 import com.google.mlkit.genai.prompt.generateContentRequest
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -26,57 +30,69 @@ import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Reads the text in screenshots with on-device ML Kit OCR. Works in the background. */
-object Ocr {
-    private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont ->
+    addOnSuccessListener { cont.resume(it) }
+    addOnFailureListener { cont.resumeWithException(it) }
+}
 
-    suspend fun read(context: Context, shot: Shot): String = suspendCancellableCoroutine { cont ->
-        val image = try {
-            InputImage.fromFilePath(context, shot.uri)
-        } catch (e: Exception) {
-            cont.resumeWithException(e)
-            return@suspendCancellableCoroutine
-        }
-        recognizer.process(image)
-            .addOnSuccessListener { cont.resume(it.text.take(6000)) }
-            .addOnFailureListener { cont.resumeWithException(it) }
+/**
+ * On-device indexing that works in the background: text in images (OCR) and what's in them
+ * (ML Kit image labeling: "Dog", "Car", "Food"...). Videos get labels from their thumbnail frame.
+ */
+object Indexer {
+    private val ocr by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val labeler by lazy {
+        ImageLabeling.getClient(ImageLabelerOptions.Builder().setConfidenceThreshold(0.6f).build())
     }
 
-    /** Indexes up to [max] new screenshots. Returns how many were done. */
-    suspend fun catchUp(context: Context, max: Int = 400): Int {
-        val store = ShotStore.get(context)
-        store.syncWithGallery()
+    /** Indexes up to [max] new items, newest first. Returns how many were done. */
+    suspend fun catchUp(context: Context, max: Int = 1500, onProgress: (Int) -> Unit = {}): Int {
+        val db = IndexDb.get(context)
+        val items = MediaRepo.load(context)
+        val known = db.indexedIds()
+        val gone = known - items.map { it.id }.toSet()
+        if (gone.isNotEmpty()) db.forget(gone)
         var done = 0
-        while (done < max) {
-            val batch = store.needingOcr(20)
-            if (batch.isEmpty()) break
-            for (shot in batch) {
-                val text = try {
-                    read(context, shot)
-                } catch (_: Exception) {
-                    "" // unreadable/deleted: mark done so it isn't retried forever
-                }
-                store.setOcr(shot.id, text)
-                done++
+        for (item in items) {
+            if (done >= max) break
+            if (item.id in known) continue
+            val result = try {
+                analyze(context, item)
+            } catch (_: Exception) {
+                "" to "" // unreadable: mark done so it isn't retried forever
             }
+            db.put(item.id, result.first, result.second, item.searchMeta)
+            done++
+            onProgress(done)
         }
         return done
+    }
+
+    private suspend fun analyze(context: Context, item: MediaItem): Pair<String, String> {
+        val image = if (item.isVideo) {
+            InputImage.fromBitmap(context.contentResolver.loadThumbnail(item.uri, Size(512, 512), null), 0)
+        } else {
+            InputImage.fromFilePath(context, item.uri)
+        }
+        val labels = labeler.process(image).await().sortedByDescending { it.confidence }.take(6).joinToString(",") { it.text }
+        val text = if (item.isVideo) "" else ocr.process(image).await().text.take(6000)
+        return text to labels
     }
 }
 
 /**
- * Background indexing. A content-URI trigger fires as soon as a new image hits the gallery,
- * so screenshots become searchable by their text within seconds; a daily job is the safety net.
+ * Background indexing. A content-URI trigger fires as soon as a new photo/video hits the gallery;
+ * a daily job is the safety net. (Class name kept from the screenshot-only version so old work still resolves.)
  */
 class OcrWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         return try {
-            Ocr.catchUp(applicationContext)
+            Indexer.catchUp(applicationContext)
             Result.success()
         } catch (_: Exception) {
             Result.retry()
         } finally {
-            if (tags.contains(TAG_TRIGGER)) scheduleTrigger(applicationContext) // trigger work is one-shot: re-arm
+            if (tags.contains(TAG_TRIGGER)) scheduleTrigger(applicationContext)
         }
     }
 
@@ -97,6 +113,7 @@ class OcrWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
         private fun scheduleTrigger(context: Context) {
             val constraints = Constraints.Builder()
                 .addContentUriTrigger(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true)
+                .addContentUriTrigger(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true)
                 .setTriggerContentUpdateDelay(5, TimeUnit.SECONDS)
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
@@ -109,8 +126,8 @@ class OcrWorker(context: Context, params: WorkerParameters) : CoroutineWorker(co
 }
 
 /**
- * Gemini Nano looks at each screenshot and writes a short searchable description.
- * Android only allows on-device AI while the app is open, so this runs from the UI.
+ * Gemini Nano: describes photos for search, answers questions about one photo, and expands a search
+ * into related words ("pet" -> dog, cat). Android only allows on-device AI while the app is open.
  */
 class Describer {
     private val model: GenerativeModel by lazy { Generation.getClient() }
@@ -124,37 +141,38 @@ class Describer {
         false
     }
 
-    suspend fun describe(context: Context, shot: Shot): String {
-        val bitmap = loadScaled(context, shot, 768)
-        val prompt = "This is a screenshot from a phone. In 2-3 sentences, describe it for a search index: " +
-            "which app or website it is, what it shows, and any important names, products, numbers, prices, " +
-            "places or topics. Plain text only."
-        val response = model.generateContent(
-            generateContentRequest(ImagePart(bitmap), TextPart(prompt)) {
-                temperature = 0.2f
-            }
-        )
+    suspend fun describe(context: Context, item: MediaItem): String {
+        val bitmap = loadScaled(context, item, 768)
+        val prompt = "In 2-3 sentences, describe this photo for a search index: what it shows, any app or website, " +
+            "and important names, products, numbers, places or topics. Plain text only."
+        val response = model.generateContent(generateContentRequest(ImagePart(bitmap), TextPart(prompt)) { temperature = 0.2f })
         return response.candidates.firstOrNull()?.text?.trim().orEmpty()
     }
 
-    /** Ask Gemini Nano a question about one screenshot ("what's the total?", "what time is the booking?"). */
-    suspend fun ask(context: Context, shot: Shot, question: String): String {
-        val bitmap = loadScaled(context, shot, 1024)
-        val prompt = "Look at this phone screenshot and answer the question in 1-3 short sentences. " +
+    suspend fun ask(context: Context, item: MediaItem, question: String): String {
+        val bitmap = loadScaled(context, item, 1024)
+        val prompt = "Look at this image and answer the question in 1-3 short sentences. " +
             "If the answer isn't visible, say so. Question: $question"
-        val response = model.generateContent(
-            generateContentRequest(ImagePart(bitmap), TextPart(prompt)) { temperature = 0.2f }
-        )
+        val response = model.generateContent(generateContentRequest(ImagePart(bitmap), TextPart(prompt)) { temperature = 0.2f })
         return response.candidates.firstOrNull()?.text?.trim().orEmpty()
     }
 
-    private fun loadScaled(context: Context, shot: Shot, maxSide: Int): Bitmap {
-        val source = ImageDecoder.createSource(context.contentResolver, shot.uri)
+    /** "my dog at the beach" -> dog, puppy, beach, sand, ocean ... for when a literal search finds nothing. */
+    suspend fun expand(query: String): List<String> {
+        val prompt = "Give up to 8 single-word search keywords (synonyms and related objects) for finding photos matching: " +
+            "\"$query\". Reply with only a comma-separated lowercase list."
+        val response = model.generateContent(generateContentRequest(TextPart(prompt)) { temperature = 0.0f; topK = 1 })
+        return response.candidates.firstOrNull()?.text.orEmpty()
+            .split(',', '\n').map { it.trim().trim('.', '"', '*', '-').lowercase() }
+            .filter { it.length in 2..30 && !it.contains(' ') }.distinct().take(8)
+    }
+
+    private fun loadScaled(context: Context, item: MediaItem, maxSide: Int): Bitmap {
+        if (item.isVideo) return context.contentResolver.loadThumbnail(item.uri, Size(maxSide, maxSide), null)
+        val source = ImageDecoder.createSource(context.contentResolver, item.uri)
         return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            val w = info.size.width
-            val h = info.size.height
-            val scale = maxSide.toFloat() / maxOf(w, h)
-            if (scale < 1f) decoder.setTargetSize((w * scale).toInt(), (h * scale).toInt())
+            val scale = maxSide.toFloat() / maxOf(info.size.width, info.size.height)
+            if (scale < 1f) decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
     }

@@ -23,15 +23,30 @@ start() { adb shell am force-stop "$1"; adb shell monkey -p "$1" -c android.inte
 P=com.prabhjot.notilog; start $P
 if need "Ask AI" notilog; then sleep 3; hide_kb; back; check $P "NotiLog Ask AI -> Log" "Notification log"; fi
 
-# --- Screenshot Brain: open a screenshot -> back -> grid; search -> back clears search
+# --- Gallery: viewer (back + swipe-down), search, albums, album, selection
 P=com.prabhjot.shots
 # A real system screenshot (lands in Pictures/Screenshots and MediaStore like on the phone).
 adb shell input keyevent KEYCODE_SYSRQ; sleep 4
 start $P; sleep 6
-if need "Open screenshot" shots; then sleep 3; back; check $P "Shots screenshot -> grid" "Screenshot Brain"; fi
-if need "Search anything you screenshotted" shots; then
-  adb shell input text "grease"; sleep 2; hide_kb; back; check $P "Shots search -> cleared" "Search anything you screenshotted"
+read -r W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
+if need "Open photo" gallery; then sleep 3; back; check $P "Gallery viewer -> grid (back)" "Gallery"; fi
+if need "Open photo" gallery; then
+  sleep 3
+  adb shell input swipe $((W/2)) $((H*40/100)) $((W/2)) $((H*85/100)) 250; sleep 3
+  check $P "Gallery viewer -> grid (swipe down)" "Gallery"
 fi
+if need "Search photos" gallery; then
+  adb shell input text "grease"; sleep 2; hide_kb; back; check $P "Gallery search -> cleared" "Search photos"
+fi
+if need "Albums" gallery; then
+  sleep 2
+  if need "Album Screenshots" gallery; then sleep 2; back; check $P "Gallery album -> albums" "albums"; fi
+  back; check $P "Gallery albums tab -> photos" "Search photos"
+fi
+if ui long "Open photo"; then
+  sleep 1; check $P "Gallery long-press starts selection" "Cancel selection"
+  back; check $P "Gallery selection -> cleared" "Photos"
+else echo "::error::FAIL back test: couldn't long-press a photo"; fail=1; fi
 
 # --- Print Monitor: set up -> open settings -> back -> dashboard
 P=com.prabhjot.bambu

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tiny UI driver for CI: find an on-screen element by text or content-description and tap it.
-Usage: ui.py tap "<text or description>"   |   ui.py has "<text>"  (exit 0 if present)"""
+Usage: ui.py tap|long "<text or description>"   |   ui.py has "<text>"  (exit 0 if present)"""
 import re, subprocess, sys, time
 
 def dump():
@@ -29,6 +29,8 @@ for _ in range(4):
     if pos:
         if cmd == "tap":
             subprocess.run(["adb", "shell", "input", "tap", str(pos[0]), str(pos[1])])
+        elif cmd == "long":
+            subprocess.run(["adb", "shell", "input", "swipe", str(pos[0]), str(pos[1]), str(pos[0]), str(pos[1]), "900"])
         sys.exit(0)
     time.sleep(1.5)
 print(f"not found: {label}")
