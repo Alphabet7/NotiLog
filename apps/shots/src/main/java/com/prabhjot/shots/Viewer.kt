@@ -17,6 +17,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
@@ -132,7 +133,9 @@ fun Viewer(
     var chrome by remember { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
     var showInfo by remember { mutableStateOf(false) }
-    val dismiss = remember { Animatable(0f) } // vertical drag offset, px
+    // Vertical drag offset in px, updated synchronously so the release check sees the real distance.
+    var dragY by remember { mutableFloatStateOf(0f) }
+    var dragStart by remember { mutableStateOf(0L) }
     var height by remember { mutableFloatStateOf(1f) }
     val current = items.getOrNull(pager.currentPage)
 
@@ -154,7 +157,7 @@ fun Viewer(
         if (r.resultCode == Activity.RESULT_OK && items.size <= 1) close()
     }
 
-    val progress = (abs(dismiss.value) / (height * 0.5f)).coerceIn(0f, 1f)
+    val progress = (abs(dragY) / (height * 0.5f)).coerceIn(0f, 1f)
     Box(
         Modifier
             .fillMaxSize()
@@ -164,27 +167,30 @@ fun Viewer(
             .pointerInput(zoomed) {
                 if (zoomed) return@pointerInput
                 detectVerticalDragGestures(
+                    onDragStart = { dragStart = System.currentTimeMillis() },
                     onVerticalDrag = { change, dy ->
                         change.consume()
-                        scope.launch { dismiss.snapTo(dismiss.value + dy) }
+                        dragY += dy
                     },
                     onDragEnd = {
-                        if (abs(dismiss.value) > height * 0.15f) close()
-                        else scope.launch { dismiss.animateTo(0f, Motion.smooth()) }
+                        val ms = (System.currentTimeMillis() - dragStart).coerceAtLeast(1)
+                        val fastFlick = abs(dragY) / ms > 1.2f && abs(dragY) > height * 0.06f // px per ms
+                        if (abs(dragY) > height * 0.15f || fastFlick) close()
+                        else scope.launch { animate(dragY, 0f, animationSpec = Motion.smooth()) { v, _ -> dragY = v } }
                     },
-                    onDragCancel = { scope.launch { dismiss.animateTo(0f, Motion.smooth()) } },
+                    onDragCancel = { scope.launch { animate(dragY, 0f, animationSpec = Motion.smooth()) { v, _ -> dragY = v } } },
                 )
             },
     ) {
         HorizontalPager(
             state = pager,
-            userScrollEnabled = !zoomed && dismiss.value == 0f,
+            userScrollEnabled = !zoomed && dragY == 0f,
             beyondViewportPageCount = 1,
             key = { items[it].id },
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationY = dismiss.value
+                    translationY = dragY
                     val s = 1f - 0.25f * progress
                     scaleX = s
                     scaleY = s
