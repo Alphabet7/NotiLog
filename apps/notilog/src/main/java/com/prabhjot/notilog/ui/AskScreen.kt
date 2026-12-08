@@ -75,6 +75,11 @@ import androidx.compose.ui.unit.dp
 import com.prabhjot.notilog.AskPhase
 import com.prabhjot.notilog.AskState
 import com.prabhjot.notilog.ai.AiStatus
+import com.prabhjot.notilog.ai.aiFixFor
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.platform.LocalContext
 
 private val suggestions = listOf(
     "What did I miss today?",
@@ -91,6 +96,7 @@ fun AskScreen(
     onAsk: (String) -> Unit,
     onClear: () -> Unit,
     onDownload: () -> Unit,
+    onRetryAi: () -> Unit,
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     var expandedId by remember { mutableStateOf<Long?>(null) }
@@ -133,7 +139,7 @@ fun AskScreen(
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 128.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        AiStatusCard(aiStatus, onDownload)
+        AiStatusCard(aiStatus, onDownload, onRetryAi)
 
         TextField(
             value = input,
@@ -201,7 +207,7 @@ fun AskScreen(
 }
 
 @Composable
-private fun AiStatusCard(status: AiStatus, onDownload: () -> Unit) {
+private fun AiStatusCard(status: AiStatus, onDownload: () -> Unit, onRetry: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     when (status) {
         AiStatus.Checking -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
@@ -262,15 +268,39 @@ private fun AiStatusCard(status: AiStatus, onDownload: () -> Unit) {
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerHigh),
         ) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Filled.Info, contentDescription = null)
-                Spacer(Modifier.width(12.dp))
+            val context = LocalContext.current
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Info, contentDescription = null)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Gemini Nano isn't ready", style = MaterialTheme.typography.titleMedium)
+                }
+                Text(aiFixFor(status.reason), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "On-device AI isn't available right now" +
-                        (status.reason?.let { " ($it)" } ?: "") +
-                        ". Questions still work as a keyword search. On Pixels, make sure AICore and " +
-                        "Android System Intelligence are up to date.",
+                    "Questions still work as a keyword search meanwhile.",
                     style = MaterialTheme.typography.bodySmall,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        val pkg = "com.google.android.aicore"
+                        try {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        } catch (_: Exception) {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    }) { Text("Update AICore") }
+                    FilledTonalButton(onClick = onRetry) { Text("Check again") }
+                }
+                // The exact error, so a wrong guess above can't hide the real cause.
+                Text(
+                    "Details: ${status.reason ?: "none"}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.outline,
                 )
             }
         }

@@ -79,6 +79,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun checkAi() {
+        _aiStatus.value = AiStatus.Checking
         viewModelScope.launch {
             _aiStatus.value = try {
                 ai.status()

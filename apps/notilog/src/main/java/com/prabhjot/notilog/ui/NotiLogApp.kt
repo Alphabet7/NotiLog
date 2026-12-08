@@ -174,6 +174,7 @@ fun NotiLogApp(vm: MainViewModel) {
                             onAsk = vm::ask,
                             onClear = vm::resetAsk,
                             onDownload = vm::downloadAi,
+                            onRetryAi = vm::checkAi,
                         )
                     }
                 }

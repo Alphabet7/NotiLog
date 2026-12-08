@@ -9,6 +9,25 @@ import com.google.mlkit.genai.prompt.generateContentRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+/** Turns AICore's error into what to actually do about it (codes from Google's setup-issues list). */
+fun aiFixFor(reason: String?): String {
+    val r = reason.orEmpty()
+    return when {
+        "601" in r || "BINDING" in r.uppercase() ->
+            "AICore couldn't connect to this app. Update AICore in the Play Store, then reinstall NotiLog."
+        "606" in r || "FEATURE_NOT_FOUND" in r.uppercase() ->
+            "AICore hasn't downloaded its setup for this feature yet. Keep the phone online for a while " +
+                "(it can take a few hours); restarting the phone speeds it up. Then tap Check again."
+        "DOWNLOAD_ERROR" in r.uppercase() || "resolve host" in r ->
+            "AICore couldn't reach Google to download. Check your connection and try again in a few minutes."
+        "status" in r ->
+            "Usually means AICore is out of date or hasn't fetched its setup yet. AICore updates through the " +
+                "Play Store, not system updates: tap Update AICore, then restart the phone and tap Check again. " +
+                "(Phones with an unlocked bootloader can't use Gemini Nano at all.)"
+        else -> "Tap Update AICore, restart the phone, then tap Check again."
+    }
+}
+
 sealed interface AiStatus {
     data object Checking : AiStatus
     data object Ready : AiStatus
@@ -25,11 +44,16 @@ sealed interface AiStatus {
 class NotificationAi {
     private val model: GenerativeModel by lazy { Generation.getClient() }
 
-    suspend fun status(): AiStatus = when (model.checkStatus()) {
-        FeatureStatus.AVAILABLE -> AiStatus.Ready
-        FeatureStatus.DOWNLOADABLE -> AiStatus.Downloadable
-        FeatureStatus.DOWNLOADING -> AiStatus.Downloading(0)
-        else -> AiStatus.Unavailable(null)
+    /** Never hides the cause: the exact status / AICore error ends up in the UI with a matching fix. */
+    suspend fun status(): AiStatus = try {
+        when (val s = model.checkStatus()) {
+            FeatureStatus.AVAILABLE -> AiStatus.Ready
+            FeatureStatus.DOWNLOADABLE -> AiStatus.Downloadable
+            FeatureStatus.DOWNLOADING -> AiStatus.Downloading(0)
+            else -> AiStatus.Unavailable("AICore reports Gemini Nano as unavailable (status $s)")
+        }
+    } catch (e: Exception) {
+        AiStatus.Unavailable("${e.javaClass.simpleName}: ${e.message ?: "no details"}")
     }
 
     fun download(): Flow<AiStatus> = model.download().map { s ->
