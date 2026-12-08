@@ -43,9 +43,9 @@ enter() { adb shell input keyevent KEYCODE_ENTER; sleep 1.5; }
 if need "Printer IP address" bambu; then
   adb shell input text "192.168.1.250"; enter
   adb shell input text "TESTSERIAL01"; enter
-  adb shell input text "12345678"; enter
+  adb shell input text "12345678"; enter   # Done closes the keyboard by itself
 fi
-hide_kb
+echo "IME state after Done:"; adb shell dumpsys input_method | grep -iE "inputshown|InputViewShown|mImeWindowVis|showRequested" | head -5
 check $P "Bambu: form filled, still in setup" "Save and connect"
 if need "Save and connect" bambu; then
   sleep 4
