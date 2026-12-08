@@ -105,6 +105,10 @@ import androidx.lifecycle.viewModelScope
 import com.prabhjot.core.ui.AppTheme
 import com.prabhjot.core.ui.Motion
 import com.prabhjot.core.ui.springPress
+import com.prabhjot.core.ui.ScrollToTopOnBack
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.prabhjot.core.update.UpdateBanner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -300,9 +304,13 @@ private fun GridScreen(
     val query by vm.query.collectAsStateWithLifecycle()
     val results by vm.results.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
+    val gridState = rememberLazyGridState()
+    // Back: scroll to top first, then clear the search (registered last = handled first).
+    ScrollToTopOnBack(gridState)
     BackHandler(enabled = query.isNotEmpty()) { vm.query.value = "" }
 
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Adaptive(110.dp),
         modifier = Modifier
             .fillMaxSize()
@@ -358,6 +366,7 @@ private fun GridScreen(
                         .sharedElement(rememberSharedContentState("shot-${shot.id}"), visibility)
                         .clip(RoundedCornerShape(14.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .semantics { contentDescription = "Open screenshot" }
                         .clickable(interactionSource = interaction, indication = null) { onOpen(shot) },
                 ) {
                     thumb?.let {
@@ -430,13 +439,16 @@ private fun DetailScreen(
         }
     }
     val fmt = remember { SimpleDateFormat("EEE MMM d, yyyy · h:mm a", Locale.getDefault()) }
+    val detailScroll = rememberScrollState()
+    // Back from a screenshot: clear a Gemini answer first, then return to the grid (handled by ShotsApp).
+    BackHandler(enabled = answer != null) { answer = null; question = "" }
 
     Column(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(detailScroll)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

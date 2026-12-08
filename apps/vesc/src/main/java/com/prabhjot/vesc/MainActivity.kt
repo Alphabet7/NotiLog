@@ -83,6 +83,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prabhjot.core.ui.AppTheme
 import com.prabhjot.core.ui.Motion
 import com.prabhjot.core.ui.segmentShape
+import com.prabhjot.core.ui.ScrollToTopOnBack
 import com.prabhjot.core.ui.springPress
 import com.prabhjot.core.ui.staggeredEntrance
 import com.prabhjot.core.update.UpdateBanner
@@ -139,11 +140,13 @@ private fun RideApp() {
             )
         },
     ) { padding ->
+        val scroll = rememberScrollState()
+        ScrollToTopOnBack(scroll)
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(top = padding.calculateTopPadding())
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(bottom = 32.dp)
         ) {
             UpdateBanner(slug = "vesc")

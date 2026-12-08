@@ -31,6 +31,15 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   (or core/build files). Apps update themselves through `UpdateBanner`; `GITHUB_REPO` in
   `core/.../update/Updater.kt` must match the repo name.
 
+## Back gesture (required in EVERY app, every screen — the owner insists; don't wait to be told per app)
+- Basic Android logic: back undoes the most recent thing first — keyboard → dialog/menu → expanded item →
+  search/filter text → sub-screen / tab / edit mode → scrolled list (scroll to top) → only then exit.
+- Use `androidx.activity.compose.BackHandler` per state, plus `com.prabhjot.core.ui.ScrollToTopOnBack(state)`
+  on every scrollable main screen. Inner handlers registered later run first.
+- When fixing back behavior (or any shared UX behavior), apply it to ALL apps in the same change.
+- `scripts/backtest.sh` (run by the emulator workflow) drives each app's sub-screens and fails CI if back exits;
+  extend it whenever a new screen/mode is added.
+
 ## Shared helpers
 - `com.prabhjot.core.live.LiveUpdates`: Android 16 Live Update (promoted ProgressStyle + status chip) builder,
   channel setup, promotion/battery-optimization settings shortcuts. Apps using it declare

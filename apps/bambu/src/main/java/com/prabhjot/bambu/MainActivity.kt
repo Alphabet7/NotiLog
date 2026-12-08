@@ -85,6 +85,7 @@ import com.prabhjot.core.ui.AppTheme
 import com.prabhjot.core.ui.Motion
 import com.prabhjot.core.ui.ShapeBadge
 import com.prabhjot.core.ui.segmentShape
+import com.prabhjot.core.ui.ScrollToTopOnBack
 import com.prabhjot.core.ui.staggeredEntrance
 import com.prabhjot.core.update.UpdateBanner
 import kotlinx.coroutines.Dispatchers
@@ -178,11 +179,13 @@ private fun BambuApp() {
 private fun Dashboard(s: PrinterStatus) {
     val scheme = MaterialTheme.colorScheme
     val progress by animateFloatAsState(s.percent / 100f, Motion.gentle(), label = "progress")
+    val scroll = rememberScrollState()
+    ScrollToTopOnBack(scroll)
 
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = 16.dp)
             .padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -342,11 +345,15 @@ private fun SetupScreen(isEditing: Boolean, onSaved: () -> Unit, onCancel: () ->
     var scanning by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<FoundPrinter>?>(null) }
     val scope = rememberCoroutineScope()
+    val scroll = rememberScrollState()
+    ScrollToTopOnBack(scroll)
+    // Back clears a discovery result list before leaving setup.
+    androidx.activity.compose.BackHandler(enabled = found != null && scroll.value == 0) { found = null }
 
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(horizontal = 16.dp)
             .padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
