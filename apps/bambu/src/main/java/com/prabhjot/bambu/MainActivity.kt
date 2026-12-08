@@ -354,12 +354,12 @@ private fun SetupScreen(isEditing: Boolean, onSaved: () -> Unit, onCancel: () ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Build, null)
                     Spacer(Modifier.width(10.dp))
-                    Text("On the printer first", style = MaterialTheme.typography.titleMedium)
+                    Text("No printer changes needed", style = MaterialTheme.typography.titleMedium)
                 }
                 Text(
-                    "Settings → Network: turn on LAN Only mode, then Developer Mode. Bambu only lets other apps " +
-                        "read the printer in Developer Mode, and it disconnects the printer from Bambu Cloud and Handy. " +
-                        "The 8-digit access code is on the same screen.",
+                    "This app only reads status, which Bambu allows in normal cloud mode, so Bambu Handy keeps " +
+                        "working. You just need the printer's 8-digit access code from its Settings → Network " +
+                        "(WLAN) screen. Only if it can't connect: turn on LAN Only mode, then Developer Mode.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

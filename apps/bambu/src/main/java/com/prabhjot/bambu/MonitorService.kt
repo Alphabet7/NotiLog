@@ -146,7 +146,7 @@ class MonitorService : Service() {
                 val msg = when (e) {
                     is MiniMqtt.PinMismatch -> e.message
                     is java.net.ConnectException, is java.net.SocketTimeoutException, is java.net.NoRouteToHostException ->
-                        "Can't reach the printer at ${cfg.ip}. Same Wi-Fi? LAN Only + Developer Mode on?"
+                        "Can't reach the printer at ${cfg.ip}. Is the phone on the same Wi-Fi as the printer?"
                     else -> e.cause?.let { (it as? MiniMqtt.PinMismatch)?.message } ?: e.message ?: "Connection lost"
                 }
                 val offline = _status.value.copy(configured = true, connected = false, error = msg)
