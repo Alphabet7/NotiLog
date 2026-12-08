@@ -4,7 +4,8 @@
 set -u
 fail=0
 rm -rf failshots && mkdir -p failshots
-snap() { adb exec-out screencap -p > "failshots/$(echo "$1" | tr -c 'a-zA-Z0-9' '-').png"; adb shell uiautomator dump /sdcard/f.xml >/dev/null 2>&1; adb shell cat /sdcard/f.xml > "failshots/$(echo "$1" | tr -c 'a-zA-Z0-9' '-').xml"; }
+crashlog() { echo "----- crash log -----"; adb logcat -d -b crash | tail -80; echo "---------------------"; }
+snap() { crashlog; adb exec-out screencap -p > "failshots/$(echo "$1" | tr -c 'a-zA-Z0-9' '-').png"; adb shell uiautomator dump /sdcard/f.xml >/dev/null 2>&1; adb shell cat /sdcard/f.xml > "failshots/$(echo "$1" | tr -c 'a-zA-Z0-9' '-').xml"; }
 ui() { python3 scripts/ui.py "$@"; }
 front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" ; }
 in_app() { front | grep -q "$1"; }
