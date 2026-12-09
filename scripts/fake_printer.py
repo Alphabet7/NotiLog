@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
 """Fake Bambu printer for CI: MQTT 3.1.1 over TLS on :8883 (user bblp / any access code).
 Publishes a running print ("Benchy") whose progress climbs 1% per second, like a real printer's report.
-The emulator reaches it at 10.0.2.2. Usage: fake_printer.py cert.pem key.pem"""
-import json, socket, ssl, struct, sys, threading, time
+The emulator reaches it at 10.0.2.2. Usage: fake_printer.py cert.pem key.pem
+Tests change what it reports by writing "<gcode_state> <task_id> <name>" to STATE_FILE (e.g. "FINISH 4242 Benchy")."""
+import json, os, socket, ssl, struct, sys, threading, time
 
 SERIAL = "TESTSERIAL01"
+STATE_FILE = "/tmp/fake_printer_state"
+
+def state():
+    try:
+        parts = open(STATE_FILE).read().split(maxsplit=2)
+    except OSError:
+        parts = []
+    defaults = ["RUNNING", "4242", "Benchy"]
+    return parts + defaults[len(parts):]
 
 def recv_exact(conn, n):
     buf = b""
@@ -41,9 +51,10 @@ def publish(conn, lock, topic, payload):
         conn.sendall(bytes([0x30]) + enc_len(len(body)) + body)
 
 def report(pct):
+    gcode, task, name = state()
     return json.dumps({"print": {
-        "gcode_state": "RUNNING", "mc_percent": pct, "mc_remaining_time": max(1, 95 - pct),
-        "layer_num": pct, "total_layer_num": 100, "subtask_name": "Benchy", "task_id": "4242",
+        "gcode_state": gcode, "mc_percent": pct, "mc_remaining_time": max(1, 95 - pct),
+        "layer_num": pct, "total_layer_num": 100, "subtask_name": name, "task_id": task,
         "nozzle_temper": 219.5, "nozzle_target_temper": 220, "bed_temper": 60, "bed_target_temper": 60,
         "chamber_temper": 31, "print_error": 0,
     }}).encode()
@@ -80,6 +91,8 @@ def handle(conn):
         conn.close()
 
 def main():
+    if os.path.exists(STATE_FILE):
+        os.remove(STATE_FILE)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(sys.argv[1], sys.argv[2])
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)

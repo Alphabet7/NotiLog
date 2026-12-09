@@ -55,5 +55,6 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
 
 }

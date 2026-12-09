@@ -26,8 +26,10 @@ import org.json.JSONObject
 /**
  * Stays connected to the printer over the local network (MQTT/TLS) and turns its reports into:
  *  - an Android 16 Live Update (status bar chip + lock screen) while a print runs,
- *  - a quiet "watching" notification while idle,
  *  - a heads-up alert when a print finishes, fails, or pauses.
+ * While nothing is printing (default "Hide it"), it drops its notification and stops; [PrintWatch] checks the
+ * printer every few minutes and starts it again when a print begins. With "Quiet line" it stays connected
+ * and shows a tiny idle line that stays gone once swiped away (until the next print).
  * Reconnects by itself with backoff; restarts after reboot and after app updates.
  */
 class MonitorService : Service() {
@@ -35,17 +37,49 @@ class MonitorService : Service() {
     companion object {
         private const val CH_LIVE = "live"
         private const val CH_IDLE = "idle"
-        private const val CH_COMPACT = "compact"
+        const val CH_COMPACT = "compact"
         private const val CH_ALERT = "alerts"
-        private const val ID_ONGOING = 1
+        const val ID_ONGOING = 1
         private const val ID_ALERT = 2
+        private const val EXTRA_FG = "fg"
 
         private val _status = MutableStateFlow(PrinterStatus())
         val status: StateFlow<PrinterStatus> = _status.asStateFlow()
 
+        /** True while the app is on screen: then the service may run without a notification. */
+        @Volatile var appVisible = false
+            private set
+
+        val isRunning get() = instance != null
+
         fun start(context: Context) {
             if (PrinterConfig.load(context) == null) return
-            ContextCompat.startForegroundService(context, Intent(context, MonitorService::class.java))
+            when {
+                NotifPrefs.idleMode(context) == IdleMode.QUIET -> startForPrint(context)
+                // Nothing on screen until there's a print: run quietly while the app is open...
+                appVisible -> context.startService(Intent(context, MonitorService::class.java))
+                // ...and otherwise let the lightweight checker find the next print.
+                else -> PrintWatch.schedule(context, now = true)
+            }
+        }
+
+        /** Start with a notification right away (Android requires one). Throws if Android won't allow it from the background. */
+        fun startForPrint(context: Context) {
+            ContextCompat.startForegroundService(context, Intent(context, MonitorService::class.java).putExtra(EXTRA_FG, true))
+        }
+
+        fun setAppVisible(context: Context, visible: Boolean) {
+            appVisible = visible
+            if (!visible) instance?.let { if (!it.foreground) it.goQuiet() }
+        }
+
+        /** The checker found the printer's state: show it in the app/widget right away. */
+        fun publish(s: PrinterStatus) {
+            if (instance == null) _status.value = s
+        }
+
+        fun onSettingsChanged(context: Context) {
+            if (instance == null) start(context) else refresh()
         }
 
         private val refreshTick = MutableStateFlow(0)
@@ -69,7 +103,7 @@ class MonitorService : Service() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var foreground = false
+    @Volatile private var foreground = false
     /** True while a notification is on screen that we put there ourselves (service start); false after a swipe-away. */
     @Volatile private var forcedVisible = false
     private var loop: Job? = null
@@ -99,7 +133,8 @@ class MonitorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         instance = this
         // Opening the app calls this again; re-posting here would resurrect a notification you swiped away.
-        if (!foreground) {
+        val mustShow = intent?.getBooleanExtra(EXTRA_FG, false) == true
+        if (!foreground && mustShow) {
             // Android needs a notification the instant the service starts. That forced one must always
             // show the real state (never a placeholder that later updates skip).
             forcedVisible = true
@@ -200,6 +235,7 @@ class MonitorService : Service() {
 
     private fun onStatus(s: PrinterStatus) {
         _status.value = s
+        if (s.isPrinting) NotifPrefs.setIdleDismissed(this, false) // a new print: the idle swipe-away no longer applies
         // Transitions -> alerts
         if (previousState.isNotEmpty() && s.gcodeState != previousState) {
             when (s.gcodeState) {
@@ -219,7 +255,11 @@ class MonitorService : Service() {
 
     @Synchronized
     private fun updateOngoing(s: PrinterStatus, offlineFor: Long) {
-        val nm = getSystemService(NotificationManager::class.java)
+        val quietLine = NotifPrefs.idleMode(this) == IdleMode.QUIET
+        if (!s.isPrinting && !quietLine) {
+            goQuiet()
+            return
+        }
         val notification = if (s.isPrinting) {
             val name = s.jobName.ifBlank { "Print" }
             val offline = !s.connected && offlineFor > 60_000
@@ -326,12 +366,46 @@ class MonitorService : Service() {
                 !s.connected -> s.error ?: "Reconnecting…"
                 else -> "Printer ${s.stateLabel.lowercase()}"
             }
+            // Swiped away while idle: stay gone until the next print.
+            if (NotifPrefs.idleDismissed(this) && !forcedVisible) return
             val key = "i|$text"
             if (key == lastPostedKey) return
             lastPostedKey = key
             idleNotification(text)
         }
-        nm.notify(ID_ONGOING, notification)
+        post(notification)
+    }
+
+    private fun post(notification: android.app.Notification) {
+        if (foreground) {
+            getSystemService(NotificationManager::class.java).notify(ID_ONGOING, notification)
+            return
+        }
+        try {
+            startForeground(ID_ONGOING, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            foreground = true
+        } catch (_: Exception) {
+            // Android won't let a background app go foreground unless battery use is "Unrestricted".
+            // Still show the print; tapping it opens the app, which makes the connection stick.
+            getSystemService(NotificationManager::class.java).notify(ID_ONGOING, notification)
+        }
+    }
+
+    /** Nothing to print: take the notification down, and stop unless the app is on screen. */
+    @Synchronized
+    fun goQuiet() {
+        if (foreground) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            foreground = false
+        }
+        if (lastPostedKey != "quiet") {
+            getSystemService(NotificationManager::class.java).cancel(ID_ONGOING)
+            lastPostedKey = "quiet"
+        }
+        if (!appVisible) {
+            PrintWatch.schedule(this)
+            stopSelf()
+        }
     }
 
     private fun idleNotification(text: String) = LiveUpdates.progress(
@@ -345,6 +419,8 @@ class MonitorService : Service() {
         color = 0,
         contentIntent = openApp(),
         promote = false,
+        deleteIntent = NotifActionReceiver.intent(this, NotifActionReceiver.IDLE_DISMISSED, "", 16),
+        ongoing = false, // swipeable
     )
 
     private fun alert(title: String, text: String) {

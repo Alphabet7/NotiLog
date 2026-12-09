@@ -61,7 +61,11 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   only as fallback). Foreground
   service (connectedDevice) keeps the Live Update (print-head tracker icon, heating shimmer, milestone points,
   chronometer countdown chip); per-print Minimize/Hide/dismiss via `NotifActionReceiver` + `NotifPrefs`;
-  default style setting; circular home-screen widget `PrintWidget` (bitmap ring, Material You system colors).
+  default style setting; "When nothing is printing" setting (`IdleMode`): HIDE (default) = service drops its notification
+  and stops when idle, `PrintWatch` (WorkManager, ~5 min, short MQTT check) restarts it when a print begins (background
+  FGS start needs battery Unrestricted; otherwise a plain tap-to-open notification); QUIET = idle line, swipe-away sticks
+  until the next print. Service runs without a notification only while the app is visible (`setAppVisible`);
+  circular home-screen widget `PrintWidget` (bitmap ring, Material You system colors).
   SSDP discovery on UDP 2021; alerts on finish/fail/pause.
 - `vesc`: e-bike ride dash. BLE Nordic UART to VESC Express, polls COMM_GET_VALUES at 10 Hz, GPS for speed and
   distance (mid-drive: motor RPM isn't road speed), Live Update with speed chip + battery bar, rides in SQLite.

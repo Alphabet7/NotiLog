@@ -93,6 +93,41 @@ if need "Save and connect" bambu; then
     expect_no_notif "reopening the app doesn't bring a dismissed print back" "Benchy"
   fi
   expect_no_notif "never a stale 'Connecting' placeholder after reopening" "Connecting to printer"
+
+  # Printer goes idle. Default "Hide it": no notification at all, app open or closed.
+  echo "FINISH 4242 Benchy" > /tmp/fake_printer_state
+  start $P; sleep 5
+  check $P "dashboard shows the finished print" "Finished"
+  expect_no_notif "idle printer, app open: no notification" "Watching your printer"
+  expect_no_notif "idle printer, app open: no stale print notification" "Tap to follow"
+  adb shell input keyevent KEYCODE_HOME; sleep 5
+  expect_no_notif "idle printer, app closed: no notification" "Watching your printer"
+
+  # "Quiet line": shows the idle line; swiping it away keeps it gone after reopening.
+  start $P; sleep 4
+  adb shell input swipe 540 1900 540 500 300; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 1
+  if ui tap "Quiet line"; then
+    sleep 4
+    expect_notif "Quiet line option shows the idle line" "Watching your printer"
+    adb shell cmd statusbar expand-notifications; sleep 2
+    ui swipe "Watching your printer" && sleep 3
+    adb shell cmd statusbar collapse; sleep 2
+    if has_notif "Watching your printer"; then echo "::warning::couldn't swipe the idle line away on this emulator"
+    else
+      echo "PASS notif: swiping the idle line removes it"
+      start $P; sleep 6
+      expect_no_notif "swiped idle line stays gone after reopening" "Watching your printer"
+    fi
+    adb shell input swipe 540 1900 540 500 300; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 1
+    ui tap "Hide it"; sleep 4
+    expect_no_notif "back to 'Hide it' removes the idle line" "Watching your printer"
+  else echo "::error::FAIL: 'Quiet line' setting not found"; snap "quiet line setting"; fail=1; fi
+
+  # A new print starts: the Live Update comes back by itself.
+  echo "RUNNING 4243 Cube" > /tmp/fake_printer_state; sleep 10
+  expect_notif "a new print brings the notification back" "Cube"
+  if adb logcat -d -b crash | grep -q "com.prabhjot.bambu"; then echo "::error::FAIL: Print Monitor crashed"; crashlog; fail=1; else echo "PASS: no Print Monitor crash"; fi
+  rm -f /tmp/fake_printer_state
 fi
 
 # --- Ride Dash: settings dialog -> back closes dialog, app stays

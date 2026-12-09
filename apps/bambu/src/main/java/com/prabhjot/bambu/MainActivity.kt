@@ -106,9 +106,19 @@ class MainActivity : ComponentActivity() {
         setContent { AppTheme { BambuApp() } }
     }
 
+    override fun onStart() {
+        super.onStart()
+        MonitorService.setAppVisible(this, true)
+    }
+
     override fun onResume() {
         super.onResume()
         MonitorService.start(this)
+    }
+
+    override fun onStop() {
+        MonitorService.setAppVisible(this, false)
+        super.onStop()
     }
 }
 
@@ -354,6 +364,27 @@ private fun NotificationAndWidget(s: PrinterStatus) {
                     }) { Text("Show again") }
                 }
             }
+            Text("When nothing is printing", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 6.dp))
+            var idle by remember { mutableStateOf(NotifPrefs.idleMode(context)) }
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                IdleMode.entries.forEachIndexed { i, option ->
+                    SegmentedButton(
+                        selected = idle == option,
+                        onClick = {
+                            idle = option
+                            NotifPrefs.setIdleMode(context, option)
+                        },
+                        shape = SegmentedButtonDefaults.itemShape(i, IdleMode.entries.size),
+                    ) { Text(option.label, maxLines = 1) }
+                }
+            }
+            Text(
+                when (idle) {
+                    IdleMode.HIDE -> "No notification while the printer is idle. It comes back by itself when a print starts (the app checks every few minutes, instantly when you open it)."
+                    IdleMode.QUIET -> "A tiny \"Watching your printer\" line stays at the bottom. Swipe it away and it stays gone until the next print."
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
             val manager = remember { context.getSystemService(android.appwidget.AppWidgetManager::class.java) }
             if (manager?.isRequestPinAppWidgetSupported == true) {
                 FilledTonalButton(onClick = {
@@ -379,7 +410,7 @@ private fun ReliabilityChecks() {
                 add(Triple("Allow Live Updates", "Shows print progress as a chip in the status bar and on the lock screen.") { LiveUpdates.openPromotionSettings(context) })
             }
             if (!LiveUpdates.isBatteryUnrestricted(context)) {
-                add(Triple("Keep connected in the background", "Stops Android from pausing the printer connection overnight.") { LiveUpdates.requestBatteryUnrestricted(context) })
+                add(Triple("Keep connected in the background", "Lets the print notification come back by itself when a print starts, and stops Android pausing the connection overnight.") { LiveUpdates.requestBatteryUnrestricted(context) })
             }
         }
     }
