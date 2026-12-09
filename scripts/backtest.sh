@@ -33,7 +33,10 @@ read -r W H < <(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' 
 if need "Open photo" gallery; then sleep 3; back; check $P "Gallery viewer -> grid (back)" "Gallery"; fi
 if need "Open photo" gallery; then
   sleep 3
-  adb shell input swipe $((W/2)) $((H*40/100)) $((W/2)) $((H*85/100)) 250; sleep 3
+  # A slower swipe: under load the emulator can deliver a 250 ms swipe as just down+up (no drag at all).
+  adb shell input swipe $((W/2)) $((H*40/100)) $((W/2)) $((H*85/100)) 450; sleep 3
+  if ui has "Info"; then echo "::warning::swipe-down didn't register on the first try (emulator lag); retrying"
+    adb shell input swipe $((W/2)) $((H*35/100)) $((W/2)) $((H*85/100)) 600; sleep 3; fi
   check $P "Gallery viewer -> grid (swipe down)" "Gallery"
 fi
 if need "Search photos" gallery; then
