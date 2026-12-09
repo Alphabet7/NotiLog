@@ -55,7 +55,7 @@ class MonitorService : Service() {
         fun start(context: Context) {
             if (PrinterConfig.load(context) == null) return
             when {
-                NotifPrefs.idleMode(context) == IdleMode.QUIET -> startForPrint(context)
+                NotifPrefs.wantsIdleLine(context) -> startForPrint(context)
                 // Nothing on screen until there's a print: run quietly while the app is open...
                 appVisible -> context.startService(Intent(context, MonitorService::class.java))
                 // ...and otherwise let the lightweight checker find the next print.
@@ -255,8 +255,7 @@ class MonitorService : Service() {
 
     @Synchronized
     private fun updateOngoing(s: PrinterStatus, offlineFor: Long) {
-        val quietLine = NotifPrefs.idleMode(this) == IdleMode.QUIET
-        if (!s.isPrinting && !quietLine) {
+        if (!s.isPrinting && !NotifPrefs.wantsIdleLine(this)) {
             goQuiet()
             return
         }
@@ -366,8 +365,6 @@ class MonitorService : Service() {
                 !s.connected -> s.error ?: "Reconnecting…"
                 else -> "Printer ${s.stateLabel.lowercase()}"
             }
-            // Swiped away while idle: stay gone until the next print.
-            if (NotifPrefs.idleDismissed(this) && !forcedVisible) return
             val key = "i|$text"
             if (key == lastPostedKey) return
             lastPostedKey = key

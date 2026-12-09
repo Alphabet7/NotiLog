@@ -80,7 +80,7 @@ class PrintWatchWorker(context: Context, params: WorkerParameters) : CoroutineWo
     override suspend fun doWork(): Result {
         val c = applicationContext
         val cfg = PrinterConfig.load(c) ?: return Result.success()
-        if (NotifPrefs.idleMode(c) == IdleMode.QUIET || MonitorService.isRunning) return Result.success()
+        if (NotifPrefs.wantsIdleLine(c) || MonitorService.isRunning) return Result.success()
 
         val s = PrintWatch.fetch(c, cfg)
         if (s != null) {

@@ -42,6 +42,9 @@ object NotifPrefs {
         MonitorService.onSettingsChanged(c)
     }
 
+    /** Show the idle line right now? Not if it's off, or you swiped it away since the last print. */
+    fun wantsIdleLine(c: Context) = idleMode(c) == IdleMode.QUIET && !idleDismissed(c)
+
     /** You swiped the idle line away: keep it gone until the printer starts a new print. */
     fun idleDismissed(c: Context) = c.getSharedPreferences(P, 0).getBoolean("idleDismissed", false)
 
@@ -81,6 +84,7 @@ class NotifActionReceiver : BroadcastReceiver() {
         if (intent.action == IDLE_DISMISSED) {
             NotifPrefs.setIdleDismissed(context, true)
             MonitorService.onDismissed()
+            MonitorService.refresh() // behave like "Hide it" until the next print, so a restart can't bring it back
             return
         }
         val job = intent.getStringExtra("job") ?: return
