@@ -28,7 +28,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,7 +49,7 @@ fun meterColor(provider: Provider, used: Double): Color {
     val base = provider.color()
     return when {
         used >= 95 -> MaterialTheme.colorScheme.error
-        used >= 80 -> lerp(base, Color(0xFFE0A030), ((used - 80) / 15).toFloat().coerceIn(0f, 1f))
+        used >= 80 -> Color(0xFFE8A33D)
         else -> base
     }
 }
