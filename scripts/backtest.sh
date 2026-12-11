@@ -137,4 +137,14 @@ fi
 P=com.prabhjot.vesc; start $P
 if need "Settings" vesc; then sleep 2; back; check $P "VESC settings dialog -> closed" "Ride Dash"; fi
 
+# --- Quota: add-account sheet, Gemini sign-in page, settings -> back each time returns to "Usage"
+P=com.prabhjot.quota; start $P
+sleep 3
+if need "Add account" quota; then sleep 2; check $P "Quota add-account sheet opens" "Connect an account"; back; check $P "Quota add sheet -> home" "Usage"; fi
+if need "Add account" quota; then sleep 2
+  if need "Gemini app" quota; then sleep 6; check $P "Quota Gemini sign-in opens" "Sign in to Gemini"; hide_kb; back; check $P "Quota Gemini sign-in -> home" "Usage"; fi
+fi
+if need "Settings" quota; then sleep 2; back; check $P "Quota settings -> home" "Usage"; fi
+if adb logcat -d -b crash | grep -q "com.prabhjot.quota"; then echo "::error::FAIL: Quota crashed"; crashlog; fail=1; else echo "PASS: no Quota crash"; fi
+
 exit $fail

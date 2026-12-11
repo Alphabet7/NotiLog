@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Quota</string>
+    <string name="widget_name">AI usage</string>
+    <string name="widget_description">Claude, ChatGPT, Gemini and Antigravity limits at a glance</string>
+</resources>

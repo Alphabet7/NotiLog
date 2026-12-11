@@ -1,0 +1,212 @@
+package com.prabhjot.quota.providers
+
+import com.prabhjot.quota.data.Account
+import com.prabhjot.quota.data.Meter
+import com.prabhjot.quota.data.Provider
+import com.prabhjot.quota.data.SignInExpired
+import com.prabhjot.quota.data.Snapshot
+import org.json.JSONObject
+import java.util.UUID
+
+/**
+ * Claude Pro / Max plan limits. Signs in with the same OAuth client Claude Code uses, then reads
+ * api.anthropic.com/api/oauth/usage: the numbers shown on claude.ai > Settings > Usage.
+ */
+object ClaudeSource : UsageSource {
+    private const val CLIENT_ID = "9d1c250a-e61b-44d9-88ed-5944d1962f5e"
+    private const val AUTHORIZE = "https://claude.ai/oauth/authorize"
+    private val TOKEN_URLS = listOf(
+        "https://platform.claude.com/v1/oauth/token",
+        "https://console.anthropic.com/v1/oauth/token",
+    )
+    private const val MANUAL_REDIRECT = "https://platform.claude.com/oauth/code/callback"
+    private const val SCOPES = "user:profile user:inference"
+    private const val USAGE = "https://api.anthropic.com/api/oauth/usage"
+    private const val PROFILE = "https://api.anthropic.com/api/oauth/profile"
+    private const val UA = "claude-code/2.1.0"
+
+    // ---- sign-in: automatic (browser redirects back to the phone) -------------------------------
+
+    suspend fun signIn(openBrowser: (String) -> Unit): Account {
+        val port = (49_152..60_999).random()
+        val receiver = LoopbackReceiver(port, "/callback").start()
+        val redirect = "http://localhost:$port/callback"
+        val verifier = Pkce.verifier()
+        val state = Pkce.state()
+        openBrowser(authorizeUrl(redirect, verifier, state, manual = false))
+        val params = receiver.await()
+        params["error"]?.let { error(params["error_description"] ?: it) }
+        if (params["state"] != state) error("Sign-in response didn't match. Try again.")
+        return exchange(params.getValue("code"), state, redirect, verifier)
+    }
+
+    // ---- sign-in: manual fallback (copy the code Anthropic shows) --------------------------------
+
+    class Manual internal constructor(val url: String, val verifier: String, val state: String)
+
+    fun startManual(): Manual {
+        val verifier = Pkce.verifier()
+        val state = Pkce.state()
+        return Manual(authorizeUrl(MANUAL_REDIRECT, verifier, state, manual = true), verifier, state)
+    }
+
+    suspend fun finishManual(manual: Manual, pasted: String): Account {
+        val code = pasted.trim().substringBefore('#')
+        val state = pasted.trim().substringAfter('#', manual.state)
+        if (code.isBlank()) error("Paste the whole code from the Anthropic page.")
+        return exchange(code, state, MANUAL_REDIRECT, manual.verifier)
+    }
+
+    private fun authorizeUrl(redirect: String, verifier: String, state: String, manual: Boolean): String {
+        val q = buildMap {
+            if (manual) put("code", "true")
+            put("client_id", CLIENT_ID)
+            put("response_type", "code")
+            put("redirect_uri", redirect)
+            put("scope", SCOPES)
+            put("code_challenge", Pkce.challenge(verifier))
+            put("code_challenge_method", "S256")
+            put("state", state)
+        }
+        return "$AUTHORIZE?" + Http.formEncode(q)
+    }
+
+    private suspend fun exchange(code: String, state: String, redirect: String, verifier: String): Account {
+        val body = JSONObject()
+            .put("grant_type", "authorization_code").put("code", code).put("state", state)
+            .put("client_id", CLIENT_ID).put("redirect_uri", redirect).put("code_verifier", verifier)
+        var last: HttpResult? = null
+        for (url in TOKEN_URLS) {
+            val r = Http.postJson(url, body, mapOf("Accept" to "application/json"))
+            if (r.ok) {
+                val j = r.json()
+                val auth = tokens(j, JSONObject())
+                val email = j.optJSONObject("account")?.optString("email_address").orEmpty()
+                    .ifBlank { runCatching { profile(auth.getString("access")).optJSONObject("account")?.optString("email") }.getOrNull().orEmpty() }
+                return Account(UUID.randomUUID().toString(), Provider.CLAUDE, email, auth = auth)
+            }
+            last = r
+        }
+        error(last?.describe("Claude sign-in") ?: "Claude sign-in failed.")
+    }
+
+    private fun tokens(j: JSONObject, old: JSONObject): JSONObject = JSONObject()
+        .put("access", j.getString("access_token"))
+        .put("refresh", j.optString("refresh_token").ifBlank { old.optString("refresh") })
+        .put("expires", System.currentTimeMillis() + j.optLong("expires_in", 3600) * 1000)
+
+    // ---- usage ----------------------------------------------------------------------------------
+
+    override suspend fun fetch(account: Account): Fetched {
+        var auth = account.auth
+        if (System.currentTimeMillis() > auth.optLong("expires") - 60_000) auth = refresh(auth)
+        var r = usage(auth.getString("access"))
+        if (r.code == 401) {
+            auth = refresh(auth)
+            r = usage(auth.getString("access"))
+        }
+        if (r.code == 401) throw SignInExpired("Claude signed you out. Sign in again.")
+        if (!r.ok) error(r.describe("Claude"))
+        val plan = runCatching { planName(profile(auth.getString("access"))) }.getOrNull()
+        val (meters, note) = parse(r.json())
+        val updated = if (auth !== account.auth) account.copy(auth = auth) else null
+        return Fetched(Snapshot(account.id, System.currentTimeMillis(), meters, plan, note), updated)
+    }
+
+    private suspend fun usage(token: String) = Http.get(
+        USAGE,
+        mapOf(
+            "Authorization" to "Bearer $token",
+            "anthropic-beta" to "oauth-2025-04-20",
+            "Accept" to "application/json",
+            "User-Agent" to UA,
+        ),
+    )
+
+    private suspend fun profile(token: String): JSONObject {
+        val r = Http.get(PROFILE, mapOf("Authorization" to "Bearer $token", "anthropic-beta" to "oauth-2025-04-20", "User-Agent" to UA))
+        return if (r.ok) r.json() else JSONObject()
+    }
+
+    private suspend fun refresh(auth: JSONObject): JSONObject {
+        val rt = auth.optString("refresh").ifBlank { throw SignInExpired("Claude needs you to sign in again.") }
+        var last: HttpResult? = null
+        for (url in TOKEN_URLS) {
+            val r = Http.postForm(url, mapOf("grant_type" to "refresh_token", "refresh_token" to rt, "client_id" to CLIENT_ID))
+            if (r.ok) return tokens(r.json(), auth)
+            last = r
+            if (r.code == 400 || r.code == 401) break
+        }
+        if (last != null && (last.code == 400 || last.code == 401)) throw SignInExpired("Claude signed you out. Sign in again.")
+        error(last?.describe("Claude") ?: "Couldn't refresh the Claude sign-in.")
+    }
+
+    private val names = mapOf(
+        "five_hour" to ("Current session" to 300),
+        "seven_day" to ("Weekly · all models" to 10_080),
+        "seven_day_opus" to ("Weekly · Opus" to 10_080),
+        "seven_day_sonnet" to ("Weekly · Sonnet" to 10_080),
+        "seven_day_oauth_apps" to ("Weekly · connected apps" to 10_080),
+        "seven_day_routines" to ("Daily routines" to 10_080),
+        "seven_day_cowork" to ("Daily routines" to 10_080),
+        "seven_day_design" to ("Weekly · Claude Design" to 10_080),
+    )
+
+    /** Reads every limit the endpoint returns, so new ones show up without an app update. */
+    fun parse(j: JSONObject): Pair<List<Meter>, String?> {
+        val meters = mutableListOf<Meter>()
+        for (key in j.keys()) {
+            val w = j.optJSONObject(key) ?: continue
+            if (!w.has("utilization") || w.isNull("utilization")) continue
+            val (title, window) = names[key] ?: (prettyKey(key) to (if (key.startsWith("seven_day")) 10_080 else null))
+            if (meters.any { it.title == title }) continue
+            meters += Meter(
+                title = title,
+                usedPercent = w.optDouble("utilization", 0.0),
+                resetsAt = parseIso(w.optString("resets_at")),
+                windowMinutes = window,
+                primary = key == "five_hour" || key == "seven_day",
+            )
+        }
+        // Newer shape: model-scoped weekly limits in a "limits" list.
+        j.optJSONArray("limits")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val e = arr.optJSONObject(i) ?: continue
+                val model = e.optJSONObject("scope")?.optJSONObject("model")?.optString("display_name").orEmpty()
+                val pct = if (e.has("percent") && !e.isNull("percent")) e.optDouble("percent") else continue
+                val title = if (model.isNotBlank()) "Weekly · $model" else prettyKey(e.optString("kind", "limit"))
+                if (meters.any { it.title == title }) continue
+                meters += Meter(title, pct, parseIso(e.optString("resets_at")), 10_080)
+            }
+        }
+        var note: String? = null
+        j.optJSONObject("extra_usage")?.let { x ->
+            if (x.optBoolean("is_enabled")) {
+                val used = x.optDouble("used_credits", 0.0) / 100.0
+                val limit = if (x.isNull("monthly_limit")) null else x.optDouble("monthly_limit") / 100.0
+                if (limit != null && limit > 0) {
+                    meters += Meter("Extra usage this month", (used / limit * 100).coerceIn(0.0, 100.0))
+                    note = "Extra usage: $%.2f of $%.2f".format(used, limit)
+                } else {
+                    note = "Extra usage: $%.2f this month".format(used)
+                }
+            }
+        }
+        val order = listOf("Current session", "Weekly · all models")
+        return meters.sortedWith(compareBy<Meter>({ order.indexOf(it.title).let { i -> if (i < 0) 99 else i } }, { it.title })) to note
+    }
+
+    private fun planName(p: JSONObject): String? {
+        val acct = p.optJSONObject("account") ?: JSONObject()
+        val org = p.optJSONObject("organization") ?: JSONObject()
+        val tier = org.optString("rate_limit_tier")
+        return when {
+            tier.contains("20x") -> "Max 20×"
+            tier.contains("5x") -> "Max 5×"
+            acct.optBoolean("has_claude_max") || tier.contains("max") -> "Max"
+            acct.optBoolean("has_claude_pro") || tier.contains("pro") -> "Pro"
+            org.optString("organization_type").contains("team", true) -> "Team"
+            else -> null
+        }
+    }
+}

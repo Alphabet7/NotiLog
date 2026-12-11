@@ -27,7 +27,7 @@ swipe_right() { adb shell input swipe $((W*15/100)) $((H*55/100)) $((W*85/100)) 
 back()        { adb shell input keyevent KEYCODE_BACK; sleep "${1:-2}"; }
 shot()        { adb exec-out screencap -p > "$out/$1.png"; }
 
-for app in notilog bambu vesc shots; do
+for app in notilog bambu vesc shots quota; do
   apk="apps/$app/build/outputs/apk/release/$app-release.apk"
   [ -f "$apk" ] || continue
   adb install -r -g "$apk" >/dev/null
@@ -61,6 +61,29 @@ for app in bambu vesc shots; do
   back 2; shot "$app-2-after-back"
   adb shell am force-stop "com.prabhjot.$app"
 done
+
+# Quota: empty state, add sheet, then sample data (emulator-only demo seed), expanded card, settings, dark mode.
+Q=com.prabhjot.quota
+ui() { python3 scripts/ui.py "$@"; }
+adb shell pm clear $Q >/dev/null; adb shell pm grant $Q android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+adb shell am start -n $Q/.MainActivity >/dev/null; sleep 6
+shot quota-1-empty
+ui tap "Add account" && sleep 2 && shot quota-2-add-sheet
+back 2
+adb shell am force-stop $Q
+adb shell am start -n $Q/.MainActivity --ez demo true >/dev/null; sleep 7
+shot quota-3-home
+ui tap "Claude" && sleep 2 && shot quota-4-expanded
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 2; shot quota-5-scrolled
+back 2; back 2  # collapse the card, then scroll to top
+ui tap "Settings" && sleep 2 && shot quota-6-settings
+adb shell am force-stop $Q
+adb shell cmd uimode night yes; sleep 2
+adb shell am start -n $Q/.MainActivity >/dev/null; sleep 6
+shot quota-7-home-dark
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 2; shot quota-8-dark-scrolled
+adb shell cmd uimode night no
+adb shell am force-stop $Q
 
 ls -la "$out"
 if [ -n "${GH_TOKEN:-}" ]; then

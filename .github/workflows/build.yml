@@ -56,6 +56,8 @@ jobs:
           fi
 
       - name: Build all apps
+        env:
+          ANTIGRAVITY_CLIENT_SECRET: ${{ secrets.ANTIGRAVITY_CLIENT_SECRET }}
         run: chmod +x gradlew && ./gradlew assembleRelease --stacktrace
 
       - name: Publish changed apps

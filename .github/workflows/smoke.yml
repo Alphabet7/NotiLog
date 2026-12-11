@@ -35,6 +35,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build release APKs (with x86_64 for the emulator)
+        env:
+          ANTIGRAVITY_CLIENT_SECRET: ${{ secrets.ANTIGRAVITY_CLIENT_SECRET }}
         run: chmod +x gradlew && ./gradlew assembleRelease :notilog:assembleDebug :shots:assembleDebug -Psmoke --stacktrace
 
       - name: Install ffmpeg (for frame sheets)

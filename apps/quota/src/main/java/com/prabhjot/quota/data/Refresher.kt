@@ -1,0 +1,181 @@
+package com.prabhjot.quota.data
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.prabhjot.quota.MainActivity
+import com.prabhjot.quota.R
+import com.prabhjot.quota.providers.AntigravitySource
+import com.prabhjot.quota.providers.ApiCosts
+import com.prabhjot.quota.providers.ChatGptSource
+import com.prabhjot.quota.providers.ClaudeSource
+import com.prabhjot.quota.providers.GeminiAppSource
+import com.prabhjot.quota.providers.UsageSource
+import com.prabhjot.quota.widget.QuotaWidget
+import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.TimeUnit
+
+/** Refreshes every account (in parallel), keeps last good numbers on failure, alerts, updates the widget. */
+object Refresher {
+    private const val TAG = "Quota"
+    private val lock = Mutex()
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy
+
+    fun sourceFor(provider: Provider, settings: Settings): UsageSource = when (provider) {
+        Provider.CLAUDE -> ClaudeSource
+        Provider.CHATGPT -> ChatGptSource
+        Provider.GEMINI -> GeminiAppSource
+        Provider.ANTIGRAVITY -> antigravity(settings)
+    }
+
+    fun antigravity(settings: Settings) = AntigravitySource(
+        settings.googleClientId.ifBlank { AntigravitySource.DEFAULT_CLIENT_ID },
+        settings.googleClientSecret.ifBlank { AntigravitySource.DEFAULT_CLIENT_SECRET },
+    )
+
+    suspend fun refreshAll(context: Context, only: String? = null) {
+        val store = Store.get(context)
+        lock.withLock {
+            _busy.value = true
+            try {
+                val settings = store.settings.value
+                coroutineScope {
+                    val jobs = store.accounts.value.filter { (only == null || it.id == only) && !Demo.isDemo(it) }.map { acct ->
+                        async { refreshOne(store, acct, settings) }
+                    }
+                    val costs = if (settings.showApiCosts) async { fetchCosts(settings) } else null
+                    jobs.awaitAll()
+                    costs?.await()?.let { store.putCosts(it) }
+                }
+                if (settings.alerts) alert(context, store, settings.alertAt)
+            } finally {
+                _busy.value = false
+            }
+        }
+        runCatching { QuotaWidget().updateAll(context) }
+    }
+
+    private suspend fun refreshOne(store: Store, acct: Account, settings: Settings) {
+        val previous = store.snapshots.value[acct.id]
+        try {
+            val result = sourceFor(acct.provider, settings).fetch(acct)
+            result.updatedAccount?.let { updated ->
+                // Re-read so a rename made meanwhile isn't lost.
+                val current = store.accounts.value.firstOrNull { it.id == acct.id } ?: return
+                store.upsertAccount(current.copy(auth = updated.auth))
+            }
+            if (store.accounts.value.any { it.id == acct.id }) store.putSnapshot(result.snapshot)
+        } catch (e: SignInExpired) {
+            store.putSnapshot(keepOld(acct.id, previous, e.message, needsSignIn = true))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "${acct.provider} refresh failed", e)
+            store.putSnapshot(keepOld(acct.id, previous, e.message ?: e.javaClass.simpleName, needsSignIn = false))
+        }
+    }
+
+    private fun keepOld(id: String, prev: Snapshot?, msg: String?, needsSignIn: Boolean) = Snapshot(
+        accountId = id,
+        fetchedAt = prev?.fetchedAt ?: 0L,
+        meters = prev?.meters.orEmpty(),
+        plan = prev?.plan,
+        note = prev?.note,
+        error = msg ?: "Refresh failed",
+        needsSignIn = needsSignIn,
+    )
+
+    private suspend fun fetchCosts(s: Settings): List<CostReading> = coroutineScope {
+        listOfNotNull(
+            s.anthropicAdminKey.takeIf { it.isNotBlank() }?.let { async { ApiCosts.anthropic(it) } },
+            s.openAiAdminKey.takeIf { it.isNotBlank() }?.let { async { ApiCosts.openAi(it) } },
+        ).awaitAll()
+    }
+
+    // ---- limit alerts ---------------------------------------------------------------------------
+
+    private const val CHANNEL = "limits"
+
+    private fun alert(context: Context, store: Store, threshold: Int) {
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val nm = context.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Limit alerts", NotificationManager.IMPORTANCE_DEFAULT))
+        for (acct in store.accounts.value) {
+            val snap = store.snapshots.value[acct.id] ?: continue
+            if (snap.error != null) continue
+            for (m in snap.meters) {
+                if (m.usedPercent < threshold) continue
+                val key = "${acct.id}|${m.title}|${(m.resetsAt ?: 0L) / 600_000}"
+                if (store.alertSent(key)) continue
+                store.markAlertSent(key)
+                val open = PendingIntent.getActivity(
+                    context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+                )
+                val reset = m.resetsAt?.let { " · resets ${Format.resetIn(it)}" }.orEmpty()
+                val n = NotificationCompat.Builder(context, CHANNEL)
+                    .setSmallIcon(R.drawable.ic_stat)
+                    .setContentTitle("${acct.provider.title}: ${m.title} at ${m.usedPercent.toInt()}%")
+                    .setContentText("${acct.displayName}$reset")
+                    .setContentIntent(open)
+                    .setAutoCancel(true)
+                    .build()
+                NotificationManagerCompat.from(context).notify(key.hashCode(), n)
+            }
+        }
+    }
+
+    // ---- scheduling -----------------------------------------------------------------------------
+
+    fun schedule(context: Context, minutes: Int, replace: Boolean = false) {
+        val req = PeriodicWorkRequestBuilder<RefreshWorker>(minutes.coerceAtLeast(15).toLong(), TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "refresh",
+            if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
+            req,
+        )
+    }
+
+    /** One-off refresh in the background (used by the widget's refresh button). */
+    fun refreshSoon(context: Context) {
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "refresh-now",
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<RefreshWorker>()
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build(),
+        )
+    }
+}
+
+class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        Refresher.refreshAll(applicationContext)
+        return Result.success()
+    }
+}

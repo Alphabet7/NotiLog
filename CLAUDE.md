@@ -74,3 +74,12 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   viewer with pager, pinch/double-tap zoom, swipe-down dismiss (shared element back to the tile), Media3 video.
   AI search: ML Kit OCR + image labeling in WorkManager (content-URI trigger), Gemini Nano descriptions while
   open, Nano query expansion when a search finds nothing; SQLite FTS4 (`gallery.db`).
+- `quota` (app name "Quota"): AI plan usage limits in one place, many accounts per service. Claude (Claude Code OAuth
+  client → api.anthropic.com/api/oauth/usage; loopback redirect on the phone, paste-code fallback), ChatGPT (Codex CLI
+  OAuth, fixed port 1455 → chatgpt.com/backend-api/wham/usage; normal chat caps aren't exposed), Gemini app
+  (gemini.google.com session cookies captured in an in-app WebView → GraphQL UsagePageQuery), Antigravity (Antigravity
+  desktop Google OAuth client, port 51121 → cloudcode-pa retrieveUserQuotaSummary / fetchAvailableModels). Optional API
+  spend (Anthropic/OpenAI Admin APIs, off by default). Tokens/cookies/keys encrypted with an Android Keystore AES key.
+  WorkManager refresh (15m–2h), limit alerts, Glance widget (small = least headroom, wide/tall = all accounts).
+  Theme "Claude × Perplexity" (ivory/clay + teal, serif headings) or Material You. Endpoint reference: steipete/CodexBar.
+  `--ez demo true` on an emulator seeds sample accounts for CI screenshots.

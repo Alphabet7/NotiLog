@@ -1,0 +1,35 @@
+package com.prabhjot.quota.data
+
+/** One row as shown in the app header and the widget: an account and the two limits that matter most. */
+data class Row(
+    val account: Account,
+    val snapshot: Snapshot?,
+) {
+    /** Session-length limit (≈5 hours) and the weekly limit, falling back to the tightest ones. */
+    val headline: List<Meter>
+        get() {
+            val meters = snapshot?.meters.orEmpty()
+            if (meters.isEmpty()) return emptyList()
+            val primaries = meters.filter { it.primary }.ifEmpty { meters }
+            val session = primaries.firstOrNull { (it.windowMinutes ?: 0) in 1..720 }
+            val weekly = primaries.firstOrNull { (it.windowMinutes ?: 0) >= 1440 }
+            val picked = listOfNotNull(session, weekly).ifEmpty { primaries.sortedByDescending { it.usedPercent }.take(2) }
+            return picked.distinct()
+        }
+
+    /** How much room is left right now: limited by whichever limit is fullest. */
+    val headroom: Double? get() = snapshot?.tightest?.leftPercent
+
+    val status: Status
+        get() = when {
+            snapshot == null -> Status.WAITING
+            snapshot.needsSignIn -> Status.SIGN_IN
+            snapshot.error != null && snapshot.meters.isEmpty() -> Status.ERROR
+            else -> Status.OK
+        }
+
+    enum class Status { OK, WAITING, SIGN_IN, ERROR }
+}
+
+fun rows(accounts: List<Account>, snapshots: Map<String, Snapshot>): List<Row> =
+    accounts.map { Row(it, snapshots[it.id]) }

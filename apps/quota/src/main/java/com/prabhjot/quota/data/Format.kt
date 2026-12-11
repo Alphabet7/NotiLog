@@ -1,0 +1,47 @@
+package com.prabhjot.quota.data
+
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+object Format {
+    private val dayTime = DateTimeFormatter.ofPattern("EEE h:mm a", Locale.getDefault())
+
+    /** "in 2h 14m", "in 3d 4h", or "now". */
+    fun resetIn(at: Long, now: Long = System.currentTimeMillis()): String {
+        val mins = (at - now) / 60_000
+        return when {
+            mins <= 0 -> "now"
+            mins < 60 -> "in ${mins}m"
+            mins < 24 * 60 -> "in ${mins / 60}h ${mins % 60}m"
+            else -> "in ${mins / (24 * 60)}d ${(mins % (24 * 60)) / 60}h"
+        }
+    }
+
+    /** Short form for the widget: "2h", "3d", "14m". */
+    fun resetShort(at: Long, now: Long = System.currentTimeMillis()): String {
+        val mins = (at - now) / 60_000
+        return when {
+            mins <= 0 -> "now"
+            mins < 60 -> "${mins}m"
+            mins < 24 * 60 -> "${mins / 60}h ${mins % 60}m"
+            else -> "${mins / (24 * 60)}d ${(mins % (24 * 60)) / 60}h"
+        }
+    }
+
+    fun clock(at: Long): String = dayTime.format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
+
+    fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
+        if (at <= 0) return "never"
+        val mins = (now - at) / 60_000
+        return when {
+            mins < 1 -> "just now"
+            mins < 60 -> "$mins min ago"
+            mins < 24 * 60 -> "${mins / 60} h ago"
+            else -> "${mins / (24 * 60)} d ago"
+        }
+    }
+
+    fun percent(p: Double): String = "${p.toInt().coerceIn(0, 100)}%"
+}
