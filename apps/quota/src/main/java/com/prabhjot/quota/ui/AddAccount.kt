@@ -73,9 +73,13 @@ fun AddAccountSheet(onPick: (Provider) -> Unit, onClaudeCode: () -> Unit, onDism
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         ProviderBadge(p)
                         Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(p.title, style = MaterialTheme.typography.titleMedium)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(p.title, style = MaterialTheme.typography.titleMedium)
+                                if (p == Provider.ANTIGRAVITY) Pill("Account risk", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+                            }
                             Text(p.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(howItConnects(p), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
                         }
                     }
                 }
@@ -159,4 +163,11 @@ private fun ClaudeCodeDialog(state: SignInState.ClaudeCode, vm: QuotaViewModel) 
         confirmButton = { TextButton(onClick = { vm.finishClaudeManual(code) }, enabled = code.isNotBlank() && !state.busy) { Text("Connect") } },
         dismissButton = { TextButton(onClick = vm::cancelSignIn) { Text("Cancel") } },
     )
+}
+
+private fun howItConnects(p: Provider) = when (p) {
+    Provider.CLAUDE -> "Sign in on claude.ai in your browser · comes back automatically"
+    Provider.CHATGPT -> "Sign in on chatgpt.com in your browser · comes back automatically"
+    Provider.GEMINI -> "Sign in to Google on a page inside Quota"
+    Provider.ANTIGRAVITY -> "Shows a short guide first, then Google sign-in"
 }

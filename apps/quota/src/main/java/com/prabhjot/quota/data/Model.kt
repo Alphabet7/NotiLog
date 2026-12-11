@@ -40,7 +40,7 @@ data class Account(
     val label: String = "",
     val auth: JSONObject = JSONObject(),
 ) {
-    val displayName: String get() = label.ifBlank { email.ifBlank { provider.title } }
+    val displayName: String get() = label.ifBlank { (if (Privacy.hideEmails) Privacy.mask(email) else email).ifBlank { provider.title } }
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id).put("provider", provider.name).put("email", email)
@@ -147,3 +147,15 @@ class SignInExpired(message: String) : Exception(message)
 
 fun JSONObject.optStringOrNull(key: String): String? =
     if (!has(key) || isNull(key)) null else optString(key).takeIf { it.isNotBlank() }
+
+/** "Hide emails" setting (handy for screenshots and screen recordings): p•••••t@gmail.com. */
+object Privacy {
+    @Volatile var hideEmails: Boolean = false
+
+    fun mask(email: String): String {
+        val user = email.substringBefore('@', "")
+        val domain = email.substringAfter('@', "")
+        if (user.isEmpty() || domain.isEmpty()) return email
+        return user.first() + "•".repeat((user.length - 2).coerceIn(2, 6)) + (if (user.length > 1) user.last().toString() else "") + "@" + domain
+    }
+}

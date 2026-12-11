@@ -4,6 +4,8 @@ package com.prabhjot.quota.data
 data class Row(
     val account: Account,
     val snapshot: Snapshot?,
+    /** Part of equality so cards redraw when "Hide emails" is switched. */
+    val masked: Boolean = Privacy.hideEmails,
 ) {
     /** Session-length limit (≈5 hours) and the weekly limit, falling back to the tightest ones. */
     val headline: List<Meter>

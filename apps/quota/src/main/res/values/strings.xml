@@ -2,4 +2,6 @@
     <string name="app_name">Quota</string>
     <string name="widget_name">AI usage</string>
     <string name="widget_description">Claude, ChatGPT, Gemini and Antigravity limits at a glance</string>
+    <string name="shortcut_refresh">Refresh</string>
+    <string name="shortcut_add">Add account</string>
 </resources>

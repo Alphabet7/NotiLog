@@ -52,6 +52,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontFamily
+import kotlin.math.roundToInt
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,6 +96,23 @@ fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, on
     val costs by vm.costs.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val haptic = haptics()
+    val pullState = rememberPullToRefreshState()
+    // Haptics: a click when the pull passes the trigger point, then Confirm/Reject when the refresh lands.
+    LaunchedEffect(pullState) {
+        var armed = false
+        snapshotFlow { pullState.distanceFraction >= 1f }.collect { past ->
+            if (past && !armed) haptic.threshold()
+            armed = past
+        }
+    }
+    var wasBusy by remember { mutableStateOf(false) }
+    LaunchedEffect(busy) {
+        if (wasBusy && !busy) {
+            if (vm.snapshots.value.values.any { it.error != null }) haptic.reject() else haptic.confirm()
+        }
+        wasBusy = busy
+    }
     val list = rows(accounts, snapshots)
     val listState = rememberLazyListState()
     val expanded = rememberSaveable(saver = listSaver()) { mutableListOf<String>().toMutableStateList() }
@@ -106,7 +132,7 @@ fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, on
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = onAdd,
+                onClick = { haptic.tap(); onAdd() },
                 expanded = atTop || list.isEmpty(),
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text("Add account") },
@@ -120,6 +146,7 @@ fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, on
         PullToRefreshBox(
             isRefreshing = busy,
             onRefresh = { vm.refresh() },
+            state = pullState,
             modifier = Modifier.fillMaxSize().padding(inner),
         ) {
             LazyColumn(
@@ -134,6 +161,7 @@ fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, on
                     item("empty") { EmptyState(onAdd) }
                 } else {
                     item("overview") { Overview(list) }
+                    if (list.size > 1) item("rings") { RingsRow(list) }
                     itemsIndexed(list, key = { _, r -> r.account.id }) { i, row ->
                         AccountCard(
                             row = row,
@@ -141,7 +169,7 @@ fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, on
                             count = list.size,
                             expanded = row.account.id in expanded,
                             now = now,
-                            onToggle = { if (!expanded.remove(row.account.id)) expanded.add(row.account.id) },
+                            onToggle = { haptic.tap(); if (!expanded.remove(row.account.id)) expanded.add(row.account.id) },
                             onRefresh = { vm.refresh(row.account.id) },
                             onRename = { renaming = row },
                             onRemove = { removing = row },
@@ -157,7 +185,7 @@ fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, on
     }
 
     renaming?.let { row -> RenameDialog(row, onDone = { vm.rename(row.account.id, it); renaming = null }, onDismiss = { renaming = null }) }
-    removing?.let { row -> RemoveDialog(row, onConfirm = { vm.remove(row.account.id); expanded.remove(row.account.id); removing = null }, onDismiss = { removing = null }) }
+    removing?.let { row -> RemoveDialog(row, onConfirm = { haptic.reject(); vm.remove(row.account.id); expanded.remove(row.account.id); removing = null }, onDismiss = { removing = null }) }
 }
 
 private fun listSaver() = androidx.compose.runtime.saveable.listSaver<SnapshotStateList<String>, String>(
@@ -181,9 +209,12 @@ private fun Header(list: List<QRow>, busy: Boolean, now: Long, onRefresh: () -> 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (busy) LoadingIndicator(Modifier.size(40.dp))
-        else if (list.isNotEmpty()) IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, contentDescription = "Refresh") }
-        IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
+        val hx = haptics()
+        androidx.compose.animation.AnimatedContent(busy, label = "refresh") { spinning ->
+            if (spinning) LoadingIndicator(Modifier.size(48.dp))
+            else if (list.isNotEmpty()) IconButton(onClick = { hx.tap(); onRefresh() }) { Icon(Icons.Default.Refresh, contentDescription = "Refresh") }
+        }
+        IconButton(onClick = { hx.tap(); onSettings() }) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
     }
 }
 
@@ -240,6 +271,7 @@ private fun AccountCard(
     modifier: Modifier = Modifier,
 ) {
     val snap = row.snapshot
+    val hx = haptics()
     val interaction = remember { MutableInteractionSource() }
     var menu by remember { mutableStateOf(false) }
     Card(
@@ -267,7 +299,7 @@ private fun AccountCard(
                     )
                 }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Account options") }
+                    IconButton(onClick = { hx.tap(); menu = true }) { Icon(Icons.Default.MoreVert, contentDescription = "Account options") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text("Refresh") }, onClick = { menu = false; onRefresh() })
                         DropdownMenuItem(text = { Text("Rename") }, onClick = { menu = false; onRename() })
@@ -287,14 +319,22 @@ private fun AccountCard(
                     }
                     else -> {
                         val shown = if (expanded) snap?.meters.orEmpty() else row.headline
-                        shown.forEach { MeterRow(it, row.account.provider, big = it.primary && !expanded) }
+                        shown.forEachIndexed { mi, m -> MeterRow(m, row.account.provider, big = m.primary && !expanded, index = index + mi, now = now) }
                         val hidden = (snap?.meters?.size ?: 0) - row.headline.size
-                        if (!expanded && hidden > 0) {
-                            Text(
-                                "+$hidden more limit${if (hidden > 1) "s" else ""}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.secondary,
-                            )
+                        if (hidden > 0) {
+                            val turn by animateFloatAsState(if (expanded) 180f else 0f, com.prabhjot.core.ui.Motion.snappy(), label = "chevron")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    if (expanded) "Show less" else "+$hidden more limit${if (hidden > 1) "s" else ""}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.secondary,
+                                )
+                                Icon(
+                                    Icons.Default.KeyboardArrowDown, null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = turn },
+                                )
+                            }
                         }
                     }
                 }
@@ -400,4 +440,47 @@ private fun RemoveDialog(row: QRow, onConfirm: () -> Unit, onDismiss: () -> Unit
         confirmButton = { androidx.compose.material3.TextButton(onClick = onConfirm) { Text("Remove") } },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/** Every account as a ring: how full its tightest limit is, with what's left in the middle. */
+@Composable
+private fun RingsRow(list: List<QRow>) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        list.forEachIndexed { i, row ->
+            val m = row.snapshot?.tightest
+            val fill = animatedFill(((m?.usedPercent ?: 0.0) / 100).toFloat(), i)
+            Card(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            ) {
+                Column(
+                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp).width(84.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Ring(fill, meterColor(row.account.provider, m?.usedPercent ?: 0.0), Modifier.size(72.dp)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                if (m == null) "—" else "${100 - (fill * 100).roundToInt()}%",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontFamily = FontFamily.Serif,
+                            )
+                            Text("left", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Text(row.account.provider.title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(
+                        row.account.displayName.substringBefore('@'),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
 }

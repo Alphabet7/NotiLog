@@ -29,7 +29,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prabhjot.core.ui.Motion
 import com.prabhjot.quota.data.Provider
+import androidx.compose.runtime.CompositionLocalProvider
 import com.prabhjot.quota.ui.AddAccountSheet
+import com.prabhjot.quota.ui.AntigravitySetupDialog
+import com.prabhjot.quota.ui.LocalHaptics
+import com.prabhjot.quota.ui.haptics
+import com.prabhjot.quota.ui.rememberHaptics
 import com.prabhjot.quota.ui.GeminiSignInScreen
 import com.prabhjot.quota.ui.HomeScreen
 import com.prabhjot.quota.ui.QuotaTheme
@@ -41,13 +46,27 @@ import com.prabhjot.quota.ui.SignInState
 class MainActivity : ComponentActivity() {
     private val vm: QuotaViewModel by viewModels()
 
+    /** Set by launcher shortcuts ("add", "refresh"); consumed once by the UI. */
+    private val shortcut = mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        shortcut.value = intent.getStringExtra("shortcut")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (intent.getBooleanExtra("demo", false)) com.prabhjot.quota.data.Demo.seed(vm.store)
+        shortcut.value = intent.getStringExtra("shortcut")
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
-            QuotaTheme(settings.themeStyle) { QuotaApp(vm) }
+            QuotaTheme(settings.themeStyle) {
+                val hx = rememberHaptics { vm.settings.value.haptics }
+                CompositionLocalProvider(LocalHaptics provides hx) {
+                    QuotaApp(vm, shortcut.value, onShortcutHandled = { shortcut.value = null })
+                }
+            }
         }
     }
 }
@@ -55,7 +74,7 @@ class MainActivity : ComponentActivity() {
 private enum class Screen { HOME, SETTINGS, GEMINI }
 
 @Composable
-private fun QuotaApp(vm: QuotaViewModel) {
+private fun QuotaApp(vm: QuotaViewModel, shortcut: String?, onShortcutHandled: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var geminiTarget by rememberSaveable { mutableStateOf<String?>(null) }
@@ -71,14 +90,31 @@ private fun QuotaApp(vm: QuotaViewModel) {
         ) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    val hx = haptics()
     // A finished Gemini sign-in closes the web screen (a failed one stays, so you can retry).
     LaunchedEffect(signIn) {
-        if (signIn is SignInState.Done && screen == Screen.GEMINI) screen = Screen.HOME
+        when (signIn) {
+            is SignInState.Done -> { hx.confirm(); if (screen == Screen.GEMINI) screen = Screen.HOME }
+            is SignInState.Failed -> hx.reject()
+            else -> Unit
+        }
     }
+    LaunchedEffect(shortcut) {
+        when (shortcut) {
+            "add" -> { screen = Screen.HOME; sheet = true }
+            "refresh" -> { screen = Screen.HOME; vm.refresh() }
+        }
+        if (shortcut != null) onShortcutHandled()
+    }
+
+    var antigravitySetup by rememberSaveable { mutableStateOf<String?>(null) } // null = closed, "" = new account
 
     fun pick(p: Provider, replaceId: String? = null) {
         sheet = false
-        if (p == Provider.GEMINI) {
+        hx.tap()
+        if (p == Provider.ANTIGRAVITY) {
+            antigravitySetup = replaceId.orEmpty()
+        } else if (p == Provider.GEMINI) {
             geminiTarget = replaceId
             screen = Screen.GEMINI
         } else {
@@ -111,6 +147,13 @@ private fun QuotaApp(vm: QuotaViewModel) {
                 onPick = { pick(it) },
                 onClaudeCode = { sheet = false; vm.startClaudeManual() },
                 onDismiss = { sheet = false },
+            )
+        }
+        antigravitySetup?.let { target ->
+            AntigravitySetupDialog(
+                vm = vm,
+                onContinue = { antigravitySetup = null; vm.startSignIn(Provider.ANTIGRAVITY, target.ifBlank { null }) },
+                onDismiss = { antigravitySetup = null },
             )
         }
         SignInDialogs(signIn, vm)

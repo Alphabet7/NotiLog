@@ -55,6 +55,10 @@ data class Settings(
     val refreshMinutes: Int = 30,
     val alerts: Boolean = true,
     val alertAt: Int = 90,
+    val resetAlerts: Boolean = true,
+    val haptics: Boolean = true,
+    val antigravityAccepted: Boolean = false,
+    val hideEmails: Boolean = false,
     val showApiCosts: Boolean = false,
     val anthropicAdminKey: String = "",
     val openAiAdminKey: String = "",
@@ -83,7 +87,7 @@ class Store private constructor(private val context: Context) {
     private val _costs = MutableStateFlow(loadCosts())
     val costs: StateFlow<List<CostReading>> = _costs.asStateFlow()
 
-    private val _settings = MutableStateFlow(loadSettings())
+    private val _settings = MutableStateFlow(loadSettings().also { Privacy.hideEmails = it.hideEmails })
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
     // ---- accounts -------------------------------------------------------------------------------
@@ -162,12 +166,17 @@ class Store private constructor(private val context: Context) {
     @Synchronized
     fun updateSettings(transform: (Settings) -> Settings) {
         val s = transform(_settings.value)
+        Privacy.hideEmails = s.hideEmails
         _settings.value = s
         prefs.edit()
             .putString("theme", s.themeStyle.name)
             .putInt("refresh", s.refreshMinutes)
             .putBoolean("alerts", s.alerts)
             .putInt("alertAt", s.alertAt)
+            .putBoolean("resetAlerts", s.resetAlerts)
+            .putBoolean("haptics", s.haptics)
+            .putBoolean("agyAccepted", s.antigravityAccepted)
+            .putBoolean("hideEmails", s.hideEmails)
             .putBoolean("costs", s.showApiCosts)
             .apply()
         val secrets = JSONObject()
@@ -183,6 +192,10 @@ class Store private constructor(private val context: Context) {
             refreshMinutes = prefs.getInt("refresh", 30),
             alerts = prefs.getBoolean("alerts", true),
             alertAt = prefs.getInt("alertAt", 90),
+            resetAlerts = prefs.getBoolean("resetAlerts", true),
+            haptics = prefs.getBoolean("haptics", true),
+            antigravityAccepted = prefs.getBoolean("agyAccepted", false),
+            hideEmails = prefs.getBoolean("hideEmails", false),
             showApiCosts = prefs.getBoolean("costs", false),
             anthropicAdminKey = secrets.optString("anthropicAdmin"),
             openAiAdminKey = secrets.optString("openaiAdmin"),

@@ -117,7 +117,24 @@ fun GeminiSignInScreen(onSave: (cookie: String, email: String) -> Unit, onClose:
                     // Look like regular Chrome; Google refuses sign-in from pages that say "WebView".
                     settings.userAgentString = Http.CHROME_UA
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                    // Let the Android autofill service (Google Password Manager) fill the sign-in fields.
+                    importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_YES
+                    // No file or content access; this page only ever shows Google sign-in.
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
                     webViewClient = object : WebViewClient() {
+                        // Stay on Google: anything else opens in the real browser instead of inside the sign-in page.
+                        override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
+                            val host = request?.url?.host.orEmpty()
+                            // Google sign-in also hops through country domains (google.ca) and youtube.com to set cookies.
+                            val google = Regex("(^|\\.)(google\\.[a-z.]+|youtube\\.com|gstatic\\.com|googleusercontent\\.com)$").containsMatchIn(host)
+                            if (google && request?.url?.scheme == "https") return false
+                            runCatching {
+                                view?.context?.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, request?.url).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                            return true
+                        }
+
                         override fun onPageFinished(view: WebView?, url: String?) {
                             check(view)
                             if (url?.startsWith(GEMINI) == true && signedIn) CookieManager.getInstance().flush()

@@ -147,6 +147,9 @@ if need "Add account" quota; then sleep 2
     for _ in 1 2 3 4; do back; in_app $P || break; ui has "Sign in to Gemini" >/dev/null || break; done
     check $P "Quota Gemini sign-in -> home" "Usage"; fi
 fi
+if need "Add account" quota; then sleep 2
+  if need "Antigravity" quota; then sleep 2; check $P "Quota Antigravity guide opens" "Connect Antigravity"; back; check $P "Quota Antigravity guide -> home" "Usage"; fi
+fi
 if need "Settings" quota; then sleep 2; back; check $P "Quota settings -> home" "Usage"; fi
 if adb logcat -d -b crash | grep -q "com.prabhjot.quota"; then echo "::error::FAIL: Quota crashed"; crashlog; fail=1; else echo "PASS: no Quota crash"; fi
 

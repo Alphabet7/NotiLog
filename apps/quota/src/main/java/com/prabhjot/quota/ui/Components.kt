@@ -2,7 +2,18 @@
 
 package com.prabhjot.quota.ui
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.prabhjot.quota.data.Pace
+import com.prabhjot.quota.data.describe
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -77,26 +88,64 @@ fun ProviderBadge(provider: Provider, size: Dp = 44.dp) {
     }
 }
 
-/** Rounded track with an animated fill and a small gap before the remaining part (M3 Expressive style). */
+/**
+ * Animates from 0 the first time it's shown (staggered by [index]) and springs to every later value.
+ * Shared by bars, rings and the numbers next to them so they always move together.
+ */
+@Composable
+fun animatedFill(target: Float, index: Int = 0): Float {
+    val anim = remember { Animatable(0f) }
+    var first by remember { mutableStateOf(true) }
+    LaunchedEffect(target) {
+        if (first) {
+            delay(80L + index.coerceAtMost(8) * 70L)
+            first = false
+        }
+        anim.animateTo(target.coerceIn(0f, 1f), Motion.gentle())
+    }
+    return anim.value
+}
+
+/** Rounded track with a fill and a small gap before the remaining part (M3 Expressive style). */
 @Composable
 fun MeterBar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 10.dp) {
-    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), Motion.gentle(), label = "meter")
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     Canvas(modifier.fillMaxWidth().height(height)) {
         val r = CornerRadius(size.height / 2, size.height / 2)
         val gap = 4.dp.toPx()
-        val fillW = size.width * animated
+        val fillW = size.width * fraction
         if (fillW < size.width - gap) {
-            val start = if (animated > 0.005f) fillW + gap else 0f
+            val start = if (fraction > 0.005f) fillW + gap else 0f
             drawRoundRect(track, Offset(start, 0f), Size(size.width - start, size.height), r)
+            // Stop dot at the end of the track, like M3 Expressive progress bars.
+            drawCircle(color.copy(alpha = 0.6f), size.height / 4, Offset(size.width - size.height / 2, size.height / 2))
         }
-        if (animated > 0.005f) drawRoundRect(color, Offset.Zero, Size(fillW.coerceAtLeast(size.height), size.height), r)
+        if (fraction > 0.005f) drawRoundRect(color, Offset.Zero, Size(fillW.coerceAtLeast(size.height), size.height), r)
+    }
+}
+
+/** Circular gauge with the same fill animation; [label] sits in the middle. */
+@Composable
+fun Ring(fraction: Float, color: Color, modifier: Modifier = Modifier, stroke: Dp = 8.dp, content: @Composable () -> Unit) {
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val w = stroke.toPx()
+            val inset = w / 2
+            val arcSize = Size(size.width - w, size.height - w)
+            val gapDeg = if (fraction in 0.01f..0.97f) 14f else 0f
+            val sweep = 360f * fraction
+            drawArc(track, -90f + sweep + gapDeg / 2, 360f - sweep - gapDeg, false, Offset(inset, inset), arcSize, style = Stroke(w, cap = StrokeCap.Round))
+            if (fraction > 0.005f) drawArc(color, -90f, sweep.coerceAtLeast(1f), false, Offset(inset, inset), arcSize, style = Stroke(w, cap = StrokeCap.Round))
+        }
+        content()
     }
 }
 
 @Composable
-fun MeterRow(meter: Meter, provider: Provider, modifier: Modifier = Modifier, big: Boolean = false) {
-    val color = meterColor(provider, meter.usedPercent)
+fun MeterRow(meter: Meter, provider: Provider, modifier: Modifier = Modifier, big: Boolean = false, index: Int = 0, now: Long = System.currentTimeMillis()) {
+    val color by animateColorAsState(meterColor(provider, meter.usedPercent), Motion.smooth(), label = "meterColor")
+    val fill = animatedFill((meter.usedPercent / 100).toFloat(), index)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -106,18 +155,26 @@ fun MeterRow(meter: Meter, provider: Provider, modifier: Modifier = Modifier, bi
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // The number counts up with the bar.
             Text(
-                Format.percent(meter.usedPercent) + " used",
+                "${(fill * 100).roundToInt()}% used",
                 style = MaterialTheme.typography.labelLarge,
                 color = if (meter.usedPercent >= 80) color else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        MeterBar((meter.usedPercent / 100).toFloat(), color, height = if (big) 12.dp else 8.dp)
-        meter.resetsAt?.let {
+        MeterBar(fill, color, height = if (big) 12.dp else 8.dp)
+        val pace = Pace.of(meter, now)
+        val parts = listOfNotNull(
+            meter.resetsAt?.let { "Resets ${Format.resetIn(it, now)} · ${Format.clock(it)}" },
+        )
+        if (parts.isNotEmpty()) {
+            Text(parts.joinToString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (pace != null && pace !is Pace.Maxed && (big || pace is Pace.RunsOut)) {
             Text(
-                "Resets ${Format.resetIn(it)} · ${Format.clock(it)}",
+                pace.describe(),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (pace is Pace.RunsOut) Color(0xFFD08A1E) else MaterialTheme.colorScheme.secondary,
             )
         }
     }

@@ -168,7 +168,7 @@ class QuotaViewModel(app: Application) : AndroidViewModel(app) {
         store.updateSettings(transform)
         val after = settings.value
         if (before.refreshMinutes != after.refreshMinutes) Refresher.schedule(getApplication<Application>(), after.refreshMinutes, replace = true)
-        if (before.themeStyle != after.themeStyle || before.showApiCosts != after.showApiCosts) {
+        if (before.themeStyle != after.themeStyle || before.showApiCosts != after.showApiCosts || before.hideEmails != after.hideEmails) {
             viewModelScope.launch { runCatching { QuotaWidget().updateAll(getApplication<Application>()) } }
         }
         if (!before.showApiCosts && after.showApiCosts) refresh()

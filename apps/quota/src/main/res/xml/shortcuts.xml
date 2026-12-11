@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="refresh"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_refresh"
+        android:shortcutShortLabel="@string/shortcut_refresh">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.prabhjot.quota"
+            android:targetClass="com.prabhjot.quota.MainActivity">
+            <extra android:name="shortcut" android:value="refresh" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="add"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_add">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.prabhjot.quota"
+            android:targetClass="com.prabhjot.quota.MainActivity">
+            <extra android:name="shortcut" android:value="add" />
+        </intent>
+    </shortcut>
+</shortcuts>

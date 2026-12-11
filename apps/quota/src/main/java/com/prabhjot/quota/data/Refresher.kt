@@ -71,7 +71,7 @@ object Refresher {
                     jobs.awaitAll()
                     costs?.await()?.let { store.putCosts(it) }
                 }
-                if (settings.alerts) alert(context, store, settings.alertAt)
+                if (settings.alerts || settings.resetAlerts) alert(context, store, settings)
             } finally {
                 _busy.value = false
             }
@@ -120,32 +120,61 @@ object Refresher {
 
     private const val CHANNEL = "limits"
 
-    private fun alert(context: Context, store: Store, threshold: Int) {
-        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        val nm = context.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Limit alerts", NotificationManager.IMPORTANCE_DEFAULT))
+    private fun alert(context: Context, store: Store, settings: Settings) {
+        val canNotify = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (!canNotify) return
+        ensureChannel(context)
         for (acct in store.accounts.value) {
             val snap = store.snapshots.value[acct.id] ?: continue
             if (snap.error != null) continue
             for (m in snap.meters) {
-                if (m.usedPercent < threshold) continue
+                if (m.usedPercent < settings.alertAt) continue
                 val key = "${acct.id}|${m.title}|${(m.resetsAt ?: 0L) / 600_000}"
                 if (store.alertSent(key)) continue
                 store.markAlertSent(key)
-                val open = PendingIntent.getActivity(
-                    context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
-                )
-                val reset = m.resetsAt?.let { " · resets ${Format.resetIn(it)}" }.orEmpty()
-                val n = NotificationCompat.Builder(context, CHANNEL)
-                    .setSmallIcon(R.drawable.ic_stat)
-                    .setContentTitle("${acct.provider.title}: ${m.title} at ${m.usedPercent.toInt()}%")
-                    .setContentText("${acct.displayName}$reset")
-                    .setContentIntent(open)
-                    .setAutoCancel(true)
-                    .build()
-                NotificationManagerCompat.from(context).notify(key.hashCode(), n)
+                if (settings.alerts) {
+                    val reset = m.resetsAt?.let { " · resets ${Format.resetIn(it)}" }.orEmpty()
+                    notify(context, key.hashCode(), "${acct.provider.title}: ${m.title} at ${m.usedPercent.toInt()}%", "${acct.displayName}$reset")
+                }
+                // Tell them when it's usable again.
+                val at = m.resetsAt
+                if (settings.resetAlerts && at != null && at > System.currentTimeMillis()) {
+                    WorkManager.getInstance(context).enqueueUniqueWork(
+                        "reset:$key",
+                        ExistingWorkPolicy.REPLACE,
+                        OneTimeWorkRequestBuilder<ResetWorker>()
+                            .setInitialDelay(at - System.currentTimeMillis() + 30_000, TimeUnit.MILLISECONDS)
+                            .setInputData(
+                                androidx.work.workDataOf(
+                                    "title" to "${acct.provider.title}: ${m.title} has reset",
+                                    "text" to "${acct.displayName} · full limit available again",
+                                    "id" to "reset:$key".hashCode(),
+                                ),
+                            )
+                            .build(),
+                    )
+                }
             }
         }
+    }
+
+    private fun ensureChannel(context: Context) {
+        context.getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(NotificationChannel(CHANNEL, "Limit alerts", NotificationManager.IMPORTANCE_DEFAULT))
+    }
+
+    fun notify(context: Context, id: Int, title: String, text: String) {
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        ensureChannel(context)
+        val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        NotificationManagerCompat.from(context).notify(id, n)
     }
 
     // ---- scheduling -----------------------------------------------------------------------------
@@ -176,6 +205,20 @@ object Refresher {
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Refresher.refreshAll(applicationContext)
+        return Result.success()
+    }
+}
+
+/** Fires when a limit that was nearly used up resets, then refreshes so the widget shows it. */
+class ResetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        Refresher.notify(
+            applicationContext,
+            inputData.getInt("id", 1),
+            inputData.getString("title") ?: "A limit has reset",
+            inputData.getString("text") ?: "",
+        )
+        runCatching { Refresher.refreshAll(applicationContext) }
         return Result.success()
     }
 }

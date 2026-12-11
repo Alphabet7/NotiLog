@@ -69,6 +69,7 @@ adb shell pm clear $Q >/dev/null; adb shell pm grant $Q android.permission.POST_
 adb shell am start -n $Q/.MainActivity >/dev/null; sleep 6
 shot quota-1-empty
 ui tap "Add account" && sleep 2 && shot quota-2-add-sheet
+ui tap "Antigravity" && sleep 2 && shot quota-2b-antigravity-guide
 back 2
 adb shell am force-stop $Q
 adb shell am start -n $Q/.MainActivity --ez demo true >/dev/null; sleep 7

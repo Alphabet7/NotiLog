@@ -5,6 +5,8 @@ package com.prabhjot.quota.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -68,15 +70,35 @@ fun SettingsScreen(vm: QuotaViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
-    // Back: open "advanced" section -> scroll to top -> home.
-    BackHandler { onBack() }
+    val hx = haptics()
+    // Back: open "advanced" section -> scroll to top -> home. The last step is a predictive back:
+    // the page shrinks and rounds off under your thumb, and only leaves if you let go.
+    var backProgress by remember { mutableFloatStateOf(0f) }
+    PredictiveBackHandler { events ->
+        try {
+            events.collect { backProgress = it.progress }
+            hx.threshold()
+            onBack()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            backProgress = 0f
+            throw e
+        }
+    }
     ScrollToTopOnBack(scroll)
     BackHandler(enabled = advanced) { advanced = false }
 
     val barState = rememberTopAppBarState()
     val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(barState)
     Scaffold(
-        modifier = Modifier.nestedScroll(behavior.nestedScrollConnection),
+        modifier = Modifier
+            .graphicsLayer {
+                val sc = 1f - 0.08f * backProgress
+                scaleX = sc
+                scaleY = sc
+                shape = RoundedCornerShape(32.dp * backProgress)
+                clip = backProgress > 0f
+            }
+            .nestedScroll(behavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             LargeFlexibleTopAppBar(
@@ -97,7 +119,7 @@ fun SettingsScreen(vm: QuotaViewModel, onBack: () -> Unit) {
                     ThemeStyle.entries.forEach { style ->
                         ToggleButton(
                             checked = s.themeStyle == style,
-                            onCheckedChange = { vm.updateSettings { it.copy(themeStyle = style) } },
+                            onCheckedChange = { hx.segment(); vm.updateSettings { it.copy(themeStyle = style) } },
                             modifier = Modifier.weight(1f),
                         ) { Text(if (style == ThemeStyle.BRAND) "Claude × Perplexity" else "Material You") }
                     }
@@ -111,13 +133,23 @@ fun SettingsScreen(vm: QuotaViewModel, onBack: () -> Unit) {
                     listOf(15, 30, 60, 120).forEach { m ->
                         ToggleButton(
                             checked = s.refreshMinutes == m,
-                            onCheckedChange = { vm.updateSettings { it.copy(refreshMinutes = m) } },
+                            onCheckedChange = { hx.segment(); vm.updateSettings { it.copy(refreshMinutes = m) } },
                             modifier = Modifier.weight(1f),
                         ) { Text(if (m < 60) "${m}m" else "${m / 60}h") }
                     }
                 }
                 Text(
                     "Android runs background checks no more often than every 15 minutes. Pull down in the app for an instant refresh.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Section("Feel & privacy") {
+                SwitchRow("Haptic feedback", s.haptics) { on -> vm.updateSettings { it.copy(haptics = on) } }
+                SwitchRow("Hide email addresses", s.hideEmails) { on -> vm.updateSettings { it.copy(hideEmails = on) } }
+                Text(
+                    "Masks emails in the app, widget and notifications. Handy for screenshots and screen recordings.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -130,13 +162,19 @@ fun SettingsScreen(vm: QuotaViewModel, onBack: () -> Unit) {
                     }
                     vm.updateSettings { it.copy(alerts = on) }
                 }
-                AnimatedVisibility(s.alerts) {
+                SwitchRow("Tell me when a used-up limit resets", s.resetAlerts) { on ->
+                    if (on && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    vm.updateSettings { it.copy(resetAlerts = on) }
+                }
+                AnimatedVisibility(s.alerts || s.resetAlerts) {
                     Column {
                         var level by remember(s.alertAt) { mutableFloatStateOf(s.alertAt.toFloat()) }
-                        Text("At ${level.toInt()}% used", style = MaterialTheme.typography.bodyMedium)
+                        Text("When a limit passes ${level.toInt()}% used", style = MaterialTheme.typography.bodyMedium)
                         Slider(
                             value = level,
-                            onValueChange = { level = it },
+                            onValueChange = { if (it.toInt() / 5 != level.toInt() / 5) hx.tick(); level = it },
                             onValueChangeFinished = { vm.updateSettings { it.copy(alertAt = level.toInt()) } },
                             valueRange = 50f..100f,
                             steps = 9,
@@ -207,7 +245,8 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+        val hx = haptics()
+        Switch(checked = checked, onCheckedChange = { hx.toggle(it); onChange(it) })
     }
 }
 

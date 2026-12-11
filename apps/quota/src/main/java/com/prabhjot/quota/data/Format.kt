@@ -43,5 +43,15 @@ object Format {
         }
     }
 
+    /** "2h 10m", "3d 4h", "12m". */
+    fun duration(ms: Long): String {
+        val mins = ms / 60_000
+        return when {
+            mins < 60 -> "${mins.coerceAtLeast(1)}m"
+            mins < 24 * 60 -> "${mins / 60}h ${mins % 60}m"
+            else -> "${mins / (24 * 60)}d ${(mins % (24 * 60)) / 60}h"
+        }
+    }
+
     fun percent(p: Double): String = "${p.toInt().coerceIn(0, 100)}%"
 }
