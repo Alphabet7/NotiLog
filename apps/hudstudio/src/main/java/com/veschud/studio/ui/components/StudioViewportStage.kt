@@ -808,7 +808,7 @@ private fun LiveOutOfRangeBadge(
             modifier = modifier
         ) {
             Text(
-                text = "OUT OF LOG RANGE",
+                text = "OUT OF log range",
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color(0xFF14110A),

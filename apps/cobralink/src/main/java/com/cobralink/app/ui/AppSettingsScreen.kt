@@ -96,8 +96,8 @@ fun AppSettingsScreen(
     val cardRadius = if (isEd) 2.dp else 14.dp
 
     val themeModeMeta = when (themeConfig.mode) {
-        CobraThemeMode.DARK -> if (isEd) "BLACK · OLED" else if (themeConfig.amoledBlack) "AMOLED" else "DARK"
-        CobraThemeMode.LIGHT -> if (isEd) "DAY · PAPER" else "WHITE"
+        CobraThemeMode.DARK -> if (isEd) "BLACK · OLED" else if (themeConfig.amoledBlack) "AMOLED" else "Dark"
+        CobraThemeMode.LIGHT -> if (isEd) "DAY · PAPER" else "White"
         CobraThemeMode.SYSTEM -> if (CobraColors.IsDark) "SYSTEM · DARK" else "SYSTEM · LIGHT"
     }
 
@@ -193,7 +193,7 @@ fun AppSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "THEME STYLE",
+                                text = "Theme style",
                                 fontFamily = FontFamily.Monospace,
                                 color = CobraColors.TextMuted,
                                 fontSize = 11.sp,
@@ -214,7 +214,7 @@ fun AppSettingsScreen(
                             )
 
                             Text(
-                                text = "APPEARANCE MODE",
+                                text = "Appearance mode",
                                 fontFamily = FontFamily.Monospace,
                                 color = CobraColors.TextMuted,
                                 fontSize = 11.sp,
@@ -537,7 +537,7 @@ fun AppSettingsScreen(
                                     )
                                 }
                                 Text(
-                                    text = if (hasUpdate && latestVersionName != null) "v$latestVersionName" else "CHECK",
+                                    text = if (hasUpdate && latestVersionName != null) "v$latestVersionName" else "Check",
                                     fontFamily = FontFamily.Monospace,
                                     color = if (hasUpdate) CobraColors.Amber else CobraColors.TextPrimary,
                                     fontSize = 12.sp,
@@ -825,7 +825,7 @@ private fun IconCategoryGrid(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (selected) "ACTIVE" else icon.category.shortLabel.uppercase(),
+                                text = if (selected) "Active" else icon.category.shortLabel.uppercase(),
                                 fontFamily = FontFamily.Monospace,
                                 color = if (selected) CobraColors.Primary else CobraColors.TextMuted,
                                 fontSize = 11.sp,

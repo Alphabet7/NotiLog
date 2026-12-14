@@ -971,7 +971,7 @@ private fun SettingEditorSheetContent(
                                 }
                                 if (opt.isDefault) {
                                     Text(
-                                        text = "DEFAULT",
+                                        text = "Default",
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = CobraColors.TextMuted,

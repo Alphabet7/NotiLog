@@ -561,7 +561,7 @@ fun ConnectScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "OFFLINE PREVIEW",
+                    text = "Offline preview",
                     color = CobraColors.TextMuted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -758,7 +758,7 @@ private fun ScannedDeviceCard(
                 )
                 if (device.isCastleBlink) {
                     Text(
-                        text = if (isLastUsed) "LAST USED" else "B-LINK",
+                        text = if (isLastUsed) "Last used" else "B-LINK",
                         color = CobraColors.CobraGreen,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,

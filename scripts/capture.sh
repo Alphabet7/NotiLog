@@ -96,12 +96,12 @@ for mode in no yes; do
     adb install -r -g "$apk" >/dev/null
   done
   P=com.prabhjot.cobralink
-  adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 7
+  adb shell am force-stop $P; adb shell am start -n $P/com.cobralink.app.MainActivity >/dev/null 2>&1; sleep 7
   shot "cobralink-$tag-1-connect"
   for t in Settings Curves Logs Console; do ui tap "$t" && sleep 3 && shot "cobralink-$tag-tab-$t"; done
   ui tap "Settings" && sleep 2 && ui tap "Current Limiting" && sleep 2 && shot "cobralink-$tag-editor" && back 2
   P=com.prabhjot.hudstudio
-  adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
+  adb shell am force-stop $P; adb shell am start -n $P/com.veschud.studio.MainActivity >/dev/null 2>&1; sleep 8
   shot "hudstudio-$tag-1-style"
   adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 2; shot "hudstudio-$tag-1b-style-scrolled"
   for t in Tune Export Settings; do ui tap "$t" && sleep 3 && shot "hudstudio-$tag-tab-$t"; done

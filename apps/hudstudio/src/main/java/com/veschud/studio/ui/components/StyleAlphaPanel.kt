@@ -104,13 +104,13 @@ fun StyleAlphaPanel(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AnalysisPeakStatTile(
-                        label = "TOP SPEED",
+                        label = "Top speed",
                         value = maxSpdLabel,
                         valueColor = colors.accentPrimary,
                         modifier = Modifier.weight(1f)
                     )
                     AnalysisPeakStatTile(
-                        label = "PEAK POWER",
+                        label = "Peak power",
                         value = peakPowLabel,
                         valueColor = colors.accentSecondary,
                         modifier = Modifier.weight(1f)
@@ -121,13 +121,13 @@ fun StyleAlphaPanel(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AnalysisPeakStatTile(
-                        label = "PEAK BATTERY",
+                        label = "Peak battery",
                         value = peakAmpsLabel,
                         valueColor = colors.textMain,
                         modifier = Modifier.weight(1f)
                     )
                     AnalysisPeakStatTile(
-                        label = "PACK VOLTAGE",
+                        label = "Pack voltage",
                         value = voltSagLabel,
                         valueColor = colors.good,
                         modifier = Modifier.weight(1f)
@@ -162,7 +162,7 @@ fun StyleAlphaPanel(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "TAP ANY ROW TO JUMP PLAYHEAD",
+                                text = "Tap any row to jump playhead",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textMuted,

@@ -485,7 +485,7 @@ fun HobbyWingLabScreen(
                                         )
                                     }
                                     Text(
-                                        text = "CONNECT",
+                                        text = "Connect",
                                         fontFamily = FontFamily.Monospace,
                                         color = CobraColors.Primary,
                                         fontSize = 12.sp,
@@ -679,7 +679,7 @@ fun HobbyWingLabScreen(
                                     )
                                     if (modified) {
                                         Text(
-                                            text = "MODIFIED",
+                                            text = "Modified",
                                             fontFamily = FontFamily.Monospace,
                                             color = CobraColors.Amber,
                                             fontSize = 11.sp,

@@ -597,7 +597,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "QUICK EXPO",
+                            text = "Quick expo",
                             color = CobraColors.TextMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -647,7 +647,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "MODE",
+                            text = "Mode",
                             color = CobraColors.TextMuted,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -718,7 +718,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "PRESETS",
+                        text = "Presets",
                         color = CobraColors.TextMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
@@ -922,7 +922,7 @@ private fun InteractiveCurveCanvas(
                 color = if (selPt != null) accentColor else CobraColors.TextSecondary
             )
             Text(
-                text = if (isDragging) "EDITING" else "READY",
+                text = if (isDragging) "Editing" else "Ready",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,

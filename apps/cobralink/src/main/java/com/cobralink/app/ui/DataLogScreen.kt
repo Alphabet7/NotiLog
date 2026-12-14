@@ -763,7 +763,7 @@ private fun ActiveLogHeaderCard(
                         .background(CobraColors.CobraGreenDark, RoundedCornerShape(6.dp))
                         .padding(horizontal = 7.dp, vertical = 4.dp)
                 ) {
-                    Text("COMPARE ON", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.CobraGreen)
+                    Text("Compare on", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.CobraGreen)
                 }
             }
         }
@@ -798,7 +798,7 @@ private fun SpeedGearingCard(
                 Icon(Icons.Default.Speed, contentDescription = null, tint = CobraColors.InfoBlue, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "ESTIMATED GROUND SPEED",
+                    text = "Estimated ground speed",
                     color = CobraColors.InfoBlue,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -963,10 +963,10 @@ private fun RunComparisonCard(
 
         // Column headers
         Row(modifier = Modifier.fillMaxWidth()) {
-            Text("METRIC", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, modifier = Modifier.weight(1.1f))
-            Text("RUN A", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
-            Text("RUN B", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.InfoBlue, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
-            Text("DELTA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, textAlign = TextAlign.End, modifier = Modifier.weight(0.85f))
+            Text("Metric", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, modifier = Modifier.weight(1.1f))
+            Text("Run A", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
+            Text("Run B", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.InfoBlue, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
+            Text("Delta", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, textAlign = TextAlign.End, modifier = Modifier.weight(0.85f))
         }
         HorizontalDivider(color = CobraColors.Border)
 
@@ -1075,7 +1075,7 @@ private fun TelemetrySummaryGrid(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StatCard(
-                title = "VOLTAGE · MIN",
+                title = "Voltage · min",
                 primary = String.format(Locale.US, "%.2f V", s.vAvg),
                 sub = String.format(Locale.US, "Min %.2f · Sag %.2fV", s.vMin, s.sag),
                 accent = CobraColors.ChartVoltage,
@@ -1083,7 +1083,7 @@ private fun TelemetrySummaryGrid(
                 modifier = Modifier.weight(1f)
             )
             StatCard(
-                title = "BEC VOLTAGE",
+                title = "BEC voltage",
                 primary = String.format(Locale.US, "%.2f V", s.becAvg),
                 sub = String.format(Locale.US, "Min %.2f · Max %.2fV", s.becMin, s.becMax),
                 accent = CobraColors.ChartBec,
@@ -1093,7 +1093,7 @@ private fun TelemetrySummaryGrid(
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StatCard(
-                title = "PEAK CURRENT",
+                title = "Peak current",
                 primary = String.format(Locale.US, "%.1f A", s.iMax),
                 sub = String.format(Locale.US, "Avg %.1fA · %.0fmAh", s.iAvg, session.totalMah),
                 accent = CobraColors.ChartCurrent,
@@ -1101,7 +1101,7 @@ private fun TelemetrySummaryGrid(
                 modifier = Modifier.weight(1f)
             )
             StatCard(
-                title = "PEAK POWER",
+                title = "Peak power",
                 primary = String.format(Locale.US, "%.0f W", s.pMax),
                 sub = String.format(Locale.US, "Avg %.0fW · %.2fWh", s.pAvg, s.totalWh),
                 accent = CobraColors.ChartPower,
@@ -1111,7 +1111,7 @@ private fun TelemetrySummaryGrid(
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StatCard(
-                title = "ESC TEMP",
+                title = "ESC temp",
                 primary = String.format(Locale.US, "%.1f%s", s.escMax, tUnit),
                 sub = String.format(Locale.US, "Min %.1f · Avg %.1f%s", s.escMin, s.escAvg, tUnit),
                 accent = CobraColors.ChartEscTemp,
@@ -1119,7 +1119,7 @@ private fun TelemetrySummaryGrid(
                 modifier = Modifier.weight(1f)
             )
             StatCard(
-                title = "MOTOR TEMP",
+                title = "Motor temp",
                 primary = if (s.motorConnected) String.format(Locale.US, "%.1f%s", s.motMax, tUnit) else "N/C",
                 sub = if (s.motorConnected) String.format(Locale.US, "Min %.1f · Avg %.1f%s", s.motMin, s.motAvg, tUnit) else "No sensor",
                 accent = CobraColors.ChartMotorTemp,
@@ -1137,7 +1137,7 @@ private fun TelemetrySummaryGrid(
                 modifier = Modifier.weight(1f)
             )
             StatCard(
-                title = "MAX RIPPLE",
+                title = "Max ripple",
                 primary = String.format(Locale.US, "%.2f V", s.ripMax),
                 sub = String.format(Locale.US, "Avg %.2f V", s.ripAvg),
                 accent = CobraColors.ChartRipple,
@@ -1268,7 +1268,7 @@ private fun SavedLogRowCard(
                 }
                 if (isActive) {
                     Text(
-                        text = "RUN A",
+                        text = "Run A",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = CobraColors.OnPrimary,
@@ -1278,7 +1278,7 @@ private fun SavedLogRowCard(
                     )
                 } else if (isComparing) {
                     Text(
-                        text = "RUN B",
+                        text = "Run B",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,

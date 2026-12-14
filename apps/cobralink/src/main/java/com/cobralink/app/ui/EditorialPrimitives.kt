@@ -122,7 +122,7 @@ fun EditorialSectionHeader(
                 letterSpacing = 0.4.sp
             )
             Text(
-                text = if (CobraColors.IsEditorial) title else title.uppercase(),
+                text = title,
                 fontFamily = if (CobraColors.IsEditorial) FontFamily.Serif else FontFamily.Monospace,
                 fontSize = if (CobraColors.IsEditorial) 17.sp else 11.sp,
                 fontWeight = if (CobraColors.IsEditorial) FontWeight.Medium else FontWeight.SemiBold,

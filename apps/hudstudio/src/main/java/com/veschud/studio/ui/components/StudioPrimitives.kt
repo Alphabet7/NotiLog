@@ -145,7 +145,7 @@ fun StudioScreenIntro(
     ) {
         if (!stepBadge.isNullOrBlank()) {
             Text(
-                text = stepBadge.uppercase(java.util.Locale.US),
+                text = stepBadge,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.8.sp,

@@ -875,7 +875,7 @@ private fun GearingSpeedCalculatorPanel() {
             ) {
                 Column {
                     Text(
-                        text = "EST. REAL-WORLD SPEED",
+                        text = "Est. real-world speed",
                         fontSize = 11.sp,
                         color = CobraColors.TextMuted,
                         fontWeight = FontWeight.Bold
@@ -908,8 +908,8 @@ private fun GearingSpeedCalculatorPanel() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                PitMetricTile("INTERNAL", String.format(Locale.US, "%.2f:1", internalRatio), CobraColors.TextPrimary, Modifier.weight(1f))
-                PitMetricTile("FINAL FDR", String.format(Locale.US, "%.2f:1", fdr), CobraColors.InfoBlue, Modifier.weight(1f))
+                PitMetricTile("Internal", String.format(Locale.US, "%.2f:1", internalRatio), CobraColors.TextPrimary, Modifier.weight(1f))
+                PitMetricTile("Final FDR", String.format(Locale.US, "%.2f:1", fdr), CobraColors.InfoBlue, Modifier.weight(1f))
                 PitMetricTile(
                     "MOTOR RPM",
                     String.format(Locale.US, "%,d", peakMotorRpm),
@@ -1227,15 +1227,15 @@ private fun ChargeAndRuntimePanel() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PitMetricTile("CHARGE AMPS", String.format(Locale.US, "%.1f A", chargeAmps), CobraColors.CobraGreen, Modifier.weight(1f))
-                PitMetricTile("CHARGER POWER", String.format(Locale.US, "%.0f W", requiredWatts), Color(0xFFA78BFA), Modifier.weight(1f))
+                PitMetricTile("Charge amps", String.format(Locale.US, "%.1f A", chargeAmps), CobraColors.CobraGreen, Modifier.weight(1f))
+                PitMetricTile("Charger power", String.format(Locale.US, "%.0f W", requiredWatts), Color(0xFFA78BFA), Modifier.weight(1f))
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                PitMetricTile("CHARGE TIME", "~$estChargeMins min", CobraColors.InfoBlue, Modifier.weight(1f))
-                PitMetricTile("EST. RUNTIME", String.format(Locale.US, "~%.1f min", estRuntimeMins), CobraColors.Amber, Modifier.weight(1f))
+                PitMetricTile("Charge time", "~$estChargeMins min", CobraColors.InfoBlue, Modifier.weight(1f))
+                PitMetricTile("Est. runtime", String.format(Locale.US, "~%.1f min", estRuntimeMins), CobraColors.Amber, Modifier.weight(1f))
             }
         }
 
@@ -1417,7 +1417,7 @@ private fun LipoCalculatorPanel() {
                 verticalAlignment = Alignment.Bottom
             ) {
                 Column {
-                    Text("PACK VOLTAGE", fontSize = 11.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold)
+                    Text("Pack voltage", fontSize = 11.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold)
                     Text(
                         text = String.format(Locale.US, "%.2f V", packV),
                         fontFamily = FontFamily.Monospace,
@@ -1468,8 +1468,8 @@ private fun LipoCalculatorPanel() {
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            PitMetricTile("FULL CHARGE", String.format(Locale.US, "%.1fV", fullV), CobraColors.CobraGreen, Modifier.weight(1f))
-            PitMetricTile("STORAGE", String.format(Locale.US, "%.1fV", storageV), CobraColors.InfoBlue, Modifier.weight(1f))
+            PitMetricTile("Full charge", String.format(Locale.US, "%.1fV", fullV), CobraColors.CobraGreen, Modifier.weight(1f))
+            PitMetricTile("Storage", String.format(Locale.US, "%.1fV", storageV), CobraColors.InfoBlue, Modifier.weight(1f))
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1528,7 +1528,7 @@ private fun CastleBeepLedReferencePanel() {
 
         HorizontalDivider(color = CobraColors.Border, modifier = Modifier.padding(vertical = 4.dp))
         Text(
-            text = "CASTLE THROTTLE CALIBRATION",
+            text = "Castle throttle calibration",
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = CobraColors.CobraGreen,
@@ -1693,7 +1693,7 @@ fun RunHealthDiagnosisCard(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "RUN HEALTH DIAGNOSIS",
+                    text = "Run health diagnosis",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = CobraColors.TextPrimary,
@@ -1718,8 +1718,8 @@ fun RunHealthDiagnosisCard(
             } else {
                 String.format(Locale.US, "%.0f°C", maxEscTempC)
             }
-            HealthBadgeTile("ESC TEMP", "$tempDisplay · ${tempStatus.first}", tempStatus.second, Modifier.weight(1f))
-            HealthBadgeTile("RIPPLE", String.format(Locale.US, "%.2fV · %s", maxRippleV, rippleStatus.first), rippleStatus.second, Modifier.weight(1f))
+            HealthBadgeTile("ESC temp", "$tempDisplay · ${tempStatus.first}", tempStatus.second, Modifier.weight(1f))
+            HealthBadgeTile("Ripple", String.format(Locale.US, "%.2fV · %s", maxRippleV, rippleStatus.first), rippleStatus.second, Modifier.weight(1f))
             HealthBadgeTile("SAG", String.format(Locale.US, "-%.1fV · %s", voltageSagV, sagStatus.first), sagStatus.second, Modifier.weight(1f))
         }
 

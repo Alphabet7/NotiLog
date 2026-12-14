@@ -376,7 +376,7 @@ fun SettingsStudioPanel(
                     .padding(vertical = 4.dp)
             ) {
                 Text(
-                    text = "CREATED BY",
+                    text = "Created BY",
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.sp,

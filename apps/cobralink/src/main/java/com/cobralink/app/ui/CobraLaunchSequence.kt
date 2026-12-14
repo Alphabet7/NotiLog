@@ -280,7 +280,7 @@ fun CobraLaunchOverlay(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "FIG. 00  ·  COBRALINK",
+                text = "Fig. 00  ·  CobraLink",
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp,
                 letterSpacing = 2.4.sp,
@@ -289,7 +289,7 @@ fun CobraLaunchOverlay(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "TAP TO SKIP",
+                text = "Tap to skip",
                 fontFamily = FontFamily.Monospace,
                 fontSize = 11.sp,
                 letterSpacing = 1.6.sp,

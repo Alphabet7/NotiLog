@@ -913,7 +913,7 @@ private fun QueueJobRowCard(
                         .padding(end = 8.dp)
                 )
                 Text(
-                    text = job.status.label.uppercase(Locale.US),
+                    text = job.status.label,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = badgeColor,
@@ -1021,7 +1021,7 @@ private fun ExportHistoryRowCard(
                         .padding(end = 8.dp)
                 )
                 Text(
-                    text = item.status.label.uppercase(Locale.US),
+                    text = item.status.label,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = statusColor,
@@ -1145,8 +1145,8 @@ private fun PerformanceDiagnosticsSubCards(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // 1. Rendering Pipeline Metrics
         DiagnosticSubCard(
-            title = "RENDERING PIPELINE",
-            badgeText = if (exportState.isExporting) "ACTIVE" else "STANDBY",
+            title = "Rendering pipeline",
+            badgeText = if (exportState.isExporting) "Active" else "Standby",
             badgeColor = if (exportState.isExporting) colors.good else colors.accentPrimary
         ) {
             CleanMetricRow("Current Render Speed", String.format(Locale.US, "%.2f FPS", exportState.currentFps))
