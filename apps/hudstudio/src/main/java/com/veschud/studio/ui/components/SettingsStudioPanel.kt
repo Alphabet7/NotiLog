@@ -339,7 +339,6 @@ fun SettingsStudioPanel(
                 Surface(
                     color = colors.bgDeep,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(0.75.dp, colors.borderSubtle),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

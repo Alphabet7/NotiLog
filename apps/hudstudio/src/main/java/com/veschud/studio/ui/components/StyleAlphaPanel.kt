@@ -141,7 +141,6 @@ fun StyleAlphaPanel(
                             showAllBreakdowns = !showAllBreakdowns
                         },
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(0.75.dp, colors.borderSubtle),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
@@ -180,7 +179,6 @@ fun StyleAlphaPanel(
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
                                     color = colors.bgDeep.copy(alpha = 0.65f),
-                                    border = BorderStroke(1.dp, colors.borderSubtle),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(8.dp))
@@ -225,7 +223,7 @@ fun StyleAlphaPanel(
                                             text = entry.formattedValue,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                                             color = colors.textMain
                                         )
                                         if (config.advancedMode) {
@@ -527,7 +525,6 @@ private fun AnalysisPeakStatTile(
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = colors.bgDeep.copy(alpha = 0.8f),
-        border = BorderStroke(1.dp, colors.borderSubtle),
         modifier = modifier
     ) {
         Column(
@@ -547,7 +544,7 @@ private fun AnalysisPeakStatTile(
                 text = value,
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                 color = valueColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

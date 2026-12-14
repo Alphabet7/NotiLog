@@ -306,9 +306,8 @@ fun StudioGroupedSection(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = accentColor,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textMain,
                     maxLines = 2,
                     modifier = Modifier.weight(1f, fill = false)
                 )
@@ -336,13 +335,12 @@ fun StudioGroupedSection(
 
         Surface(
             color = colors.bgCard,
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(0.6.dp, colors.borderSubtle),
+            shape = RoundedCornerShape(24.dp),
             tonalElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 content = content
             )
@@ -412,8 +410,7 @@ fun ExpressiveSliderRow(
 
             Surface(
                 color = colors.bgDeep,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(0.6.dp, colors.borderSubtle),
+                shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.graphicsLayer {
                     scaleX = badgeScale
                     scaleY = badgeScale
@@ -422,7 +419,7 @@ fun ExpressiveSliderRow(
                 Text(
                     text = valueBadge,
                     style = MaterialTheme.typography.labelMedium,
-                    color = accentColor,
+                    color = colors.textMain,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -474,8 +471,7 @@ fun <T> StudioSegmentedControl(
     )
     Surface(
         color = colors.bgDeep,
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(0.75.dp, colors.borderSubtle),
+        shape = RoundedCornerShape(18.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         BoxWithConstraints(
@@ -494,8 +490,8 @@ fun <T> StudioSegmentedControl(
                 modifier = Modifier
                     .offset(x = pillOffset)
                     .width(segW)
-                    .height(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(15.dp))
                     .background(pillBgColor)
             )
             Row(
@@ -512,8 +508,8 @@ fun <T> StudioSegmentedControl(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 38.dp)
-                            .clip(RoundedCornerShape(11.dp))
+                            .heightIn(min = 44.dp)
+                            .clip(RoundedCornerShape(15.dp))
                             .tactileClickable(pressedScale = 0.95f) {
                                 if (item != selected) {
                                     haptics.click()
@@ -526,8 +522,9 @@ fun <T> StudioSegmentedControl(
                     ) {
                         Text(
                             text = label,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                            fontSize = if (count >= 4) 10.5.sp else 12.sp,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = if (count >= 4) 12.sp else 13.sp,
                             color = fg,
                             maxLines = 1,
                             softWrap = false,
@@ -616,11 +613,10 @@ fun StudioDropdownRow(
         Box {
             Surface(
                 color = colors.bgDeep,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(0.75.dp, colors.borderSubtle),
+                shape = RoundedCornerShape(18.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 46.dp)
+                    .heightIn(min = 52.dp)
                     .tactileClickable(pressedScale = 0.985f) {
                         haptics.click()
                         onExpandedChange(true)
@@ -635,8 +631,8 @@ fun StudioDropdownRow(
                 ) {
                     Text(
                         text = selectedText,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.5.sp,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
                         color = colors.textMain,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -779,7 +775,7 @@ fun StudioColorPickerDialog(
                     )
                     Text(
                         text = String.format("#%02X%02X%02X", r.roundToInt(), g.roundToInt(), b.roundToInt()),
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = colors.textMain
@@ -872,7 +868,7 @@ fun CleanMetricRow(
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = if (monospaceValue) FontFamily.Monospace else FontFamily.Default,
+            fontFamily = if (monospaceValue) com.veschud.studio.ui.theme.StudioFonts.Mono else FontFamily.Default,
             color = valueColor,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(0.55f)

@@ -525,8 +525,8 @@ fun StudioMainScreen(
                                     label = {
                                         Text(
                                             text = dest.label,
-                                            fontSize = 12.sp,
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                             maxLines = 1,
                                             softWrap = false
                                         )
@@ -558,8 +558,7 @@ fun StudioMainScreen(
                         val bannerTint = if (uiState.isErrorBanner) colors.bad else colors.good
                         Surface(
                             color = bannerTint.copy(alpha = 0.16f),
-                            border = BorderStroke(0.85.dp, bannerTint.copy(alpha = 0.55f)),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -1040,8 +1039,7 @@ private fun StudioCleanTopBar(
 ) {
     val colors = LocalStudioColors.current
     Surface(
-        color = colors.bgCard,
-        border = BorderStroke(0.5.dp, colors.borderSubtle),
+        color = colors.bgMain,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -1075,8 +1073,7 @@ private fun StudioCleanTopBar(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "VESC HUD Studio",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleLarge,
                         color = colors.textMain,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1247,7 +1244,6 @@ private fun StudioCleanTopBar(
                         Surface(
                             color = colors.bgDeep,
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(0.75.dp, colors.borderSubtle),
                             modifier = Modifier
                                 .size(34.dp)
                                 .tactileClickable(pressedScale = 0.92f, onClick = onTogglePhoneStage)

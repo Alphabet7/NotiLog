@@ -43,6 +43,8 @@ val ShowtimePurple = Color(0xFFD63EE8)
 val ShowtimeGold = Color(0xFFFDB927)
 val ShowtimeEmerald = Color(0xFF22D39A)
 val ShowtimeCrimson = Color(0xFFF43F5E)
+/** In/out points and the playhead, as in an editor's timeline. */
+val TimelineAmber = Color(0xFFFFB020)
 
 @Immutable
 data class StudioExtendedColors(
@@ -105,13 +107,13 @@ private val ShowtimeDarkColorScheme = darkColorScheme(
     onSecondaryContainer = Color(0xFFFFE29E),
     tertiary = ShowtimeEmerald,
     onTertiary = Color(0xFF002116),
-    background = Color(0xFF08080D),
-    onBackground = Color(0xFFF5F4FA),
-    surface = Color(0xFF111019),
+    background = Color(0xFF121316),
+    onBackground = Color(0xFFE9EAEC),
+    surface = Color(0xFF1C1E22),
     onSurface = Color(0xFFF5F4FA),
-    surfaceVariant = Color(0xFF1C1928),
-    onSurfaceVariant = Color(0xFF9891AC),
-    outline = Color(0xFF342E46),
+    surfaceVariant = Color(0xFF272A30),
+    onSurfaceVariant = Color(0xFF9CA0A8),
+    outline = Color(0xFF3A3E45),
     outlineVariant = Color(0xFF231F31),
     error = ShowtimeCrimson,
     onError = Color.White
@@ -149,71 +151,33 @@ val ExpressiveShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp)
 )
 
-val StudioTypography = Typography(
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = (-0.4).sp
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
-        letterSpacing = (-0.25).sp
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 15.5.sp,
-        lineHeight = 21.sp,
-        letterSpacing = (-0.15).sp
-    ),
-    titleSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
-        letterSpacing = 0.1.sp
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 21.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 13.5.sp,
-        lineHeight = 19.sp
-    ),
-    bodySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        letterSpacing = 0.1.sp
-    ),
-    labelMedium = TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        fontFeatureSettings = "tnum"
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Bold,
-        fontSize = 12.sp,
-        letterSpacing = 0.6.sp
+/** Inter Tight for the interface; JetBrains Mono only for timecode and live numbers (an editor's readouts). */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+object StudioFonts {
+    private fun inter(w: Int) = androidx.compose.ui.text.font.Font(
+        com.veschud.studio.R.font.inter_tight, FontWeight(w),
+        variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w))
     )
+    private fun mono(w: Int) = androidx.compose.ui.text.font.Font(
+        com.veschud.studio.R.font.jetbrains_mono, FontWeight(w),
+        variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w))
+    )
+    val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700), inter(800))
+    val Mono = FontFamily(mono(400), mono(500), mono(600), mono(700))
+}
+
+val StudioTypography = Typography(
+    headlineMedium = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-0.5).sp),
+    headlineSmall = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = (-0.4).sp),
+    titleLarge = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, lineHeight = 24.sp, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = (-0.15).sp),
+    titleSmall = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 19.sp),
+    bodyLarge = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 23.sp),
+    bodyMedium = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp),
+    labelMedium = TextStyle(fontFamily = StudioFonts.Mono, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum"),
+    labelSmall = TextStyle(fontFamily = StudioFonts.Inter, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 15.sp)
 )
 
 @Composable
@@ -280,37 +244,37 @@ fun VescHudStudioTheme(
     val rawExtended = if (useDark) {
         StudioExtendedColors(
             isDark = true,
-            bgMain = if (config.useDynamicColor) baseScheme.background else Color(0xFF08080D),
-            bgCard = if (config.useDynamicColor) baseScheme.surfaceContainer else Color(0xFF111019),
-            bgDeep = if (config.useDynamicColor) baseScheme.surfaceContainerHigh else Color(0xFF191724),
-            bgElevated = if (config.useDynamicColor) baseScheme.surfaceVariant else Color(0xFF232033),
-            stageCanvas = Color(0xFF050508),
+            bgMain = if (config.useDynamicColor) baseScheme.background else Color(0xFF121316),
+            bgCard = if (config.useDynamicColor) baseScheme.surfaceContainer else Color(0xFF1C1E22),
+            bgDeep = if (config.useDynamicColor) baseScheme.surfaceContainerHigh else Color(0xFF272A30),
+            bgElevated = if (config.useDynamicColor) baseScheme.surfaceVariant else Color(0xFF30343B),
+            stageCanvas = Color(0xFF000000),
             borderSubtle = if (config.useDynamicColor) baseScheme.outline.copy(alpha = 0.28f) else Color(0x1AFFFFFF),
             dividerHairline = Color(0x12FFFFFF),
-            textMain = Color(0xFFF5F4FA),
-            textMuted = Color(0xFF9891AC),
+            textMain = Color(0xFFE9EAEC),
+            textMuted = Color(0xFF9CA0A8),
             accentPrimary = customPrimary,
-            accentSecondary = ShowtimeGold,
+            accentSecondary = TimelineAmber,
             statusGood = ShowtimeEmerald,
-            statusWarn = ShowtimeGold,
+            statusWarn = TimelineAmber,
             statusDanger = ShowtimeCrimson
         )
     } else {
         StudioExtendedColors(
             isDark = false,
-            bgMain = if (config.useDynamicColor) baseScheme.background else Color(0xFFF4F3F8),
+            bgMain = if (config.useDynamicColor) baseScheme.background else Color(0xFFEFF0F2),
             bgCard = if (config.useDynamicColor) baseScheme.surfaceContainerLowest else Color(0xFFFFFFFF),
-            bgDeep = if (config.useDynamicColor) baseScheme.surfaceContainerHigh else Color(0xFFECEAF3),
-            bgElevated = if (config.useDynamicColor) baseScheme.surfaceVariant else Color(0xFFE2DFF0),
-            stageCanvas = Color(0xFF0D0C14),
+            bgDeep = if (config.useDynamicColor) baseScheme.surfaceContainerHigh else Color(0xFFE6E8EB),
+            bgElevated = if (config.useDynamicColor) baseScheme.surfaceVariant else Color(0xFFDCDFE3),
+            stageCanvas = Color(0xFF0B0C0E),
             borderSubtle = if (config.useDynamicColor) baseScheme.outline.copy(alpha = 0.30f) else Color(0x1814111D),
             dividerHairline = Color(0x1214111D),
-            textMain = Color(0xFF14111D),
-            textMuted = Color(0xFF5C5472),
+            textMain = Color(0xFF15171A),
+            textMuted = Color(0xFF5D626B),
             accentPrimary = if (config.uiAccentOverrideArgb != null) customPrimary else Color(0xFF9E1AB3),
-            accentSecondary = Color(0xFFB57800),
+            accentSecondary = Color(0xFF9A6200),
             statusGood = Color(0xFF09855C),
-            statusWarn = Color(0xFFB57800),
+            statusWarn = Color(0xFF9A6200),
             statusDanger = Color(0xFFD92648)
         )
     }

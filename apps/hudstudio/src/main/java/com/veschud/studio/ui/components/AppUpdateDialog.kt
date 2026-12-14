@@ -86,7 +86,7 @@ fun AppUpdateDialog(
                     text = "Installed: v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
                     color = colors.textMuted,
                     fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace
+                    fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono
                 )
 
                 if (latest != null && latest.versionName.isNotBlank()) {
@@ -94,14 +94,13 @@ fun AppUpdateDialog(
                         text = "Latest online: v${latest.versionName} (build ${latest.versionCode})",
                         color = if (update.available) colors.good else colors.textMain,
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                         fontWeight = FontWeight.SemiBold
                     )
                     if (latest.notes.isNotBlank()) {
                         Surface(
                             color = colors.bgDeep,
                             shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(0.75.dp, colors.borderSubtle),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -165,7 +164,7 @@ fun AppUpdateDialog(
                         },
                         color = colors.good,
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono
                     )
                 }
 
@@ -190,7 +189,6 @@ fun AppUpdateDialog(
                 Surface(
                     color = colors.bgDeep,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(0.75.dp, colors.borderSubtle),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(

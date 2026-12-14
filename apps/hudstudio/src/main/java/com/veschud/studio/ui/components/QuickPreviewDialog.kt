@@ -112,7 +112,7 @@ fun QuickPreviewDialog(
                                 result.timestampSec
                             ),
                             fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                             color = colors.accentPrimary
                         )
                     }

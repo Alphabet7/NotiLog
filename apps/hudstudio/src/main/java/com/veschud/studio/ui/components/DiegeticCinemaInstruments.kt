@@ -133,7 +133,7 @@ fun CinemaViewfinderOverlay(
             }
             Text(
                 text = tallyLabel,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.7.sp,
@@ -151,7 +151,7 @@ fun CinemaViewfinderOverlay(
         val frameInSec = ((safeT - totalSecInt) * fps.coerceIn(1, 120)).toInt().coerceIn(0, fps.coerceAtLeast(1) - 1)
         Text(
             text = String.format(Locale.US, "TC %02d:%02d:%02d", mins, secs, frameInSec),
-            fontFamily = FontFamily.Monospace,
+            fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = if (overGreenScreen) Color.White else accentPrimary.copy(alpha = 0.85f),

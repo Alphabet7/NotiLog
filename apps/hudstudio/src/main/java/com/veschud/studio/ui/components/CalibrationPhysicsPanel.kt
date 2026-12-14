@@ -236,7 +236,7 @@ fun CalibrationPhysicsPanel(
                             shape = RoundedCornerShape(9.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
+                            Text(label, fontSize = 12.sp, fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -250,7 +250,7 @@ fun CalibrationPhysicsPanel(
                             shape = RoundedCornerShape(9.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
+                            Text(label, fontSize = 12.sp, fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -502,7 +502,7 @@ fun CalibrationPhysicsPanel(
                 }
                 Text(
                     text = channelSummary,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                     fontSize = 12.sp,
                     color = colors.textMain
                 )
@@ -556,7 +556,6 @@ fun TouchStepperField(
                 .size(40.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(colors.bgDeep)
-                .border(0.6.dp, colors.borderSubtle, RoundedCornerShape(10.dp))
         ) {
             Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = colors.textMain, modifier = Modifier.size(17.dp))
         }
@@ -564,7 +563,6 @@ fun TouchStepperField(
         Surface(
             color = colors.bgDeep,
             shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(0.6.dp, colors.borderSubtle),
             modifier = Modifier.heightIn(min = 40.dp)
         ) {
             Box(
@@ -573,7 +571,7 @@ fun TouchStepperField(
             ) {
                 Text(
                     text = valueText,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     color = colors.textMain,
@@ -589,7 +587,6 @@ fun TouchStepperField(
                 .size(40.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(colors.bgDeep)
-                .border(0.6.dp, colors.borderSubtle, RoundedCornerShape(10.dp))
         ) {
             Icon(Icons.Default.Add, contentDescription = "Increase", tint = colors.textMain, modifier = Modifier.size(17.dp))
         }

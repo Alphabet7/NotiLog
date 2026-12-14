@@ -192,7 +192,6 @@ fun ExportStudioPanel(
                         .background(
                             if (config.exportBgMode == "green") Color(0xFF00FF00) else Color(0xFF07070B)
                         )
-                        .border(0.75.dp, colors.borderSubtle, RoundedCornerShape(10.dp))
                         .clickable { onRequestQuickPreview(false) }
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
@@ -241,7 +240,7 @@ fun ExportStudioPanel(
                         Text(
                             text = "${config.targetFps} FPS • ${if (fmt.isVideo) "${config.videoBitrateMbps} Mbps • " else ""}Est. ${HudExportEngine.formatBytes(sc.estimatedBytes)}",
                             fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                             color = colors.textMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -450,7 +449,7 @@ fun ExportStudioPanel(
                                 Text(
                                     text = "${exportState.progressPct}%",
                                     fontSize = 12.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.accentPrimary
                                 )
@@ -473,7 +472,7 @@ fun ExportStudioPanel(
                                     exportState.etaSec
                                 ),
                                 fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                                 color = colors.textMuted
                             )
                         }
@@ -891,7 +890,6 @@ private fun QueueJobRowCard(
     Surface(
         color = colors.bgDeep,
         shape = RoundedCornerShape(11.dp),
-        border = BorderStroke(0.65.dp, colors.borderSubtle),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -934,7 +932,7 @@ private fun QueueJobRowCard(
                     HudExportEngine.formatBytes(job.estimatedBytes)
                 ),
                 fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                 color = colors.textMuted
             )
 
@@ -953,7 +951,7 @@ private fun QueueJobRowCard(
                     Text(
                         text = "${job.progressPct}% • ${job.framesDone}/${job.totalFrames}f • ETA ${String.format(Locale.US, "%.1fs", job.etaSec)}",
                         fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                         color = colors.textMuted
                     )
                     TextButton(onClick = onCancel) {
@@ -1000,7 +998,6 @@ private fun ExportHistoryRowCard(
     Surface(
         color = colors.bgDeep,
         shape = RoundedCornerShape(11.dp),
-        border = BorderStroke(0.65.dp, colors.borderSubtle),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -1044,7 +1041,7 @@ private fun ExportHistoryRowCard(
                     append(" • $dateStr")
                 },
                 fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                 color = colors.textMuted
             )
 
@@ -1300,7 +1297,6 @@ private fun DiagnosticSubCard(
     Surface(
         color = colors.bgDeep,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(0.65.dp, colors.borderSubtle),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

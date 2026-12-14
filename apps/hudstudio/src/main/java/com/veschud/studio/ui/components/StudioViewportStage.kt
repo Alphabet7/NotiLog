@@ -108,6 +108,9 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.material3.MaterialTheme
 
 @Composable
 fun StudioViewportStage(
@@ -166,7 +169,6 @@ fun StudioViewportStage(
         Surface(
             color = colors.bgCard,
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(0.65.dp, colors.borderSubtle),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -242,7 +244,6 @@ fun StudioViewportStage(
                         Surface(
                             color = colors.bgDeep,
                             shape = RoundedCornerShape(9.dp),
-                            border = BorderStroke(0.75.dp, colors.borderSubtle),
                             modifier = Modifier.tactileClickable(pressedScale = 0.96f) {
                                 haptics.toggle(!isGreen)
                                 onToggleBackdrop()
@@ -330,7 +331,7 @@ fun StudioViewportStage(
                         Text(
                             text = "${stats.activeFileName.ifBlank { "Sample" }} • ${String.format(Locale.US, "%.1fHz", stats.avgSampleRateHz)}",
                             fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                             color = colors.textMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -345,7 +346,6 @@ fun StudioViewportStage(
         Surface(
             color = colors.bgCard,
             shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(0.75.dp, colors.borderSubtle),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -465,7 +465,7 @@ fun StudioViewportStage(
                             "${config.panelResMode.uppercase(Locale.US)} Overlay"
                         },
                         fontSize = 12.sp,
-                        fontFamily = if (config.advancedMode) FontFamily.Monospace else FontFamily.SansSerif,
+                        fontFamily = if (config.advancedMode) com.veschud.studio.ui.theme.StudioFonts.Mono else FontFamily.SansSerif,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.accentSecondary
                     )
@@ -492,7 +492,6 @@ fun StudioViewportStage(
         Surface(
             color = colors.bgCard,
             shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(0.65.dp, colors.borderSubtle),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -624,7 +623,7 @@ fun StudioViewportStage(
                     onScrubFraction = onScrubFraction,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(76.dp)
                 )
 
                 // Contextual Precision Frame & Trim Bar (only pops up when user taps Trim, sets a trim, or enables Pro Mode)
@@ -652,7 +651,6 @@ fun StudioViewportStage(
                             Surface(
                                 color = colors.bgDeep,
                                 shape = RoundedCornerShape(9.dp),
-                                border = BorderStroke(0.75.dp, colors.borderSubtle),
                                 modifier = Modifier
                                     .height(36.dp)
                                     .tactileClickable(pressedScale = 0.94f, onClick = onCyclePlaybackRate)
@@ -665,7 +663,7 @@ fun StudioViewportStage(
                                         text = String.format(Locale.US, "%.2fx", uiState.playbackRate),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                                         color = colors.textMain,
                                         maxLines = 1,
                                         softWrap = false
@@ -687,7 +685,7 @@ fun StudioViewportStage(
                                         text = String.format(Locale.US, "In %.1fs", uiState.inTime),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                                         color = colors.good,
                                         maxLines = 1,
                                         softWrap = false,
@@ -710,7 +708,7 @@ fun StudioViewportStage(
                                         text = String.format(Locale.US, "Out %.1fs", uiState.outTime),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                                         color = colors.bad,
                                         maxLines = 1,
                                         softWrap = false,
@@ -722,7 +720,6 @@ fun StudioViewportStage(
                             Surface(
                                 color = colors.bgDeep,
                                 shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(0.75.dp, colors.borderSubtle),
                                 modifier = Modifier
                                     .height(36.dp)
                                     .tactileClickable(pressedScale = 0.94f, onClick = onResetTrim)
@@ -756,7 +753,6 @@ private fun SmallSquareIconButton(
     Surface(
         color = colors.bgDeep,
         shape = RoundedCornerShape(9.dp),
-        border = BorderStroke(0.75.dp, colors.borderSubtle),
         modifier = Modifier
             .size(36.dp)
             .tactileClickable(pressedScale = 0.92f, onClick = onClick)
@@ -846,7 +842,6 @@ private fun LiveTelemetryReadoutPill(
     Surface(
         color = colors.bgCard,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(0.65.dp, colors.borderSubtle),
         modifier = Modifier
             .fillMaxWidth()
             .tactileClickable(pressedScale = 0.985f, onClick = onToggleDrawer)
@@ -887,7 +882,7 @@ private fun LiveTelemetryReadoutPill(
                     },
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = if (config.advancedMode) FontFamily.Monospace else FontFamily.SansSerif,
+                    fontFamily = if (config.advancedMode) com.veschud.studio.ui.theme.StudioFonts.Mono else FontFamily.SansSerif,
                     color = if (fd.telemetryOutOfRange) colors.warn else colors.textMain,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1009,7 +1004,7 @@ private fun LivePlaybackClockReadout(
                 text = formatClockSec(fd.t),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                 color = colors.accentPrimary,
                 maxLines = 1,
                 softWrap = false
@@ -1019,7 +1014,7 @@ private fun LivePlaybackClockReadout(
             Text(
                 text = "F ${activeIdx}/${max(1, frames.lastIndex)}",
                 fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
                 color = colors.textMuted,
                 maxLines = 1,
                 softWrap = false
@@ -1096,14 +1091,19 @@ private fun SmoothCurveScrubberCanvas(
     onScrubFraction: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // The timeline IS the ride: power drawn as the filled shape, speed as a line over it, real
+    // seconds along the top, the kept clip between amber in/out brackets, the rest dimmed.
     val colors = LocalStudioColors.current
     val haptics = LocalStudioHaptics.current
+    val measurer = rememberTextMeasurer()
+    val tickStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 10.sp, color = Color.White.copy(alpha = 0.55f))
     var lastScrubNotch by remember { mutableIntStateOf(-1) }
+    val amber = com.veschud.studio.ui.theme.TimelineAmber
     Box(
         modifier = modifier
             .graphicsLayer()
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF0A0912))
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF0B0C0E))
     ) {
         Spacer(
             modifier = Modifier
@@ -1126,9 +1126,7 @@ private fun SmoothCurveScrubberCanvas(
                             val fIdx = (frac * frames.lastIndex.coerceAtLeast(0)).roundToInt().coerceIn(0, frames.lastIndex.coerceAtLeast(0))
                             val fdNow = frames.getOrNull(fIdx)
                             val intensity = if (fdNow != null) {
-                                val sNorm = (fdNow.speedKmh / max(10.0, stats.statMaxSpeed)).toFloat().coerceIn(0f, 1f)
-                                val pNorm = (abs(fdNow.watts) / max(200.0, stats.statMaxWatts)).toFloat().coerceIn(0f, 1f)
-                                max(sNorm, pNorm)
+                                (abs(fdNow.watts) / max(200.0, stats.statMaxWatts)).toFloat().coerceIn(0f, 1f)
                             } else 0.4f
                             haptics.graphFeel(intensity)
                         }
@@ -1141,137 +1139,74 @@ private fun SmoothCurveScrubberCanvas(
                     val valid = frames.isNotEmpty() && w > 4f && h > 4f
                     val totalDur = max(0.01, stats.logDuration)
                     val inX = if (valid) ((inTime / totalDur).toFloat() * w).coerceIn(0f, w) else 0f
-                    val outX = if (valid) ((outTime / totalDur).toFloat() * w).coerceIn(0f, w) else 0f
+                    val outX = if (valid) ((outTime / totalDur).toFloat() * w).coerceIn(0f, w) else w
+                    val topPad = 18.dp.toPx() // room for the seconds ruler
+                    val bottomY = h - 4.dp.toPx()
+                    val usableH = (bottomY - topPad).coerceAtLeast(4f)
+                    val pwrFill = Path()
                     val spdPath = Path()
-                    val spdFillPath = Path()
-                    val pwrPath = Path()
-
                     if (valid) {
-                        val padTop = 6.dp.toPx()
-                        val padBottom = 3.dp.toPx()
-                        val usableH = (h - padTop - padBottom).coerceAtLeast(4f)
-                        val bottomY = h - padBottom
-                        val samples = min(130, max(28, (w / 3f).toInt()))
+                        val samples = min(220, max(40, (w / 2f).toInt()))
                         val maxSpd = max(10.0, stats.statMaxSpeed)
-                        val maxW = max(200.0, max(stats.statMaxWatts, abs(stats.statMaxBatAmps * stats.statMaxVolt)))
-
+                        val maxW = max(200.0, stats.statMaxWatts)
+                        pwrFill.moveTo(0f, bottomY)
                         for (i in 0 until samples) {
-                            val frac = i.toFloat() / (samples - 1).coerceAtLeast(1)
-                            val fIdx = (frac * frames.lastIndex).roundToInt().coerceIn(0, frames.lastIndex)
-                            val fd = frames[fIdx]
+                            val frac = i.toFloat() / (samples - 1)
+                            val fd = frames[(frac * frames.lastIndex).roundToInt().coerceIn(0, frames.lastIndex)]
                             val x = frac * w
-
-                            val spdNorm = (fd.speedKmh / maxSpd).toFloat().coerceIn(0f, 1f)
-                            val pwrNorm = (abs(fd.watts) / maxW).toFloat().coerceIn(0f, 1f)
-
-                            val sy = bottomY - spdNorm * usableH
-                            val py = bottomY - pwrNorm * usableH
-
-                            if (i == 0) {
-                                spdPath.moveTo(x, sy)
-                                spdFillPath.moveTo(x, bottomY)
-                                spdFillPath.lineTo(x, sy)
-                                pwrPath.moveTo(x, py)
-                            } else {
-                                spdPath.lineTo(x, sy)
-                                spdFillPath.lineTo(x, sy)
-                                pwrPath.lineTo(x, py)
-                            }
-                            if (i == samples - 1) {
-                                spdFillPath.lineTo(x, bottomY)
-                                spdFillPath.close()
-                            }
+                            val py = bottomY - (abs(fd.watts) / maxW).toFloat().coerceIn(0f, 1f) * usableH
+                            val sy = bottomY - (fd.speedKmh / maxSpd).toFloat().coerceIn(0f, 1f) * usableH
+                            pwrFill.lineTo(x, py)
+                            if (i == 0) spdPath.moveTo(x, sy) else spdPath.lineTo(x, sy)
+                        }
+                        pwrFill.lineTo(w, bottomY)
+                        pwrFill.close()
+                    }
+                    // Seconds ruler: a label at a round interval that leaves ~70 dp between labels.
+                    val minGapPx = 70.dp.toPx()
+                    val steps = listOf(1.0, 2.0, 5.0, 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0)
+                    val stepSec = steps.firstOrNull { (it / totalDur) * w >= minGapPx } ?: 600.0
+                    val tickLabels = buildList {
+                        var t = stepSec
+                        while (t < totalDur) {
+                            val label = if (t >= 60) "${(t / 60).toInt()}:${"%02d".format((t % 60).toInt())}" else "${t.toInt()}s"
+                            add(((t / totalDur).toFloat() * w) to measurer.measure(label, tickStyle))
+                            t += stepSec
                         }
                     }
-
-                    val fillBrush = Brush.verticalGradient(
-                        colors = listOf(
-                            colors.accentPrimary.copy(alpha = 0.24f),
-                            colors.accentPrimary.copy(alpha = 0.02f)
-                        )
-                    )
-                    val trimTintColor = colors.accentPrimary.copy(alpha = 0.09f)
-                    val pwrColor = colors.accentSecondary.copy(alpha = 0.90f)
-                    val spdColor = colors.accentPrimary
-                    val pwrStroke = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    val spdStroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    val inColor = colors.good.copy(alpha = 0.85f)
-                    val outColor = colors.bad.copy(alpha = 0.85f)
-                    val markerStroke = 1.5.dp.toPx()
-                    val playStroke = 2.dp.toPx()
-                    val auraStroke = 7.dp.toPx()
-                    val auraColor = colors.accentPrimary.copy(alpha = 0.30f)
-                    val rulerTicks = 40
-                    val rulerColor = Color.White.copy(alpha = 0.18f)
-                    val rulerMajorColor = Color.White.copy(alpha = 0.34f)
-                    val rulerStroke = 0.85.dp.toPx()
-                    val minorH = 3.dp.toPx()
-                    val majorH = 6.dp.toPx()
-
+                    val pwrColor = colors.accentPrimary.copy(alpha = 0.55f)
+                    val spdColor = Color.White.copy(alpha = 0.85f)
+                    val dim = Color.Black.copy(alpha = 0.55f)
                     onDrawBehind {
                         if (!valid) return@onDrawBehind
-
-                        // Active trim window tint
-                        drawRect(
-                            color = trimTintColor,
-                            topLeft = Offset(min(inX, outX), 0f),
-                            size = Size(abs(outX - inX), h)
-                        )
-
-                        drawPath(path = spdFillPath, brush = fillBrush)
-                        drawPath(path = pwrPath, color = pwrColor, style = pwrStroke)
-                        drawPath(path = spdPath, color = spdColor, style = spdStroke)
-
-                        // Diegetic broadcast jog-wheel ruler ticks along bottom edge
-                        for (t in 1 until rulerTicks) {
-                            val rx = (t.toFloat() / rulerTicks.toFloat()) * w
-                            val isMajor = t % 5 == 0
-                            drawLine(
-                                color = if (isMajor) rulerMajorColor else rulerColor,
-                                start = Offset(rx, h - (if (isMajor) majorH else minorH)),
-                                end = Offset(rx, h),
-                                strokeWidth = rulerStroke
-                            )
+                        drawPath(pwrFill, color = pwrColor)
+                        drawPath(spdPath, color = spdColor, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        for ((x, layout) in tickLabels) {
+                            drawLine(Color.White.copy(alpha = 0.18f), Offset(x, topPad - 4.dp.toPx()), Offset(x, h), strokeWidth = 1f)
+                            drawText(layout, topLeft = Offset(x + 3.dp.toPx(), 2.dp.toPx()))
                         }
-
-                        // Trim markers
-                        drawLine(inColor, Offset(inX, 0f), Offset(inX, h), strokeWidth = markerStroke)
-                        drawLine(outColor, Offset(outX, 0f), Offset(outX, h), strokeWidth = markerStroke)
-
-                        // Playhead cursor with subtle active playback aura
+                        // Outside the clip: dimmed
+                        drawRect(dim, Offset(0f, 0f), Size(min(inX, outX), h))
+                        drawRect(dim, Offset(max(inX, outX), 0f), Size(w - max(inX, outX), h))
+                        // In / out brackets
+                        val b = 2.5.dp.toPx(); val arm = 7.dp.toPx()
+                        drawLine(amber, Offset(inX, 0f), Offset(inX, h), strokeWidth = b)
+                        drawLine(amber, Offset(inX, b / 2), Offset(inX + arm, b / 2), strokeWidth = b)
+                        drawLine(amber, Offset(inX, h - b / 2), Offset(inX + arm, h - b / 2), strokeWidth = b)
+                        drawLine(amber, Offset(outX, 0f), Offset(outX, h), strokeWidth = b)
+                        drawLine(amber, Offset(outX, b / 2), Offset(outX - arm, b / 2), strokeWidth = b)
+                        drawLine(amber, Offset(outX, h - b / 2), Offset(outX - arm, h - b / 2), strokeWidth = b)
+                        // Playhead: amber line with a downward triangle head
                         val lastIdx = max(1, frames.lastIndex)
                         val playX = ((currentFrameIndexProvider().toFloat() / lastIdx.toFloat()) * w).coerceIn(0f, w)
-                        if (isPlaying) {
-                            drawLine(auraColor, Offset(playX, 0f), Offset(playX, h), strokeWidth = auraStroke)
+                        drawLine(amber, Offset(playX, 0f), Offset(playX, h), strokeWidth = 2.dp.toPx())
+                        val head = Path().apply {
+                            moveTo(playX - 6.dp.toPx(), 0f); lineTo(playX + 6.dp.toPx(), 0f); lineTo(playX, 8.dp.toPx()); close()
                         }
-                        drawLine(Color.White, Offset(playX, 0f), Offset(playX, h), strokeWidth = playStroke)
+                        drawPath(head, amber)
                     }
                 }
         )
-
-        // Clean v2.1 top-left legend
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(colors.accentPrimary))
-                Text("Speed", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFD5D2E3))
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(colors.accentSecondary))
-                Text("Power", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFD5D2E3))
-            }
-        }
     }
 }
 
