@@ -173,16 +173,17 @@ if adb logcat -d -b crash | grep -q "com.prabhjot.hudstudio"; then echo "::error
 # --- CobraLink self-update from GitHub (diagnostic: the owner reported a crash on Install)
 P=com.prabhjot.cobralink
 adb logcat -c
+adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
 start $P; sleep 4
 echo "CobraLink installed before: $(adb shell dumpsys package $P | grep -m1 versionName)"
 if ui tap "Update 1." ; then
   sleep 3
-  if ui tap "Download & Install"; then
+  if ui tap "Download"; then
     sleep 45
     snap "cobralink-update-after-install"
     echo "CobraLink installed after: $(adb shell dumpsys package $P | grep -m1 versionName)"
     echo "----- update log -----"
-    adb logcat -d | grep -E "AndroidRuntime|FATAL|PackageInstaller|InstallResult|cobralink|ActivityManager: (Killing|Process).*cobralink|ANR" | tail -120
+    adb logcat -d | grep -E "AndroidRuntime|FATAL|PackageInstaller|InstallResult|OTA|Install error|cobralink|ActivityManager: (Killing|Process).*cobralink|ANR" | tail -120
     echo "----------------------"
     if adb logcat -d -b crash | grep -q "$P"; then echo "::error::FAIL: CobraLink crashed during self-update"; crashlog; fail=1; else echo "PASS: no CobraLink crash during self-update"; fi
   fi

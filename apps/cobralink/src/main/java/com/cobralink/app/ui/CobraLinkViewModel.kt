@@ -329,7 +329,7 @@ class CobraLinkViewModel(application: Application) : AndroidViewModel(applicatio
         // If we already downloaded this exact version (e.g. user just enabled Unknown Sources), install directly!
         val existing = cachedDownloadedApk
         if (existing != null && existing.exists() && existing.name.contains(info.versionName)) {
-            when (val res = AppUpdater.launchApkInstaller(context, existing)) {
+            viewModelScope.launch { when (val res = AppUpdater.launchApkInstaller(context, existing)) {
                 InstallLaunchResult.InstallerOpened -> {
                     _statusBanner.value = "Opening installer for CobraLink v${info.versionName}…"
                 }
@@ -339,7 +339,7 @@ class CobraLinkViewModel(application: Application) : AndroidViewModel(applicatio
                 is InstallLaunchResult.Error -> {
                     _statusBanner.value = "Install error: ${res.message}"
                 }
-            }
+            } }
             return
         }
 

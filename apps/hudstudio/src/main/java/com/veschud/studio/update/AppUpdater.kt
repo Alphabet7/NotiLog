@@ -196,14 +196,14 @@ object AppUpdater {
         }
     }
 
-    fun launchApkInstaller(context: Context, apkFile: File): InstallLaunchResult {
-        return try {
+    suspend fun launchApkInstaller(context: Context, apkFile: File): InstallLaunchResult = withContext(Dispatchers.IO) {
+        try {
             if (!context.packageManager.canRequestPackageInstalls()) {
                 context.startActivity(
                     Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 )
-                return InstallLaunchResult.NeedsUnknownSourcesPermission
+                return@withContext InstallLaunchResult.NeedsUnknownSourcesPermission
             }
             val installer = context.packageManager.packageInstaller
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
@@ -225,8 +225,8 @@ object AppUpdater {
                 session.commit(callback.intentSender)
             }
             InstallLaunchResult.InstallerOpened
-        } catch (e: Exception) {
-            InstallLaunchResult.Error(e.message ?: "Failed to start the installer")
+        } catch (e: Throwable) {
+            InstallLaunchResult.Error(e.message ?: e.javaClass.simpleName)
         }
     }
 }
