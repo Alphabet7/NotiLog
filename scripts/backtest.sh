@@ -178,8 +178,9 @@ start $P; sleep 4
 echo "CobraLink installed before: $(adb shell dumpsys package $P | grep -m1 versionName)"
 if ui tap "Update 1." ; then
   sleep 3
-  if ui tap "Download"; then
-    sleep 45
+  if ui tap "Download &amp; Install"; then
+    sleep 8; snap "cobralink-update-8s"
+    sleep 37
     snap "cobralink-update-after-install"
     echo "CobraLink installed after: $(adb shell dumpsys package $P | grep -m1 versionName)"
     echo "----- update log -----"
