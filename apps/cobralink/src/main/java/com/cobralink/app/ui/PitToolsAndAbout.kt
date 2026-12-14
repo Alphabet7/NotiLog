@@ -261,8 +261,8 @@ fun SupportProjectDialog(
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             modifier = Modifier
                                 .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
                         )
                         Column {
                             Text(
@@ -375,7 +375,7 @@ fun SupportProjectDialog(
                                 containerColor = Color(0xFF0070BA),
                                 contentColor = Color.White
                             ),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -406,7 +406,7 @@ fun SupportProjectDialog(
                                 onCopiedLink()
                             },
                             border = BorderStroke(0.75.dp, Color(0xFF38BDF8).copy(alpha = 0.55f)),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
@@ -429,7 +429,7 @@ fun SupportProjectDialog(
                 // Release & Update Check Card
                 Surface(
                     color = CobraColors.Background,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(20.dp),
                     border = BorderStroke(0.75.dp, CobraColors.Border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -485,7 +485,7 @@ fun SupportProjectDialog(
                                 0.85.dp,
                                 if (updateAvailable) CobraColors.CobraGreen else CobraColors.Border
                             ),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(
@@ -523,8 +523,7 @@ fun PitToolsLaunchCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CobraColors.Surface, RoundedCornerShape(14.dp))
-            .border(1.dp, CobraColors.Border, RoundedCornerShape(14.dp))
+            .background(CobraColors.Surface, RoundedCornerShape(20.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -598,9 +597,9 @@ private fun PitToolPill(
     Row(
         modifier = modifier
             .heightIn(min = 42.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(accent.copy(alpha = 0.12f))
-            .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
+            .border(1.dp, accent.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
             .springClickable(pressedScale = 0.94f, onClick = onClick)
             .padding(vertical = 8.dp, horizontal = 10.dp),
         horizontalArrangement = Arrangement.Center,
@@ -662,8 +661,7 @@ fun PitToolsSheetContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(CobraColors.Background, RoundedCornerShape(10.dp))
-                .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp))
+                .background(CobraColors.Background, RoundedCornerShape(14.dp))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -865,8 +863,8 @@ private fun GearingSpeedCalculatorPanel() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(CobraColors.Background, RoundedCornerShape(12.dp))
-                .border(1.dp, CobraColors.InfoBlue.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                .background(CobraColors.Background, RoundedCornerShape(16.dp))
+                .border(1.dp, CobraColors.InfoBlue.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -1095,8 +1093,7 @@ private fun NumericStepperInput(
     val view = LocalView.current
     Column(
         modifier = modifier
-            .background(CobraColors.SurfaceVariant, RoundedCornerShape(10.dp))
-            .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp))
+            .background(CobraColors.SurfaceVariant, RoundedCornerShape(14.dp))
             .padding(horizontal = 8.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -1117,7 +1114,6 @@ private fun NumericStepperInput(
                     .size(30.dp)
                     .clip(RoundedCornerShape(7.dp))
                     .background(CobraColors.Background)
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(7.dp))
                     .springClickable(pressedScale = 0.88f) {
                         CobraHaptics.tick(view)
                         onStep(-1)
@@ -1150,7 +1146,6 @@ private fun NumericStepperInput(
                     .size(30.dp)
                     .clip(RoundedCornerShape(7.dp))
                     .background(CobraColors.Background)
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(7.dp))
                     .springClickable(pressedScale = 0.88f) {
                         CobraHaptics.tick(view)
                         onStep(1)
@@ -1223,8 +1218,8 @@ private fun ChargeAndRuntimePanel() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(CobraColors.Background, RoundedCornerShape(12.dp))
-                .border(1.dp, Color(0xFFA78BFA).copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                .background(CobraColors.Background, RoundedCornerShape(16.dp))
+                .border(1.dp, Color(0xFFA78BFA).copy(alpha = 0.5f), RoundedCornerShape(16.dp))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -1412,8 +1407,7 @@ private fun LipoCalculatorPanel() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(CobraColors.Background, RoundedCornerShape(12.dp))
-                .border(1.dp, CobraColors.Border, RoundedCornerShape(12.dp))
+                .background(CobraColors.Background, RoundedCornerShape(16.dp))
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -1513,8 +1507,7 @@ private fun CastleBeepLedReferencePanel() {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CobraColors.Background, RoundedCornerShape(10.dp))
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp))
+                    .background(CobraColors.Background, RoundedCornerShape(14.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.Top
             ) {
@@ -1569,7 +1562,7 @@ private fun CastleBeepLedReferencePanel() {
             lineHeight = 18.sp,
             modifier = Modifier
                 .fillMaxWidth()
-                .background(CobraColors.SurfaceVariant, RoundedCornerShape(10.dp))
+                .background(CobraColors.SurfaceVariant, RoundedCornerShape(14.dp))
                 .padding(10.dp)
         )
     }
@@ -1584,7 +1577,7 @@ private fun PitMetricTile(
 ) {
     Column(
         modifier = modifier
-            .background(CobraColors.SurfaceVariant, RoundedCornerShape(10.dp))
+            .background(CobraColors.SurfaceVariant, RoundedCornerShape(14.dp))
             .padding(horizontal = 9.dp, vertical = 7.dp)
     ) {
         Text(label, fontSize = 11.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -1674,13 +1667,13 @@ fun RunHealthDiagnosisCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(CobraColors.Surface)
             .machinedTopHighlight(tint = tempStatus.second, alpha = if (hasWarning) 0.45f else 0.20f)
             .border(
                 1.dp,
                 if (hasWarning) CobraColors.Danger.copy(alpha = 0.6f) else CobraColors.CobraGreen.copy(alpha = 0.4f),
-                RoundedCornerShape(12.dp)
+                RoundedCornerShape(16.dp)
             )
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)

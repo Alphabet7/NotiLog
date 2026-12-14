@@ -86,6 +86,28 @@ adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 2
 adb shell cmd uimode night no
 adb shell am force-stop $Q
 
+# CobraLink + HUD Studio: every tab, light and dark (layout/design review without a phone).
+for mode in no yes; do
+  adb shell cmd uimode night $mode; sleep 2
+  tag=$([ $mode = yes ] && echo dark || echo light)
+  for P in com.prabhjot.cobralink com.prabhjot.hudstudio; do
+    apk="apps/${P#com.prabhjot.}/build/outputs/apk/release/${P#com.prabhjot.}-release.apk"
+    [ -f "$apk" ] || continue
+    adb install -r -g "$apk" >/dev/null
+  done
+  P=com.prabhjot.cobralink
+  adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 7
+  shot "cobralink-$tag-1-connect"
+  for t in Settings Curves Logs Console; do ui tap "$t" && sleep 3 && shot "cobralink-$tag-tab-$t"; done
+  ui tap "Settings" && sleep 2 && ui tap "Current Limiting" && sleep 2 && shot "cobralink-$tag-editor" && back 2
+  P=com.prabhjot.hudstudio
+  adb shell am force-stop $P; adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 8
+  shot "hudstudio-$tag-1-style"
+  adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 2; shot "hudstudio-$tag-1b-style-scrolled"
+  for t in Tune Export Settings; do ui tap "$t" && sleep 3 && shot "hudstudio-$tag-tab-$t"; done
+done
+adb shell cmd uimode night no
+
 ls -la "$out"
 if [ -n "${GH_TOKEN:-}" ]; then
   cd "$out" && git init -q && git checkout -q -b ci-screens && git add -A \

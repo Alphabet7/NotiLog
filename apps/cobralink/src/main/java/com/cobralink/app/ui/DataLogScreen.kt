@@ -201,7 +201,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                         },
                         enabled = connState == BleConnectionState.READY && !isBusy,
                         modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CobraColors.CobraGreen, contentColor = CobraColors.OnPrimary)
                     ) {
@@ -215,7 +215,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                             viewModel.loadDemoCobra5HvLog()
                         },
                         modifier = Modifier.heightIn(min = 46.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp), tint = CobraColors.InfoBlue)
@@ -266,8 +266,8 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CobraColors.Surface, RoundedCornerShape(10.dp))
-                        .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                        .background(CobraColors.Surface, RoundedCornerShape(14.dp))
+                        .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
                         .padding(10.dp)
                 ) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -530,8 +530,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CobraColors.Surface, RoundedCornerShape(12.dp))
-                        .border(1.dp, CobraColors.Border, RoundedCornerShape(12.dp))
+                        .background(CobraColors.Surface, RoundedCornerShape(16.dp))
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -676,8 +675,7 @@ private fun ActiveLogHeaderCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CobraColors.Surface, RoundedCornerShape(10.dp))
-            .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp))
+            .background(CobraColors.Surface, RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -786,8 +784,8 @@ private fun SpeedGearingCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CobraColors.Surface, RoundedCornerShape(10.dp))
-            .border(1.dp, CobraColors.InfoBlue.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+            .background(CobraColors.Surface, RoundedCornerShape(14.dp))
+            .border(1.dp, CobraColors.InfoBlue.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -937,8 +935,8 @@ private fun RunComparisonCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CobraColors.Surface, RoundedCornerShape(10.dp))
-            .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+            .background(CobraColors.Surface, RoundedCornerShape(14.dp))
+            .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
@@ -1161,9 +1159,8 @@ private fun StatCard(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(CobraColors.Surface)
-            .border(1.dp, CobraColors.Border, RoundedCornerShape(12.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
@@ -1184,8 +1181,8 @@ private fun EscSessionCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CobraColors.Surface, RoundedCornerShape(10.dp))
-            .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+            .background(CobraColors.Surface, RoundedCornerShape(14.dp))
+            .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1207,7 +1204,7 @@ private fun EscSessionCard(
             onClick = onDownload,
             enabled = enabled,
             modifier = Modifier.heightIn(min = 42.dp),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(14.dp),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             colors = ButtonDefaults.buttonColors(containerColor = CobraColors.CobraGreen, contentColor = CobraColors.OnPrimary)
         ) {
@@ -1240,9 +1237,9 @@ private fun SavedLogRowCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(CobraColors.Surface)
-            .border(1.dp, borderColor, RoundedCornerShape(12.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(16.dp))
             .clickable { onOpen() }
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically

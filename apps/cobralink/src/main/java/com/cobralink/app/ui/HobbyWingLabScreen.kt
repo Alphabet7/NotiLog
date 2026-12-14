@@ -878,7 +878,7 @@ fun HobbyWingLabScreen(
 @Composable
 private fun HwMetricTile(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         color = CobraColors.Background,
         border = BorderStroke(1.dp, CobraColors.Border),
         modifier = modifier

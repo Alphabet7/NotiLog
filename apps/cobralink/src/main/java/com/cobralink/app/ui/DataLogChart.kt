@@ -222,10 +222,9 @@ fun InteractiveTelemetryChart(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(chartBgColor)
             .machinedTopHighlight(tint = CobraColors.CobraGreen, alpha = 0.16f)
-            .border(1.dp, CobraColors.Border, RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         // Live crosshair / window header

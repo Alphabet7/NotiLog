@@ -88,6 +88,7 @@ import com.cobralink.app.ble.ScannedBleDevice
 import com.cobralink.app.storage.DeviceAlias
 import com.cobralink.app.storage.DeviceAliasStore
 import com.cobralink.app.ui.theme.CobraColors
+import androidx.compose.material3.MaterialTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -141,8 +142,8 @@ fun ConnectScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CobraColors.AmberDark, RoundedCornerShape(14.dp))
-                        .border(1.dp, CobraColors.Amber, RoundedCornerShape(14.dp))
+                        .background(CobraColors.AmberDark, RoundedCornerShape(20.dp))
+                        .border(1.dp, CobraColors.Amber, RoundedCornerShape(20.dp))
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -169,266 +170,167 @@ fun ConnectScreen(
             }
         }
 
-        // Connection & ESC Cockpit Card
+        // The link: phone → B-Link → ESC, and the one next thing to do.
         item {
+            val bleStep = when (connState) {
+                BleConnectionState.READY -> LinkStep.OK
+                BleConnectionState.DISCONNECTED -> if (isScanning) LinkStep.WORKING else LinkStep.OFF
+                else -> LinkStep.WORKING
+            }
+            val lockStep = when {
+                connState != BleConnectionState.READY -> LinkStep.OFF
+                lockState == LockState.OPEN -> LinkStep.OK
+                isBusy -> LinkStep.WORKING
+                else -> LinkStep.ATTENTION
+            }
+            val escStep = when {
+                connState != BleConnectionState.READY -> LinkStep.OFF
+                linkState == LinkState.ESTABLISHED -> LinkStep.OK
+                awaitingPowerCycle -> LinkStep.ATTENTION
+                lockState == LockState.OPEN && isBusy -> LinkStep.WORKING
+                lockState == LockState.OPEN -> LinkStep.ATTENTION
+                else -> LinkStep.OFF
+            }
+            val rawName = connectedName ?: "B-Link"
+            val blinkName = rawName.substringBefore(" (").trim().ifEmpty { "B-Link" }
+            val headline = when {
+                escStep == LinkStep.OK -> matched?.controller?.name ?: "Castle ESC"
+                awaitingPowerCycle -> "Power-cycle the ESC"
+                connState == BleConnectionState.READY && lockState != LockState.OPEN -> "Unlock the B-Link"
+                connState == BleConnectionState.READY -> blinkName
+                connState == BleConnectionState.DISCONNECTED && isScanning -> "Looking for your B-Link"
+                connState == BleConnectionState.DISCONNECTED -> "Not connected"
+                else -> "Connecting to $blinkName"
+            }
+            val detail = when {
+                escStep == LinkStep.OK -> buildString {
+                    append("Firmware ${matched?.firmware?.version ?: "?"}")
+                    if (!blinkVer.isNullOrBlank()) append(" · B-Link $blinkVer")
+                }
+                awaitingPowerCycle -> "Unplug the battery and plug it back in. CobraLink reconnects, unlocks with PIN $pin and reads your settings."
+                connState == BleConnectionState.READY && lockState != LockState.OPEN -> "The B-Link needs its PIN ($pin) before it will talk to the ESC."
+                connState == BleConnectionState.DISCONNECTED -> "Power on the ESC, close Castle Link 2 on other devices, then scan."
+                else -> busyMsg ?: "Setting up Bluetooth…"
+            }
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateContentSize(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(Pit.PanelShape)
                     .background(CobraColors.Surface)
-                    .machinedTopHighlight(
-                        tint = if (connState == BleConnectionState.READY) CobraColors.CobraGreen else Color.White,
-                        alpha = if (connState == BleConnectionState.READY) 0.35f else 0.09f
-                    )
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(14.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
+                Column {
+                    Text(headline, style = MaterialTheme.typography.displaySmall, color = CobraColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(4.dp))
+                    Text(detail, style = MaterialTheme.typography.bodyMedium, color = CobraColors.TextSecondary)
+                }
+
+                LinkChain(
+                    steps = listOf("Phone" to bleStep, "B-Link" to lockStep, "ESC" to escStep),
+                    captions = listOf(
+                        when (bleStep) { LinkStep.OK -> "Bluetooth"; LinkStep.WORKING -> if (isScanning) "Scanning" else "Connecting"; else -> "Off" },
+                        when (lockStep) { LinkStep.OK -> "Unlocked"; LinkStep.ATTENTION -> "Locked"; LinkStep.WORKING -> "Unlocking"; else -> "—" },
+                        when (escStep) {
+                            LinkStep.OK -> "Castle Link"
+                            LinkStep.ATTENTION -> if (awaitingPowerCycle) "Waiting for power" else "Not linked"
+                            LinkStep.WORKING -> "Linking"
+                            else -> "—"
+                        }
+                    )
+                )
+
+                // The next action, full width. Only ever one.
+                when {
+                    awaitingPowerCycle -> OutlinedButton(
+                        onClick = { viewModel.cancelPowerCycleAutoReconnect() },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = Pit.ControlShape
+                    ) { Text("Stop waiting", style = MaterialTheme.typography.labelLarge, color = CobraColors.TextSecondary) }
+
+                    connState == BleConnectionState.READY && lockState != LockState.OPEN -> Button(
+                        onClick = { viewModel.retryUnlock() },
+                        enabled = !isBusy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = Pit.ControlShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = CobraColors.Primary, contentColor = CobraColors.OnPrimary)
                     ) {
-                        CastleHardwareLedCluster(
-                            connState = connState,
-                            lockState = lockState,
-                            linkState = linkState,
-                            isScanning = isScanning,
-                            awaitingPowerCycle = awaitingPowerCycle
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        val rawName = connectedName ?: "B-Link Connected"
-                        val primaryTitle = when (connState) {
-                            BleConnectionState.READY -> rawName.substringBefore(" (").trim().ifEmpty { "B-Link" }
-                            BleConnectionState.CONNECTING -> "Connecting…"
-                            BleConnectionState.DISCOVERING_SERVICES -> "Discovering GATT…"
-                            BleConnectionState.DISCONNECTED -> "Not Connected"
-                        }
-                        val macSubtitle = if (connState == BleConnectionState.READY && rawName.contains("(")) {
-                            rawName.substringAfter("(").substringBefore(")").trim()
-                        } else {
-                            null
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = primaryTitle,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = CobraColors.TextPrimary
-                            )
-                            if (!macSubtitle.isNullOrBlank()) {
-                                Text(
-                                    text = macSubtitle,
-                                    fontFamily = FontFamily.Monospace,
-                                    fontSize = 11.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = CobraColors.TextMuted
-                                )
-                            }
-                        }
+                        Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Unlock with PIN $pin", style = MaterialTheme.typography.labelLarge)
                     }
 
-                    if (connState != BleConnectionState.DISCONNECTED) {
-                        OutlinedButton(
+                    connState == BleConnectionState.READY && linkState != LinkState.ESTABLISHED -> Button(
+                        onClick = { viewModel.enterCastleLinkModeAndLoad() },
+                        enabled = !isBusy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = Pit.ControlShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = CobraColors.Primary, contentColor = CobraColors.OnPrimary)
+                    ) { Text("Link to the ESC", style = MaterialTheme.typography.labelLarge) }
+
+                    connState == BleConnectionState.READY -> Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        QuickJumpTile(
+                            label = "Settings",
+                            icon = Icons.Default.Tune,
+                            accent = CobraColors.Primary,
+                            enabled = !isBusy,
+                            modifier = Modifier.weight(1f),
                             onClick = {
-                                CobraHaptics.click(view)
-                                viewModel.disconnect()
-                            },
-                            border = BorderStroke(1.dp, CobraColors.Danger.copy(alpha = 0.7f)),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Text("Disconnect", color = CobraColors.Danger, fontSize = 12.sp, maxLines = 1, softWrap = false)
-                        }
+                                CobraHaptics.tabTap(view)
+                                viewModel.ensureSettingsLoaded()
+                                onNavigateToSettings()
+                            }
+                        )
+                        QuickJumpTile(
+                            label = "Curves",
+                            icon = Icons.Default.Timeline,
+                            accent = CobraColors.Primary,
+                            enabled = !isBusy,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                CobraHaptics.tabTap(view)
+                                onNavigateToCurves()
+                            }
+                        )
+                        QuickJumpTile(
+                            label = "Logs",
+                            icon = Icons.AutoMirrored.Filled.ShowChart,
+                            accent = CobraColors.InfoBlue,
+                            enabled = !isBusy,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                CobraHaptics.tabTap(view)
+                                viewModel.queryEscDataLogs()
+                                onNavigateToLogs()
+                            }
+                        )
                     }
                 }
 
-                if (connState == BleConnectionState.READY || matched != null) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        StatusTile(
-                            label = "LOCK",
-                            value = lockState.label,
-                            color = if (lockState == LockState.OPEN) CobraColors.CobraGreen else CobraColors.Amber,
+                if (isBusy && busyMsg != null && connState == BleConnectionState.READY) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = CobraColors.Primary)
+                        Spacer(Modifier.width(10.dp))
+                        Text(busyMsg!!, style = MaterialTheme.typography.bodySmall, color = CobraColors.TextSecondary)
+                    }
+                }
+
+                if (connState != BleConnectionState.DISCONNECTED) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "MTU ${mtu} B" + (connectedName?.substringAfter("(", "")?.substringBefore(")")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = CobraColors.TextMuted,
                             modifier = Modifier.weight(1f)
                         )
-                        StatusTile(
-                            label = "ESC LINK",
-                            value = linkState.label.substringBefore(" ("),
-                            color = if (linkState == LinkState.ESTABLISHED) CobraColors.CobraGreen else CobraColors.Amber,
-                            modifier = Modifier.weight(1.35f)
-                        )
-                        StatusTile(
-                            label = "MTU",
-                            value = "${mtu}B",
-                            color = if (mtu >= 140) CobraColors.CobraGreen else CobraColors.Amber,
-                            modifier = Modifier.weight(0.75f)
-                        )
-                    }
-                }
-
-                if (matched != null || fwId != null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(CobraColors.SurfaceVariant, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Memory, contentDescription = null, tint = CobraColors.CobraGreen, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = matched?.controller?.name ?: "Castle ESC",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 15.sp,
-                                color = CobraColors.TextPrimary
-                            )
-                            Text(
-                                text = buildString {
-                                    append("FW ${matched?.firmware?.version ?: "?"} · ${fwId ?: "?"}")
-                                    if (!blinkVer.isNullOrBlank()) append(" · B-Link $blinkVer")
-                                },
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                color = CobraColors.TextSecondary
-                            )
+                        TextButton(onClick = { CobraHaptics.click(view); viewModel.disconnect() }) {
+                            Text("Disconnect", color = CobraColors.Danger, style = MaterialTheme.typography.labelLarge)
                         }
-                    }
-                }
-
-                if (awaitingPowerCycle) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(CobraColors.AmberDark.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                            .border(1.dp, CobraColors.Amber, RoundedCornerShape(10.dp))
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.requiredSize(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = CobraColors.Amber
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "POWER-CYCLE ESC TO LINK",
-                                    color = CobraColors.Amber,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.5.sp,
-                                    lineHeight = 17.sp
-                                )
-                            }
-                            Text(
-                                text = "Cancel",
-                                color = CobraColors.TextSecondary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier
-                                    .clickable { viewModel.cancelPowerCycleAutoReconnect() }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
-                            )
-                        }
-                        Text(
-                            text = "Unplug & replug battery once — CobraLink auto-reconnects, unlocks (PIN $pin), and loads settings.",
-                            color = CobraColors.TextPrimary,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp
-                        )
-                    }
-                }
-
-                if (connState == BleConnectionState.READY) {
-                    if (lockState != LockState.OPEN) {
-                        Button(
-                            onClick = { viewModel.retryUnlock() },
-                            enabled = !isBusy,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = CobraColors.Amber, contentColor = Color.Black)
-                        ) {
-                            Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Unlock B-Link (PIN $pin)", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                        }
-                    } else {
-                        if (linkState != LinkState.ESTABLISHED) {
-                            Button(
-                                onClick = { viewModel.enterCastleLinkModeAndLoad() },
-                                enabled = !isBusy,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = CobraColors.Amber, contentColor = Color.Black)
-                            ) {
-                                Text("Retry Castle Link Mode", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            QuickJumpTile(
-                                label = "Settings",
-                                icon = Icons.Default.Tune,
-                                accent = CobraColors.CobraGreen,
-                                enabled = !isBusy,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    CobraHaptics.tabTap(view)
-                                    viewModel.ensureSettingsLoaded()
-                                    onNavigateToSettings()
-                                }
-                            )
-                            QuickJumpTile(
-                                label = "Curves",
-                                icon = Icons.Default.Timeline,
-                                accent = CobraColors.Amber,
-                                enabled = !isBusy,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    CobraHaptics.tabTap(view)
-                                    onNavigateToCurves()
-                                }
-                            )
-                            QuickJumpTile(
-                                label = "Logs",
-                                icon = Icons.AutoMirrored.Filled.ShowChart,
-                                accent = CobraColors.InfoBlue,
-                                enabled = !isBusy,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    CobraHaptics.tabTap(view)
-                                    viewModel.queryEscDataLogs()
-                                    onNavigateToLogs()
-                                }
-                            )
-                        }
-                    }
-                }
-
-                if (isBusy && busyMsg != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = CobraColors.CobraGreen
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(busyMsg!!, color = CobraColors.CobraGreen, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -439,10 +341,10 @@ fun ConnectScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CobraColors.Surface, RoundedCornerShape(14.dp))
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(14.dp))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .clip(Pit.PanelShape)
+                    .background(CobraColors.Surface)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -452,10 +354,10 @@ fun ConnectScreen(
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .background(CobraColors.Background, RoundedCornerShape(10.dp))
-                            .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .heightIn(min = 52.dp)
+                            .clip(Pit.ControlShape)
+                            .background(CobraColors.SurfaceVariant)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -515,12 +417,12 @@ fun ConnectScreen(
                             contentColor = CobraColors.OnPrimary
                         ),
                         modifier = Modifier
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = 52.dp)
                             .graphicsLayer {
                                 scaleX = scanScale
                                 scaleY = scanScale
                             },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = Pit.ControlShape,
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
                     ) {
                         Icon(
@@ -580,11 +482,9 @@ fun ConnectScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (showAll) "NEARBY BLE DEVICES" else "CASTLE B-LINK ADAPTERS",
-                    color = CobraColors.TextMuted,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.7.sp
+                    text = if (showAll) "Nearby Bluetooth devices" else "B-Link adapters",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = CobraColors.TextSecondary
                 )
                 Box(
                     modifier = Modifier
@@ -609,8 +509,7 @@ fun ConnectScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CobraColors.Surface, RoundedCornerShape(14.dp))
-                        .border(1.dp, CobraColors.Border, RoundedCornerShape(14.dp))
+                        .background(CobraColors.Surface, RoundedCornerShape(20.dp))
                         .padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -657,8 +556,7 @@ fun ConnectScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CobraColors.Surface, RoundedCornerShape(14.dp))
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(14.dp))
+                    .background(CobraColors.Surface, RoundedCornerShape(20.dp))
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -679,7 +577,7 @@ fun ConnectScreen(
                             onNavigateToSettings()
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text("5HV Settings", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = CobraColors.CobraGreen, maxLines = 1, softWrap = false)
                     }
@@ -690,7 +588,7 @@ fun ConnectScreen(
                             onNavigateToLogs()
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Text("8S Data Log", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = CobraColors.InfoBlue, maxLines = 1, softWrap = false)
                     }
@@ -799,29 +697,24 @@ private fun QuickJumpTile(
     onClick: () -> Unit
 ) {
     val view = LocalView.current
-    Row(
+    Column(
         modifier = modifier
-            .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(accent.copy(alpha = 0.16f))
-            .border(1.dp, accent.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
-            .springClickable(enabled = enabled, pressedScale = 0.94f) {
+            .heightIn(min = 76.dp)
+            .clip(Pit.ControlShape)
+            .background(CobraColors.SurfaceVariant)
+            .springClickable(enabled = enabled, pressedScale = 0.95f) {
                 CobraHaptics.tick(view)
                 onClick()
             }
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp))
-        Spacer(Modifier.width(4.dp))
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
         Text(
             text = label,
-            color = accent,
-            fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.titleSmall,
+            color = CobraColors.TextPrimary,
             maxLines = 1,
-            softWrap = false,
             overflow = TextOverflow.Ellipsis
         )
     }
@@ -841,8 +734,7 @@ private fun ScannedDeviceCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(CobraColors.Surface, RoundedCornerShape(14.dp))
-            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
+            .background(CobraColors.Surface, RoundedCornerShape(20.dp))
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -918,7 +810,7 @@ private fun ScannedDeviceCard(
             onClick = onConnect,
             enabled = enabled,
             modifier = Modifier.heightIn(min = 42.dp),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(14.dp),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = if (device.isCastleBlink) CobraColors.CobraGreen else CobraColors.SurfaceHighlight,
@@ -939,7 +831,7 @@ private fun StatusTile(
 ) {
     Column(
         modifier = modifier
-            .background(CobraColors.SurfaceVariant, RoundedCornerShape(10.dp))
+            .background(CobraColors.SurfaceVariant, RoundedCornerShape(14.dp))
             .padding(horizontal = 8.dp, vertical = 7.dp)
     ) {
         Text(

@@ -94,6 +94,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.widthIn
 
 private fun curveAccentColor(kind: CobraCurveKind): Color = when (kind) {
     CobraCurveKind.FORWARD -> CobraColors.CobraGreen
@@ -219,7 +220,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                         },
                         enabled = canApplyCurves,
                         modifier = Modifier.heightIn(min = 38.dp),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(14.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = CobraColors.CobraGreen,
@@ -260,8 +261,8 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CobraColors.CobraGreenDark.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
-                        .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                        .background(CobraColors.CobraGreenDark.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                        .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
                         .padding(horizontal = 12.dp, vertical = 9.dp)
                 ) {
                     Row(
@@ -313,8 +314,8 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CobraColors.DangerDark.copy(alpha = 0.75f), RoundedCornerShape(10.dp))
-                        .border(1.dp, CobraColors.Danger.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                        .background(CobraColors.DangerDark.copy(alpha = 0.75f), RoundedCornerShape(14.dp))
+                        .border(1.dp, CobraColors.Danger.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -348,8 +349,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CobraColors.Surface, RoundedCornerShape(14.dp))
-                        .border(1.dp, CobraColors.Border, RoundedCornerShape(14.dp))
+                        .background(CobraColors.Surface, RoundedCornerShape(20.dp))
                         .padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -387,7 +387,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                             },
                             enabled = connState == BleConnectionState.READY && !isBusy,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = CobraColors.CobraGreen,
                                 contentColor = CobraColors.OnPrimary
@@ -403,7 +403,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                                 viewModel.loadDemoLinearCurves()
                             },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            shape = RoundedCornerShape(14.dp)
                         ) {
                             Text("Preview Editor", color = CobraColors.InfoBlue, fontSize = 14.sp)
                         }
@@ -415,8 +415,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CobraColors.Surface, RoundedCornerShape(12.dp))
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(12.dp))
+                    .background(CobraColors.Surface, RoundedCornerShape(16.dp))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -499,11 +498,11 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
-                    .background(CobraColors.Surface, RoundedCornerShape(12.dp))
+                    .background(CobraColors.Surface, RoundedCornerShape(16.dp))
                     .border(
                         1.dp,
                         if (selPt != null) activeAccent.copy(alpha = 0.5f) else CobraColors.Border,
-                        RoundedCornerShape(12.dp)
+                        RoundedCornerShape(16.dp)
                     )
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -586,8 +585,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CobraColors.Surface, RoundedCornerShape(12.dp))
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(12.dp))
+                    .background(CobraColors.Surface, RoundedCornerShape(16.dp))
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -731,7 +729,6 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(CobraColors.SurfaceVariant)
-                                .border(1.dp, CobraColors.Border, RoundedCornerShape(8.dp))
                                 .springClickable(enabled = !isBusy, pressedScale = 0.93f) {
                                     CobraHaptics.tick(view)
                                     selectedPointIdx = -1
@@ -783,7 +780,6 @@ private fun NudgeStepper(
                 .size(29.dp)
                 .clip(RoundedCornerShape(7.dp))
                 .background(if (enabled) CobraColors.SurfaceVariant else CobraColors.Surface)
-                .border(1.dp, CobraColors.Border, RoundedCornerShape(7.dp))
                 .springClickable(enabled = enabled, pressedScale = 0.88f) { onMinus() },
             contentAlignment = Alignment.Center
         ) {
@@ -810,7 +806,6 @@ private fun NudgeStepper(
                 .size(29.dp)
                 .clip(RoundedCornerShape(7.dp))
                 .background(if (enabled) CobraColors.SurfaceVariant else CobraColors.Surface)
-                .border(1.dp, CobraColors.Border, RoundedCornerShape(7.dp))
                 .springClickable(enabled = enabled, pressedScale = 0.88f) { onPlus() },
             contentAlignment = Alignment.Center
         ) {
@@ -897,10 +892,10 @@ private fun InteractiveCurveCanvas(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(plotBgColor)
             .machinedTopHighlight(tint = accentColor, alpha = if (isDragging) 0.42f else 0.14f)
-            .border(1.2.dp, if (isDragging) accentColor else CobraColors.Border, RoundedCornerShape(14.dp))
+            .border(1.2.dp, if (isDragging) accentColor else CobraColors.Border, RoundedCornerShape(20.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Row(
@@ -1276,7 +1271,7 @@ private fun CurveWriteConfirmDialog(
         containerColor = CobraColors.Surface,
         title = {
             Text(
-                text = "Write Curves to $controllerName?",
+                text = "Write curves to your $controllerName?",
                 color = CobraColors.TextPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp
@@ -1316,14 +1311,9 @@ private fun CurveWriteConfirmDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = CobraColors.CobraGreen,
-                    contentColor = CobraColors.OnPrimary
-                )
-            ) {
-                Text("Write Curves", fontWeight = FontWeight.Bold)
+            // Writing curves changes the ESC: same hold-to-write control as Settings.
+            Box(Modifier.widthIn(min = 220.dp)) {
+                HoldToWriteButton(label = "Hold to write curves", enabled = true, onConfirmed = onConfirm)
             }
         },
         dismissButton = {

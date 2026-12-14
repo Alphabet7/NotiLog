@@ -140,6 +140,10 @@ import kotlin.math.absoluteValue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.MaterialTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -358,357 +362,118 @@ private fun CobraLinkRoot(
         },
         containerColor = CobraColors.Background,
         topBar = {
-            Column(
+            val lockOpen by viewModel.lockState.collectAsState()
+            val link by viewModel.linkState.collectAsState()
+            val escMatched by viewModel.matchedController.collectAsState()
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        if (CobraColors.IsEditorial) {
-                            Brush.horizontalGradient(listOf(CobraColors.Background, CobraColors.Background))
-                        } else {
-                            Brush.horizontalGradient(
-                                colors = listOf(CobraColors.HeaderTint, CobraColors.Surface, CobraColors.Surface)
-                            )
-                        }
-                    )
+                    .background(CobraColors.Background)
                     .statusBarsPadding()
+                    .heightIn(min = 64.dp)
+                    .padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
+                Image(
+                    painter = painterResource(id = activeIcon.previewResId),
+                    contentDescription = "App settings",
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val isEd = CobraColors.IsEditorial
-                    val emblemCorner = if (isEd) 2.dp else 8.dp
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Image(
-                            painter = painterResource(id = activeIcon.previewResId),
-                            contentDescription = "CobraLink Emblem",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(emblemCorner))
-                                .border(
-                                    1.dp,
-                                    if (isEd) CobraColors.Border else activeIcon.accentColor.copy(alpha = 0.65f),
-                                    RoundedCornerShape(emblemCorner)
-                                )
-                                .springClickable(pressedScale = 0.94f) {
-                                    CobraHaptics.click(view)
-                                    showAppSettings = true
-                                    viewModel.logUiAction("APP_SETTINGS", "Opened App Settings via emblem")
-                                }
-                        )
-                        Spacer(Modifier.width(if (isEd) 8.dp else 6.dp))
-                        Text(
-                            text = "COBRA",
-                            color = if (isEd) CobraColors.TextPrimary else CobraColors.Primary,
-                            fontWeight = if (isEd) FontWeight.Bold else FontWeight.ExtraBold,
-                            fontSize = if (isEd) 15.sp else 16.sp,
-                            letterSpacing = if (isEd) (-0.2).sp else 0.4.sp,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        Text(
-                            text = "LINK",
-                            color = if (isEd) {
-                                CobraColors.Primary
-                            } else if (CobraColors.IsDark) {
-                                Color(0xFFFDE047)
-                            } else {
-                                Color(0xFFF5BE00)
-                            },
-                            fontWeight = if (isEd) FontWeight.Medium else FontWeight.Bold,
-                            fontSize = if (isEd) 15.sp else 16.sp,
-                            letterSpacing = if (isEd) (-0.2).sp else 0.4.sp,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                        val isOnline = connState == BleConnectionState.READY
-                        AnimatedVisibility(
-                            visible = isOnline,
-                            enter = fadeIn(tween(180)) + expandHorizontally(tween(180)),
-                            exit = fadeOut(tween(150)) + shrinkHorizontally(tween(150))
-                        ) {
-                            val pulseTransition = rememberInfiniteTransition(label = "livePulse")
-                            val liveDotAlpha by pulseTransition.animateFloat(
-                                initialValue = 0.45f,
-                                targetValue = 1f,
-                                animationSpec = infiniteRepeatable(
-                                    animation = tween(900, easing = FastOutSlowInEasing),
-                                    repeatMode = RepeatMode.Reverse
-                                ),
-                                label = "liveDotAlpha"
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .padding(start = 8.dp)
-                                    .background(CobraColors.AmberDark, RoundedCornerShape(2.dp))
-                                    .border(1.dp, CobraColors.YellowBorder, RoundedCornerShape(2.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(5.dp)
-                                        .graphicsLayer { alpha = liveDotAlpha }
-                                        .clip(CircleShape)
-                                        .background(CobraColors.Amber)
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    text = "LIVE",
-                                    fontFamily = FontFamily.Monospace,
-                                    color = CobraColors.Amber,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .springClickable(pressedScale = 0.94f) {
+                            CobraHaptics.click(view)
+                            showAppSettings = true
                         }
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "CobraLink",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = CobraColors.TextPrimary,
+                        maxLines = 1
+                    )
+                    // Where the link stands, in words: the same three steps as the Connect screen.
+                    val (statusText, statusColor) = when {
+                        connState == BleConnectionState.READY && link == com.cobralink.app.ble.LinkState.ESTABLISHED ->
+                            (escMatched?.controller?.name ?: "ESC") + " linked" to CobraColors.InfoBlue
+                        connState == BleConnectionState.READY && lockOpen != com.cobralink.app.ble.LockState.OPEN ->
+                            "B-Link locked" to CobraColors.Amber
+                        connState == BleConnectionState.READY -> "B-Link connected" to CobraColors.InfoBlue
+                        connState == BleConnectionState.DISCONNECTED -> "Not connected" to CobraColors.TextMuted
+                        else -> "Connecting…" to CobraColors.Primary
                     }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(if (isEd) 2.dp else 8.dp))
-                                .then(
-                                    if (isEd) {
-                                        Modifier
-                                            .background(CobraColors.Surface)
-                                            .border(1.dp, CobraColors.Border, RoundedCornerShape(2.dp))
-                                    } else {
-                                        Modifier
-                                            .background(
-                                                Brush.linearGradient(
-                                                    colors = listOf(Color(0xFF6D28D9), Color(0xFF4C1D95))
-                                                )
-                                            )
-                                            .border(
-                                                1.dp,
-                                                Brush.linearGradient(
-                                                    colors = listOf(Color(0xFFFDE047), Color(0xFFA855F7))
-                                                ),
-                                                RoundedCornerShape(8.dp)
-                                            )
-                                    }
-                                )
-                                .springClickable(pressedScale = 0.94f) {
-                                    CobraHaptics.click(view)
-                                    showAboutDonateDialog = true
-                                    viewModel.logUiAction("SUPPORT", "Opened About & PayPal Donate modal")
-                                }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Favorite,
-                                contentDescription = "About & Donate",
-                                tint = if (isEd) CobraColors.Amber else Color(0xFFFFE600),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-
-                        val versionPillBg by animateColorAsState(
-                            targetValue = if (hasUpdate) CobraColors.PrimaryContainer else CobraColors.Surface,
-                            animationSpec = tween(200),
-                            label = "versionPillBg"
-                        )
-                        val versionPillBorder by animateColorAsState(
-                            targetValue = if (hasUpdate) CobraColors.PurpleFocusBorder else CobraColors.Border,
-                            animationSpec = tween(200),
-                            label = "versionPillBorder"
-                        )
-                        Row(
-                            modifier = Modifier
-                                .heightIn(min = 34.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(versionPillBg)
-                                .border(1.dp, versionPillBorder, RoundedCornerShape(2.dp))
-                                .springClickable(pressedScale = 0.96f) {
-                                    CobraHaptics.click(view)
-                                    if (!hasUpdate) {
-                                        viewModel.checkForAppUpdate(silent = false)
-                                    }
-                                    showUpdateDialog = true
-                                }
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AnimatedContent(
-                                targetState = hasUpdate,
-                                transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(150)) },
-                                label = "versionUpdateContent"
-                            ) { updateReady ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (updateReady) {
-                                        Icon(
-                                            imageVector = Icons.Default.SystemUpdate,
-                                            contentDescription = "Update available",
-                                            tint = CobraColors.CobraGreen,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            text = "v${remoteUpdate?.versionName}",
-                                            fontFamily = FontFamily.Monospace,
-                                            color = CobraColors.CobraGreen,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    } else {
-                                        Text(
-                                            text = "v${BuildConfig.VERSION_NAME.substringBefore('-')}",
-                                            fontFamily = FontFamily.Monospace,
-                                            color = CobraColors.TextSecondary,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        IconButton(
-                            onClick = {
-                                CobraHaptics.click(view)
-                                showAppSettings = true
-                                viewModel.logUiAction("APP_SETTINGS", "Opened App Settings")
-                            },
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "App Settings",
-                                tint = CobraColors.TextSecondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
+                        Spacer(Modifier.width(6.dp))
+                        Text(statusText, style = MaterialTheme.typography.labelMedium, color = statusColor, maxLines = 1)
                     }
                 }
-                HorizontalDivider(color = CobraColors.Border.copy(alpha = 0.7f))
+                AnimatedVisibility(visible = hasUpdate, enter = fadeIn(), exit = fadeOut()) {
+                    TextButton(onClick = { CobraHaptics.click(view); showUpdateDialog = true }) {
+                        Icon(Icons.Default.SystemUpdate, contentDescription = null, tint = CobraColors.Primary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Update ${remoteUpdate?.versionName ?: ""}", color = CobraColors.Primary, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+                IconButton(onClick = {
+                    CobraHaptics.click(view)
+                    showAboutDonateDialog = true
+                }) {
+                    Icon(Icons.Default.Favorite, contentDescription = "About and support", tint = CobraColors.TextSecondary)
+                }
+                IconButton(onClick = {
+                    CobraHaptics.click(view)
+                    showAppSettings = true
+                    viewModel.logUiAction("APP_SETTINGS", "Opened App Settings")
+                }) {
+                    Icon(Icons.Default.Settings, contentDescription = "App settings", tint = CobraColors.TextSecondary)
+                }
             }
         },
         bottomBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(CobraColors.Surface)
-                    .navigationBarsPadding()
+            NavigationBar(
+                containerColor = CobraColors.Surface,
+                tonalElevation = 0.dp
             ) {
-                HorizontalDivider(color = CobraColors.Border.copy(alpha = 0.75f))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    tabs.forEachIndexed { idx, tab ->
-                        val selected = selectedTab == idx
-                        val badgeCount = when (idx) {
-                            1 -> pendingChanges.size
-                            2 -> pendingCurveDiffs.size
-                            else -> 0
-                        }
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .springClickable(pressedScale = 0.97f) {
-                                    if (pagerState.currentPage != idx) {
-                                        CobraHaptics.tabTap(view)
-                                        lastTappedTab = idx
-                                        coroutineScope.launch {
-                                            pagerState.animateScrollToPage(idx)
-                                        }
-                                    } else {
-                                        CobraHaptics.tick(view)
-                                    }
-                                }
-                                .padding(vertical = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            val pillBg by animateColorAsState(
-                                targetValue = if (selected) CobraColors.PrimaryContainer else Color.Transparent,
-                                animationSpec = tween(180),
-                                label = "tabPillBg_$idx"
-                            )
-                            val pillBorder by animateColorAsState(
-                                targetValue = if (selected) CobraColors.PurpleFocusBorder else Color.Transparent,
-                                animationSpec = tween(180),
-                                label = "tabPillBorder_$idx"
-                            )
-                            val itemTint by animateColorAsState(
-                                targetValue = if (selected) CobraColors.Primary else CobraColors.TextMuted,
-                                animationSpec = tween(180),
-                                label = "tabTint_$idx"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(pillBg)
-                                    .border(1.dp, pillBorder, RoundedCornerShape(2.dp))
-                                    .padding(horizontal = 14.dp, vertical = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (badgeCount > 0) {
-                                    BadgedBox(
-                                        badge = {
-                                            Badge(containerColor = CobraColors.Amber) {
-                                                Text(
-                                                    text = "$badgeCount",
-                                                    fontFamily = FontFamily.Monospace,
-                                                    color = Color(0xFF0B0B0F),
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                        }
-                                    ) {
-                                        Icon(
-                                            tab.icon,
-                                            contentDescription = tab.label,
-                                            tint = itemTint,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                } else {
-                                    Icon(
-                                        tab.icon,
-                                        contentDescription = tab.label,
-                                        tint = itemTint,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = tab.label.uppercase(),
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
-                                letterSpacing = 0.4.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = itemTint,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                tabs.forEachIndexed { idx, tab ->
+                    val selected = selectedTab == idx
+                    val badgeCount = when (idx) {
+                        1 -> pendingChanges.size
+                        2 -> pendingCurveDiffs.size
+                        else -> 0
                     }
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = {
+                            if (pagerState.currentPage != idx) {
+                                CobraHaptics.tabTap(view)
+                                lastTappedTab = idx
+                                coroutineScope.launch { pagerState.animateScrollToPage(idx) }
+                            } else {
+                                CobraHaptics.tick(view)
+                            }
+                        },
+                        icon = {
+                            if (badgeCount > 0) {
+                                BadgedBox(badge = {
+                                    // Yellow = staged for writing to the ESC
+                                    Badge(containerColor = CobraColors.Amber, contentColor = Color(0xFF1A1500)) { Text("$badgeCount") }
+                                }) { Icon(tab.icon, contentDescription = null) }
+                            } else {
+                                Icon(tab.icon, contentDescription = null)
+                            }
+                        },
+                        label = { Text(tab.label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = CobraColors.Primary,
+                            selectedTextColor = CobraColors.Primary,
+                            indicatorColor = CobraColors.PrimaryContainer,
+                            unselectedIconColor = CobraColors.TextSecondary,
+                            unselectedTextColor = CobraColors.TextSecondary
+                        )
+                    )
                 }
             }
         }
@@ -728,31 +493,26 @@ private fun CobraLinkRoot(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(if (isErr) CobraColors.DangerDark else CobraColors.SurfaceHighlight)
                         .clickable {
                             CobraHaptics.tick(view)
                             viewModel.dismissBanner()
                         }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = msg,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = if (isErr) CobraColors.Danger else CobraColors.TextPrimary,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        fontWeight = FontWeight.Medium,
                         maxLines = 4,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Dismiss",
-                        tint = CobraColors.TextMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Icon(Icons.Default.Close, contentDescription = "Dismiss", tint = CobraColors.TextMuted, modifier = Modifier.size(18.dp))
                 }
             }
 
@@ -776,10 +536,7 @@ private fun CobraLinkRoot(
                             val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
                                 .absoluteValue
                                 .coerceIn(0f, 1f)
-                            val pageScale = 1f - (0.03f * pageOffset)
-                            scaleX = pageScale
-                            scaleY = pageScale
-                            alpha = 1f - (0.18f * pageOffset)
+                            alpha = 1f - (0.12f * pageOffset)
                         }
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(
@@ -979,7 +736,7 @@ private fun CobraLinkRoot(
                         if (info.notes.isNotBlank()) {
                             Surface(
                                 color = CobraColors.Background,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(0.75.dp, CobraColors.Border),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -1036,7 +793,7 @@ private fun CobraLinkRoot(
 
                     Surface(
                         color = CobraColors.Background,
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(0.75.dp, CobraColors.Border),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1085,7 +842,7 @@ private fun CobraLinkRoot(
                             containerColor = CobraColors.CobraGreen,
                             contentColor = CobraColors.OnPrimary
                         ),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.SystemUpdate,

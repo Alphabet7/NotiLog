@@ -150,7 +150,7 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
                     viewModel.postBanner("Copied debug report (${entries.size} events)")
                 },
                 modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(14.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = CobraColors.CobraGreen,
@@ -175,7 +175,7 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
                     context.startActivity(Intent.createChooser(sendIntent, "Share Debug Report (.txt)"))
                 },
                 modifier = Modifier.heightIn(min = 44.dp),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(14.dp),
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
             ) {
                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(17.dp), tint = CobraColors.InfoBlue)
@@ -205,8 +205,7 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(CobraColors.Surface, RoundedCornerShape(10.dp))
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp))
+                    .background(CobraColors.Surface, RoundedCornerShape(14.dp))
                     .padding(20.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -224,8 +223,7 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
                 state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(CobraColors.SurfaceDeep, RoundedCornerShape(10.dp))
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp)),
+                    .background(CobraColors.SurfaceDeep, RoundedCornerShape(14.dp)),
                 contentPadding = PaddingValues(6.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {

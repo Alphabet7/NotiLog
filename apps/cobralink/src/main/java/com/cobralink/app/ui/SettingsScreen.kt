@@ -107,6 +107,18 @@ import com.cobralink.app.decoder.SettingDiff
 import com.cobralink.app.decoder.SettingEditKind
 import com.cobralink.app.ui.theme.CobraColors
 import kotlin.math.roundToInt
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.widthIn
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,153 +185,70 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                 .fillMaxSize()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            // Header Row with fixed top Apply Settings button (lights up green when staged!)
             val hasSettingEdits = pendingChanges.isNotEmpty()
             val canApplySettings = hasSettingEdits && !isBusy && !isPreviewMode && connState == BleConnectionState.READY && writeBlocked == null
+
+            // Header: which ESC this is, then quiet icon actions.
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = matched?.controller?.name?.let { "$it" } ?: "Settings",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
+                        text = matched?.controller?.name ?: "Settings",
+                        style = MaterialTheme.typography.headlineMedium,
                         color = CobraColors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = when {
-                            hasSettingEdits && isPreviewMode -> "${pendingChanges.size} edited (preview)"
-                            hasSettingEdits -> "${pendingChanges.size} unsaved change${if (pendingChanges.size == 1) "" else "s"}"
-                            isPreviewMode -> "Factory Preview"
-                            fwId != null -> "FW $fwId"
+                            isPreviewMode -> "Factory defaults preview, not read from an ESC"
+                            fwId != null -> "Firmware ${matched?.firmware?.version ?: "?"} · read from your ESC"
                             else -> "Not connected"
                         },
-                        fontSize = 12.sp,
-                        color = if (hasSettingEdits) CobraColors.CobraGreen else CobraColors.TextSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CobraColors.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    if (hasSettingEdits) {
-                        IconButton(
-                            onClick = {
-                                CobraHaptics.reject(view)
-                                viewModel.discardDraftChanges()
-                            },
-                            enabled = !isBusy,
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.RestartAlt,
-                                contentDescription = "Discard changes",
-                                tint = CobraColors.TextSecondary,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-                    if (rawBytes != null) {
-                        Button(
-                            onClick = {
-                                CobraHaptics.confirm(view)
-                                showWriteConfirmDialog = true
-                            },
-                            enabled = canApplySettings,
-                            modifier = Modifier.heightIn(min = 36.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = CobraColors.CobraGreen,
-                                contentColor = CobraColors.OnPrimary,
-                                disabledContainerColor = if (hasSettingEdits) CobraColors.SurfaceHighlight else CobraColors.SurfaceVariant,
-                                disabledContentColor = if (hasSettingEdits) CobraColors.TextSecondary else CobraColors.TextMuted
-                            )
-                        ) {
-                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = if (hasSettingEdits) "Apply (${pendingChanges.size})" else "Apply",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.5.sp,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                CobraHaptics.click(view)
-                                showProfilesSheet = true
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Bookmarks,
-                                contentDescription = "Tuning Profiles",
-                                tint = if (savedProfiles.isNotEmpty()) CobraColors.InfoBlue else CobraColors.TextSecondary,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                CobraHaptics.tick(view)
-                                showRawHex = !showRawHex
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Code,
-                                contentDescription = "Toggle Raw Hex",
-                                tint = if (showRawHex) CobraColors.CobraGreen else CobraColors.TextSecondary,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            CobraHaptics.click(view)
-                            viewModel.refreshSettings()
-                        },
-                        enabled = connState == BleConnectionState.READY && !isBusy,
-                        modifier = Modifier.size(32.dp)
-                    ) {
+                if (rawBytes != null) {
+                    IconButton(onClick = { CobraHaptics.click(view); showProfilesSheet = true }) {
                         Icon(
-                            Icons.Default.Refresh,
-                            contentDescription = "Refresh Settings",
-                            tint = if (connState == BleConnectionState.READY) CobraColors.CobraGreen else CobraColors.TextMuted,
-                            modifier = Modifier.size(19.dp)
+                            Icons.Default.Bookmarks,
+                            contentDescription = "Tuning profiles",
+                            tint = if (savedProfiles.isNotEmpty()) CobraColors.Primary else CobraColors.TextSecondary
                         )
                     }
+                    IconButton(onClick = { CobraHaptics.tick(view); showRawHex = !showRawHex }) {
+                        Icon(
+                            Icons.Default.Code,
+                            contentDescription = if (showRawHex) "Hide raw memory" else "Show raw memory",
+                            tint = if (showRawHex) CobraColors.Primary else CobraColors.TextSecondary
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = { CobraHaptics.click(view); viewModel.refreshSettings() },
+                    enabled = connState == BleConnectionState.READY && !isBusy
+                ) {
+                    Icon(Icons.Default.Refresh, contentDescription = "Read settings again", tint = CobraColors.TextSecondary)
                 }
             }
 
             if (isBusy && busyMsg != null) {
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(CobraColors.CobraGreenDark.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
-                        .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = CobraColors.CobraGreen
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(busyMsg!!, color = CobraColors.CobraGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
+                PitPanel(edge = CobraColors.Primary, padding = 12.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = CobraColors.Primary)
+                        Spacer(Modifier.width(12.dp))
+                        Text(busyMsg!!, style = MaterialTheme.typography.bodyMedium, color = CobraColors.TextPrimary)
+                    }
                 }
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
             EscSafetyPanel(viewModel, showBlocked = groups.isNotEmpty() && !isPreviewMode)
 
             if (groups.isEmpty()) {
@@ -347,29 +276,24 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
 
             Spacer(Modifier.height(8.dp))
 
-            // Comfortable Search Bar (min 46dp height, never clips)
+            // Search
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 46.dp)
-                    .background(CobraColors.Surface, RoundedCornerShape(10.dp))
-                    .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .heightIn(min = 52.dp)
+                    .clip(Pit.ControlShape)
+                    .background(CobraColors.SurfaceVariant)
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    Icons.Default.Search,
-                    contentDescription = null,
-                    tint = CobraColors.TextMuted,
-                    modifier = Modifier.size(19.dp)
-                )
-                Spacer(Modifier.width(10.dp))
+                Icon(Icons.Default.Search, contentDescription = null, tint = CobraColors.TextMuted, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (searchQuery.isEmpty()) {
                         Text(
-                            text = "Search BEC, Cutoff, Current Limit, Brake…",
+                            text = "Find a setting — cutoff, brake, timing…",
+                            style = MaterialTheme.typography.bodyLarge,
                             color = CobraColors.TextMuted,
-                            fontSize = 14.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -378,21 +302,21 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         singleLine = true,
-                        textStyle = TextStyle(color = CobraColors.TextPrimary, fontSize = 14.sp),
-                        cursorBrush = SolidColor(CobraColors.CobraGreen),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = CobraColors.TextPrimary),
+                        cursorBrush = SolidColor(CobraColors.Primary),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
                 if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(30.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear", tint = CobraColors.TextMuted, modifier = Modifier.size(17.dp))
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Clear search", tint = CobraColors.TextSecondary)
                     }
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
 
-            // Category & Modified Filter Pills
+            // Filters: category, edited-only, and the defaults shortcut at the end
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -400,24 +324,24 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SettingsPill(
-                    label = "Mod ($totalModifiedCount)",
-                    selected = modifiedOnly,
-                    accent = CobraColors.Amber,
-                    onClick = { modifiedOnly = !modifiedOnly }
-                )
                 for (cat in categories) {
                     SettingsPill(
                         label = cat,
                         selected = selectedCategory == cat,
-                        accent = CobraColors.CobraGreen,
+                        accent = CobraColors.Primary,
                         onClick = { selectedCategory = cat }
                     )
                 }
                 SettingsPill(
-                    label = "Reset Defaults",
+                    label = "Changed from default ($totalModifiedCount)",
+                    selected = modifiedOnly,
+                    accent = CobraColors.Primary,
+                    onClick = { modifiedOnly = !modifiedOnly }
+                )
+                SettingsPill(
+                    label = "Stage factory defaults",
                     selected = false,
-                    accent = CobraColors.TextSecondary,
+                    accent = CobraColors.Amber,
                     onClick = { viewModel.stageFactoryDefaults() }
                 )
             }
@@ -428,8 +352,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CobraColors.SurfaceDeep, RoundedCornerShape(10.dp))
-                        .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp))
+                        .background(CobraColors.SurfaceDeep, RoundedCornerShape(14.dp))
                         .padding(10.dp)
                 ) {
                     Text(
@@ -462,32 +385,71 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
 
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 16.dp)
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 for (group in filteredGroups) {
                     item(key = "hdr_${group.name}") {
-                        Text(
-                            text = group.name.uppercase(),
-                            color = CobraColors.CobraGreen,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.9.sp,
-                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
-                        )
+                        PitSectionTitle(group.name, modifier = Modifier.padding(top = 10.dp))
                     }
-                    items(group.settings, key = { "${group.name}_${it.id}_${it.address}" }) { setting ->
+                    itemsIndexed(group.settings, key = { _, it -> "${group.name}_${it.id}_${it.address}" }) { idx, setting ->
                         Box(modifier = Modifier.animateItem()) {
                             SettingCard(
                                 setting = setting,
                                 enabled = !isBusy,
+                                shape = groupRowShape(idx, group.settings.size),
                                 onEdit = {
                                     CobraHaptics.click(view)
                                     editingSetting = setting
                                 }
                             )
                         }
+                    }
+                }
+            }
+
+            // The write bar: only exists while there is something to write.
+            AnimatedVisibility(
+                visible = hasSettingEdits,
+                enter = expandVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)) + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .clip(Pit.PanelShape)
+                        .background(CobraColors.Surface)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "${pendingChanges.size} change${if (pendingChanges.size == 1) "" else "s"} staged",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = CobraColors.TextPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { CobraHaptics.reject(view); viewModel.discardDraftChanges() }, enabled = !isBusy) {
+                            Text("Discard", color = CobraColors.TextSecondary)
+                        }
+                        TextButton(onClick = { showWriteConfirmDialog = true }) {
+                            Text("Review", color = CobraColors.Primary)
+                        }
+                    }
+                    if (isPreviewMode) {
+                        Text(
+                            "This is a preview. Connect to your ESC to write these values.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = CobraColors.TextSecondary
+                        )
+                    } else {
+                        HoldToWriteButton(
+                            label = "Hold to write to ${matched?.controller?.name ?: "ESC"}",
+                            enabled = canApplySettings,
+                            onConfirmed = { viewModel.commitStagedSettingsToEsc() }
+                        )
                     }
                 }
             }
@@ -612,9 +574,9 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                         Column(
                             modifier = Modifier
                                 .width(156.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(CobraColors.SurfaceVariant)
-                                .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                                .border(1.dp, CobraColors.CobraGreen.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
                                 .clickable(enabled = rawBytes != null) {
                                     CobraHaptics.confirm(view)
                                     viewModel.applyQuickTunePreset(qt)
@@ -685,8 +647,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(CobraColors.SurfaceVariant, RoundedCornerShape(10.dp))
-                                    .border(1.dp, CobraColors.Border, RoundedCornerShape(10.dp))
+                                    .background(CobraColors.SurfaceVariant, RoundedCornerShape(14.dp))
                                     .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -779,16 +740,16 @@ private fun SettingsPill(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (selected) accent.copy(alpha = 0.22f) else CobraColors.Surface)
-            .border(1.dp, if (selected) accent.copy(alpha = 0.75f) else CobraColors.Border, RoundedCornerShape(9.dp))
+            .heightIn(min = 40.dp)
+            .clip(CircleShape)
+            .background(if (selected) accent.copy(alpha = 0.18f) else CobraColors.Surface)
             .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            style = MaterialTheme.typography.labelLarge,
             color = if (selected) accent else CobraColors.TextSecondary,
             maxLines = 1
         )
@@ -799,142 +760,94 @@ private fun SettingsPill(
 private fun SettingCard(
     setting: DecodedSetting,
     enabled: Boolean,
+    shape: androidx.compose.ui.graphics.Shape = Pit.PanelShape,
     onEdit: () -> Unit
 ) {
     var expandedReadOnly by remember(setting.id) { mutableStateOf(false) }
-
-    val borderColor = when {
-        setting.isStagedEdit -> CobraColors.CobraGreen
-        setting.isModifiedFromDefault -> CobraColors.Amber.copy(alpha = 0.55f)
-        else -> CobraColors.Border
-    }
-
+    val staged = setting.isStagedEdit
     val valueColor = when {
-        setting.isStagedEdit -> CobraColors.InfoBlue
-        setting.isModifiedFromDefault -> CobraColors.Amber
-        else -> CobraColors.CobraGreen
+        staged -> CobraColors.Amber
+        else -> CobraColors.TextPrimary
     }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (setting.isStagedEdit) CobraColors.CobraGreenDark.copy(alpha = 0.25f) else CobraColors.Surface)
-            .border(width = if (setting.isStagedEdit) 1.5.dp else 1.dp, color = borderColor, shape = RoundedCornerShape(12.dp))
+            .clip(shape)
+            .background(CobraColors.Surface)
+            .then(
+                if (staged) Modifier.drawBehind { drawRect(CobraColors.Amber, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height)) }
+                else Modifier
+            )
             .clickable(enabled = enabled) {
                 if (setting.isEditable) onEdit() else expandedReadOnly = !expandedReadOnly
             }
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .heightIn(min = 64.dp)
+            .padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.Center
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Left: Title + inline status badge
-            Column(modifier = Modifier.weight(1.1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (setting.isModifiedFromDefault && !staged) {
+                        // Changed from the factory default: a small magenta dot, not a badge.
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(CobraColors.Primary))
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Text(
                         text = setting.title,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = CobraColors.TextPrimary,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        overflow = TextOverflow.Ellipsis
                     )
-                    if (setting.isStagedEdit) {
-                        Text(
-                            text = "EDIT",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CobraColors.OnPrimary,
-                            modifier = Modifier
-                                .background(CobraColors.CobraGreen, RoundedCornerShape(4.dp))
-                                .padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
-                    } else if (setting.isModifiedFromDefault) {
-                        Text(
-                            text = "MOD",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CobraColors.Amber,
-                            modifier = Modifier
-                                .background(CobraColors.AmberDark, RoundedCornerShape(4.dp))
-                                .padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
-                    } else if (!setting.isEditable) {
-                        Text(
-                            text = "CAL",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CobraColors.TextMuted,
-                            modifier = Modifier
-                                .background(CobraColors.SurfaceVariant, RoundedCornerShape(4.dp))
-                                .padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
-                    }
                 }
-                if (setting.isStagedEdit && setting.baselineDisplayValue != null) {
-                    Spacer(Modifier.height(2.dp))
+                if (staged && setting.baselineDisplayValue != null) {
                     Text(
-                        text = "Was: ${setting.baselineDisplayValue}",
-                        fontSize = 12.sp,
-                        color = CobraColors.TextMuted,
-                        textDecoration = TextDecoration.LineThrough,
+                        text = "On ESC now: ${setting.baselineDisplayValue}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = CobraColors.TextSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-
-            // Right: Color-coded value + chevron/lock
-            Row(
-                modifier = Modifier.weight(0.9f),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
-            ) {
-                Text(
-                    text = setting.displayValue,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = valueColor,
-                    textAlign = TextAlign.End,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (setting.isEditable) {
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = "Edit",
-                        tint = if (setting.isStagedEdit) CobraColors.CobraGreen else CobraColors.TextMuted,
-                        modifier = Modifier.size(20.dp)
-                    )
-                } else {
-                    Icon(
-                        imageVector = if (expandedReadOnly) Icons.Default.ExpandLess else Icons.Default.Lock,
-                        contentDescription = "Read-only",
-                        tint = CobraColors.TextMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
+            Text(
+                text = setting.displayValue,
+                style = MaterialTheme.typography.titleMedium,
+                color = valueColor,
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 170.dp)
+            )
+            Icon(
+                imageVector = when {
+                    setting.isEditable -> Icons.Default.ChevronRight
+                    expandedReadOnly -> Icons.Default.ExpandLess
+                    else -> Icons.Default.Lock
+                },
+                contentDescription = if (setting.isEditable) "Edit ${setting.title}" else "Read-only",
+                tint = CobraColors.TextMuted,
+                modifier = Modifier.size(if (setting.isEditable) 22.dp else 16.dp)
+            )
         }
 
         if (!setting.isEditable && expandedReadOnly) {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Transmitter endpoints are calibrated via your radio trigger and kept read-only (EEPROM addr ${setting.address}: ${setting.rawHex}).",
-                fontSize = 12.sp,
-                color = CobraColors.TextSecondary,
-                lineHeight = 16.sp
+                text = "Set by calibrating with your radio, so CobraLink doesn't change it (memory address ${setting.address}: ${setting.rawHex}).",
+                style = MaterialTheme.typography.bodySmall,
+                color = CobraColors.TextSecondary
             )
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingEditorSheetContent(
     setting: DecodedSetting,
@@ -997,7 +910,7 @@ private fun SettingEditorSheetContent(
                                 .fillMaxWidth()
                                 .background(
                                     if (selected) CobraColors.CobraGreenDark.copy(alpha = 0.45f) else Color.Transparent,
-                                    RoundedCornerShape(10.dp)
+                                    RoundedCornerShape(14.dp)
                                 )
                                 .clickable {
                                     CobraHaptics.confirm(optView)
@@ -1199,7 +1112,7 @@ private fun SettingEditorSheetContent(
                                 .fillMaxWidth()
                                 .background(
                                     if (sel) CobraColors.CobraGreenDark.copy(alpha = 0.45f) else Color.Transparent,
-                                    RoundedCornerShape(10.dp)
+                                    RoundedCornerShape(14.dp)
                                 )
                                 .clickable {
                                     selectedBase = opt.value
@@ -1411,74 +1324,55 @@ private fun WriteConfirmDialog(
         containerColor = CobraColors.Surface,
         title = {
             Text(
-                text = "Write ${diffs.size} Change${if (diffs.size == 1) "" else "s"} to $controllerName?",
-                color = CobraColors.TextPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp
+                text = "${diffs.size} change${if (diffs.size == 1) "" else "s"} for your $controllerName",
+                style = MaterialTheme.typography.headlineSmall,
+                color = CobraColors.TextPrimary
             )
         },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 320.dp)
+                    .heightIn(max = 380.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                for (d in diffs) {
-                    Column(
+                diffs.forEachIndexed { i, d ->
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(CobraColors.SurfaceVariant, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .clip(groupRowShape(i, diffs.size))
+                            .background(CobraColors.SurfaceVariant)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = d.title,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            color = CobraColors.TextPrimary
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "${d.oldDisplay}  →  ${d.newDisplay}",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = CobraColors.CobraGreen
-                        )
+                        Text(d.title, style = MaterialTheme.typography.bodyMedium, color = CobraColors.TextPrimary, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(d.oldDisplay, style = MaterialTheme.typography.labelMedium, color = CobraColors.TextMuted, textDecoration = TextDecoration.LineThrough)
+                            Text(d.newDisplay, style = MaterialTheme.typography.titleSmall, color = CobraColors.Amber)
+                        }
                     }
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "CobraLink will auto-backup your current 40B EEPROM to Downloads/CobraLink/, erase & write the settings block, and verify every byte by read-back.",
-                    fontSize = 12.sp,
-                    color = CobraColors.TextSecondary,
-                    lineHeight = 15.sp
+                    text = "Before writing, CobraLink saves what's on the ESC to Downloads/CobraLink. After writing it reads every byte back; if anything doesn't match, it puts your old settings back.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = CobraColors.TextSecondary
                 )
+                Spacer(Modifier.height(12.dp))
+                HoldToWriteButton(label = "Hold to write", enabled = true, onConfirmed = onConfirmWrite)
             }
         },
-        confirmButton = {
-            Button(
-                onClick = onConfirmWrite,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = CobraColors.CobraGreen,
-                    contentColor = CobraColors.OnPrimary
-                )
-            ) {
-                Text("Write to ESC", fontWeight = FontWeight.Bold)
-            }
-        },
+        confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = CobraColors.TextSecondary)
+                Text("Close", color = CobraColors.TextSecondary)
             }
         }
     )
 }
 
-/**
- * Identifies the recommended safe/performance option for a Castle ESC setting so users can spot
- * the best starting value with a gold star badge (`★ REC`) alongside Castle's `DEFAULT` tag.
- */
 private fun isRecommendedSettingOption(
     settingTitle: String,
     optionLabel: String,

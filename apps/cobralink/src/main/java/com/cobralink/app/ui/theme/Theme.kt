@@ -430,96 +430,96 @@ fun CobraLinkTheme(
         targetBg = when {
             useAmoled -> Color(0xFF000000)
             useDynamic -> baseScheme.background
-            useDark -> Color(0xFF0A0612)
-            else -> Color(0xFFF6F4FA)
+            useDark -> Color(0xFF15171C)
+            else -> Color(0xFFECEEF1)
         }
         targetSurface = when {
             useAmoled && useDynamic -> Color(0xFF0A0A0E)
             useAmoled -> Color(0xFF0B0812)
             useDynamic -> baseScheme.surface
-            useDark -> Color(0xFF140E20)
+            useDark -> Color(0xFF1E2128)
             else -> Color(0xFFFFFFFF)
         }
         targetSurfaceVariant = when {
             useAmoled && useDynamic -> Color(0xFF14141B)
             useAmoled -> Color(0xFF151021)
             useDynamic -> baseScheme.surfaceVariant
-            useDark -> Color(0xFF1F1630)
-            else -> Color(0xFFEEEAF6)
+            useDark -> Color(0xFF272B34)
+            else -> Color(0xFFF3F4F6)
         }
         targetSurfaceHighlight = when {
             useAmoled && useDynamic -> Color(0xFF1E1E28)
             useAmoled -> Color(0xFF211833)
             useDynamic -> baseScheme.secondaryContainer.copy(alpha = if (useDark) 0.55f else 0.7f)
-            useDark -> Color(0xFF2B1F42)
-            else -> Color(0xFFE4DCF2)
+            useDark -> Color(0xFF313642)
+            else -> Color(0xFFE5E8EC)
         }
         targetSurfaceDeep = when {
             useAmoled -> Color(0xFF040307)
             useDynamic -> if (useDark) Color(0xFF07070A) else baseScheme.surfaceVariant
-            useDark -> Color(0xFF07040D)
-            else -> Color(0xFFF0ECF7)
+            useDark -> Color(0xFF101216)
+            else -> Color(0xFFE6E9ED)
         }
         targetHeaderTint = when {
             useAmoled && !useDynamic -> Color(0xFF150724)
             useDynamic -> baseScheme.primaryContainer.copy(alpha = if (useDark) 0.45f else 0.55f)
-            useDark -> Color(0xFF220E38)
-            else -> Color(0xFFF2E6FA)
+            useDark -> Color(0xFF15171C)
+            else -> Color(0xFFECEEF1)
         }
         targetBorder = when {
             useDynamic -> baseScheme.outline.copy(alpha = if (useDark) 0.42f else 0.45f)
-            useAmoled -> Color(0xFF281D3B)
-            useDark -> Color(0xFF33264D)
-            else -> Color(0xFFD4C9E6)
+            useAmoled -> Color(0xFF262A33)
+            useDark -> Color(0xFF363B47)
+            else -> Color(0xFFD3D8DF)
         }
         targetPrimary = when {
             useDynamic -> baseScheme.primary
-            useDark -> Color(0xFFD946EF)
-            else -> Color(0xFF9E1AB3)
+            useDark -> Color(0xFFDD55F2)
+            else -> Color(0xFF9D1BB0)
         }
         targetPrimaryContainer = when {
             useDynamic -> baseScheme.primaryContainer
-            useDark -> Color(0xFF341047)
-            else -> Color(0xFFF6D6FF)
+            useDark -> Color(0xFF3B2244)
+            else -> Color(0xFFF7E0FA)
         }
         targetPurpleFocus = targetPrimary
         targetOnPrimary = contrastOn(targetPrimary)
         targetYellow = when {
             useDynamic -> baseScheme.tertiary
-            useDark -> Color(0xFFFDE047)
-            else -> Color(0xFFEAB308)
+            useDark -> Color(0xFFF5C518)
+            else -> Color(0xFF9A7400)
         }
         targetYellowDark = when {
             useDynamic -> baseScheme.tertiaryContainer
-            useDark -> Color(0xFF362804)
-            else -> Color(0xFFFFEEBD)
+            useDark -> Color(0xFF3A3212)
+            else -> Color(0xFFFFF0C2)
         }
         targetYellowBorder = targetYellow.copy(alpha = 0.7f)
         targetPurple = when {
             useDynamic -> baseScheme.secondary
-            useDark -> Color(0xFFA855F7)
-            else -> Color(0xFF7C3AED)
+            useDark -> Color(0xFFB79CFF)
+            else -> Color(0xFF6B46C1)
         }
-        targetGood = if (useDark) Color(0xFF22D39A) else Color(0xFF09855C)
-        targetDanger = if (useDark) Color(0xFFF43F5E) else Color(0xFFD92648)
-        targetDangerDark = if (useDark) Color(0xFF3D0F1C) else Color(0xFFFFE4E9)
-        targetInfo = if (useDark) Color(0xFF38BDF8) else Color(0xFF0284C7)
+        targetGood = if (useDark) Color(0xFF3FD08F) else Color(0xFF0B7A52)
+        targetDanger = if (useDark) Color(0xFFFF6464) else Color(0xFFC62828)
+        targetDangerDark = if (useDark) Color(0xFF3D1C1E) else Color(0xFFFDE6E6)
+        targetInfo = if (useDark) Color(0xFF52C8E8) else Color(0xFF0A6F8F)
         targetTextPrimary = when {
             useDynamic -> baseScheme.onBackground
-            useDark -> Color(0xFFF8F5FF)
-            else -> Color(0xFF161020)
+            useDark -> Color(0xFFECEEF2)
+            else -> Color(0xFF14171C)
         }
         targetTextSecondary = when {
             useDynamic -> baseScheme.onSurfaceVariant
-            useDark -> Color(0xFFAEA2C4)
-            else -> Color(0xFF5A4F70)
+            useDark -> Color(0xFFA4AAB6)
+            else -> Color(0xFF515866)
         }
         targetTextMuted = when {
             useDynamic -> baseScheme.onSurfaceVariant.copy(alpha = 0.72f)
-            useDark -> Color(0xFF7D7096)
-            else -> Color(0xFF7D7194)
+            useDark -> Color(0xFF727986)
+            else -> Color(0xFF828996)
         }
-        targetChartGrid = if (useDark) Color(0xFF211933) else Color(0xFFE3DCF0)
+        targetChartGrid = if (useDark) Color(0xFF2A2E37) else Color(0xFFE2E5EA)
     }
 
     val aBg = anim(targetBg, "bg")
@@ -572,35 +572,23 @@ fun CobraLinkTheme(
     CobraColors.TextMuted = aTextMuted
     CobraColors.ChartGrid = aChartGrid
 
+    // Type: Barlow for reading, Barlow Semi Condensed for names, numbers and headings — the narrow,
+    // sturdy grotesque of RC decals and pit-board signage. Editorial keeps its serif headings.
+    val body = if (isEditorial) FontFamily.SansSerif else CobraFonts.Barlow
+    val display = if (isEditorial) FontFamily.Serif else CobraFonts.Condensed
     val typography = Typography(
-        titleLarge = TextStyle(
-            fontFamily = if (isEditorial) FontFamily.Serif else FontFamily.SansSerif,
-            fontWeight = if (isEditorial) FontWeight.Normal else FontWeight.Bold,
-            fontSize = if (isEditorial) 22.sp else 20.sp,
-            letterSpacing = if (isEditorial) (-0.4).sp else 0.sp,
-            color = aTextPrimary
-        ),
-        titleMedium = TextStyle(
-            fontFamily = if (isEditorial) FontFamily.Serif else FontFamily.SansSerif,
-            fontWeight = if (isEditorial) FontWeight.Medium else FontWeight.SemiBold,
-            fontSize = if (isEditorial) 17.sp else 16.sp,
-            letterSpacing = if (isEditorial) (-0.25).sp else 0.sp,
-            color = aTextPrimary
-        ),
-        bodyMedium = TextStyle(
-            fontSize = 14.sp,
-            color = aTextPrimary
-        ),
-        bodySmall = TextStyle(
-            fontSize = 12.sp,
-            color = aTextSecondary
-        ),
-        labelMedium = TextStyle(
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
-            fontFeatureSettings = "tnum"
-        )
+        displaySmall = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 38.sp, color = aTextPrimary),
+        headlineMedium = TextStyle(fontFamily = display, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp, color = aTextPrimary),
+        headlineSmall = TextStyle(fontFamily = display, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 28.sp, color = aTextPrimary),
+        titleLarge = TextStyle(fontFamily = display, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 26.sp, color = aTextPrimary),
+        titleMedium = TextStyle(fontFamily = display, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 22.sp, color = aTextPrimary),
+        titleSmall = TextStyle(fontFamily = display, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp, color = aTextPrimary),
+        bodyLarge = TextStyle(fontFamily = body, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 22.sp),
+        bodyMedium = TextStyle(fontFamily = body, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp, color = aTextPrimary),
+        bodySmall = TextStyle(fontFamily = body, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 18.sp, color = aTextSecondary),
+        labelLarge = TextStyle(fontFamily = display, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
+        labelMedium = TextStyle(fontFamily = display, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, fontFeatureSettings = "tnum"),
+        labelSmall = TextStyle(fontFamily = display, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 14.sp)
     )
 
     // Material 3 Expressive (springy motion scheme + expressive component defaults), same colours/shapes/type.
@@ -624,5 +612,22 @@ fun CobraLinkTheme(
         shapes = if (isEditorial) EditorialShapes else ClassicShapes,
         typography = typography,
         content = content
+    )
+}
+
+
+object CobraFonts {
+    val Barlow = FontFamily(
+        androidx.compose.ui.text.font.Font(com.cobralink.app.R.font.barlow_regular, FontWeight.Normal),
+        androidx.compose.ui.text.font.Font(com.cobralink.app.R.font.barlow_medium, FontWeight.Medium),
+        androidx.compose.ui.text.font.Font(com.cobralink.app.R.font.barlow_semibold, FontWeight.SemiBold),
+        androidx.compose.ui.text.font.Font(com.cobralink.app.R.font.barlow_semibold, FontWeight.Bold)
+    )
+    val Condensed = FontFamily(
+        androidx.compose.ui.text.font.Font(com.cobralink.app.R.font.barlow_sc_medium, FontWeight.Normal),
+        androidx.compose.ui.text.font.Font(com.cobralink.app.R.font.barlow_sc_medium, FontWeight.Medium),
+        androidx.compose.ui.text.font.Font(com.cobralink.app.R.font.barlow_sc_semibold, FontWeight.SemiBold),
+        androidx.compose.ui.text.font.Font(com.cobralink.app.R.font.barlow_sc_bold, FontWeight.Bold),
+        androidx.compose.ui.text.font.Font(com.cobralink.app.R.font.barlow_sc_bold, FontWeight.ExtraBold)
     )
 }

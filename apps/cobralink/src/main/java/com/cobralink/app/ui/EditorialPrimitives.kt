@@ -159,7 +159,6 @@ fun <T> EditorialSegmentedControl(
             .fillMaxWidth()
             .clip(RoundedCornerShape(2.dp))
             .background(CobraColors.SurfaceVariant)
-            .border(1.dp, CobraColors.Border, RoundedCornerShape(2.dp))
             .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
