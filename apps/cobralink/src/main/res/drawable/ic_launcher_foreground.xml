@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Clean, bold, minimalist Cobra hood silhouette (safe-zone centered for adaptive icons & crisp at 24dp) -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M54,22
+            C69,22 81,34 81,50
+            C81,64 71,74 60,78
+            L60,86
+            L48,86
+            L48,78
+            C37,74 27,64 27,50
+            C27,34 39,22 54,22 Z" />
+
+    <!-- Negative-space inner hood cutouts (gives unmistakable flared cobra hood shape) -->
+    <path
+        android:fillColor="#0A0F14"
+        android:pathData="M43,34
+            C36,38 33,44 33,51
+            C33,59 38,66 46,70
+            L46,60
+            C41,57 39,53 39,49
+            C39,44 41,40 44,37 Z" />
+    <path
+        android:fillColor="#0A0F14"
+        android:pathData="M65,34
+            C72,38 75,44 75,51
+            C75,59 70,66 62,70
+            L62,60
+            C67,57 69,53 69,49
+            C69,44 67,40 64,37 Z" />
+
+    <!-- Sharp angled negative-space eyes -->
+    <path
+        android:fillColor="#0A0F14"
+        android:pathData="M44,44 L52,47.5 L45.5,50.5 Z" />
+    <path
+        android:fillColor="#0A0F14"
+        android:pathData="M64,44 L56,47.5 L62.5,50.5 Z" />
+
+    <!-- Clean twin-fang notch -->
+    <path
+        android:fillColor="#0A0F14"
+        android:pathData="M50,57 L54,66 L58,57 L55.5,57 L54,60.5 L52.5,57 Z" />
+</vector>

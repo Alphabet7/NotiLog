@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Dark track ring -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 33.5,74.5 A 29,29 0 1,1 74.5,74.5"
+        android:strokeColor="#2E2544"
+        android:strokeLineCap="round"
+        android:strokeWidth="7.5" />
+
+    <!-- Showtime Magenta-Purple to Lakers Gold sweep arc -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M 33.5,74.5 A 29,29 0 1,1 79.1,68.5"
+        android:strokeLineCap="round"
+        android:strokeWidth="7.5">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:endX="80"
+                android:endY="68"
+                android:startX="30"
+                android:startY="74"
+                android:type="linear">
+                <item android:color="#D63EE8" android:offset="0.0" />
+                <item android:color="#F068A8" android:offset="0.55" />
+                <item android:color="#FDB927" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp telemetry needle pointing to peak power -->
+    <path
+        android:fillColor="#FDB927"
+        android:pathData="M 54,54 L 68.5,39.5"
+        android:strokeColor="#FDB927"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.2" />
+
+    <!-- Center hub -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 54,54 m -4.8,0 a 4.8,4.8 0 1,0 9.6,0 a 4.8,4.8 0 1,0 -9.6,0" />
+
+    <!-- Bottom telemetry pill bar -->
+    <path
+        android:fillColor="#D63EE8"
+        android:pathData="M 39,77 L 56,77 A 2.5,2.5 0 0,1 56,82 L 39,82 A 2.5,2.5 0 0,1 39,77 Z" />
+    <path
+        android:fillColor="#FDB927"
+        android:pathData="M 59,77 L 69,77 A 2.5,2.5 0 0,1 69,82 L 59,82 A 2.5,2.5 0 0,1 59,77 Z" />
+</vector>
