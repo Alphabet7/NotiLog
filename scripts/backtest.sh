@@ -157,7 +157,7 @@ if adb logcat -d -b crash | grep -q "com.prabhjot.quota"; then echo "::error::FA
 P=com.prabhjot.cobralink
 for perm in BLUETOOTH_SCAN BLUETOOTH_CONNECT POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$perm 2>/dev/null; done
 start $P; sleep 3
-if need "Settings" cobralink; then sleep 2; check $P "CobraLink Settings tab opens" "Find a setting"; back; check $P "CobraLink Settings -> Connect" "PIN"; fi
+if need "Settings" cobralink; then sleep 2; check $P "CobraLink Settings tab opens" "Read settings again"; back; check $P "CobraLink Settings -> Connect" "PIN"; fi
 if need "Curves" cobralink; then sleep 2; back; check $P "CobraLink Curves -> Connect" "PIN"; fi
 if need "Console" cobralink; then sleep 2; back; check $P "CobraLink Console -> Connect" "PIN"; fi
 if adb logcat -d -b crash | grep -q "com.prabhjot.cobralink"; then echo "::error::FAIL: CobraLink crashed"; crashlog; fail=1; else echo "PASS: no CobraLink crash"; fi
