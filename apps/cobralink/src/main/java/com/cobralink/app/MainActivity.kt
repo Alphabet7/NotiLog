@@ -775,10 +775,13 @@ private fun CobraLinkRoot(
                         )
                     }
 
-                    if (updateProgress != null) {
-                        val pct = (updateProgress!! * 100f).toInt().coerceIn(0, 100)
+                    val downloadFrac = updateProgress
+                    if (downloadFrac != null) {
+                        val pct = (downloadFrac * 100f).toInt().coerceIn(0, 100)
                         LinearProgressIndicator(
-                            progress = { updateProgress!!.coerceIn(0f, 1f) },
+                            // Read the state again at draw time, never with !!: it turns null the moment the
+                            // download finishes, and the indicator can still draw once before it's removed.
+                            progress = { (updateProgress ?: 1f).coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth(),
                             color = CobraColors.CobraGreen,
                             trackColor = CobraColors.Background

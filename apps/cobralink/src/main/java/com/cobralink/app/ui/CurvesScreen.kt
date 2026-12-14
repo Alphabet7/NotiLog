@@ -287,7 +287,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                         }
                         if (transferFrac != null) {
                             Text(
-                                text = "${(transferFrac!! * 100f).roundToInt()}%",
+                                text = "${((transferFrac ?: 1f) * 100f).roundToInt()}%",
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
@@ -298,7 +298,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                     if (transferFrac != null) {
                         Spacer(Modifier.height(6.dp))
                         LinearProgressIndicator(
-                            progress = { transferFrac!! },
+                            progress = { (transferFrac ?: 1f).coerceIn(0f, 1f) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(5.dp)
