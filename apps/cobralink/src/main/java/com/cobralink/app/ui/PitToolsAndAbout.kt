@@ -194,7 +194,7 @@ private fun CreatorCreditBadgeRow(modifier: Modifier = Modifier) {
         SmallCanadianFlagBadge()
         Text(
             text = CobraCredits.CREATOR_NAME,
-            fontSize = 20.sp,
+            fontSize = 20.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed,
             fontWeight = FontWeight.ExtraBold,
             color = CobraColors.TextPrimary,
             maxLines = 1
@@ -650,7 +650,7 @@ fun PitToolsSheetContent(
                 text = "Trackside Pit Tools",
                 color = CobraColors.TextPrimary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
+                fontSize = 18.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed
             )
             TextButton(onClick = onDismiss) {
                 Text("Done", color = CobraColors.CobraGreen, fontWeight = FontWeight.Bold)

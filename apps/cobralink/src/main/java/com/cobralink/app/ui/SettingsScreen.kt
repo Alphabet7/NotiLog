@@ -535,7 +535,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                         text = "Saved Tuning Profiles",
                         color = CobraColors.TextPrimary,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        fontSize = 18.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed
                     )
                     OutlinedButton(
                         onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
@@ -863,7 +863,7 @@ private fun SettingEditorSheetContent(
         Text(
             text = setting.title,
             fontWeight = FontWeight.Bold,
-            fontSize = 17.sp,
+            fontSize = 17.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed,
             color = CobraColors.TextPrimary
         )
         Text(
@@ -1007,7 +1007,7 @@ private fun SettingEditorSheetContent(
                 ) {
                     Text(
                         text = previewText,
-                        fontSize = 22.sp,
+                        fontSize = 22.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed,
                         fontWeight = FontWeight.ExtraBold,
                         color = CobraColors.CobraGreen
                     )

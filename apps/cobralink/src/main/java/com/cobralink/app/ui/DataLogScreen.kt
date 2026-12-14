@@ -152,7 +152,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                         Text(
                             text = "PSOC Data Logs",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            fontSize = 18.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed,
                             color = CobraColors.TextPrimary
                         )
                         Text(
@@ -562,7 +562,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                     text = "Rename & Tag Run",
                     color = CobraColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp
+                    fontSize = 17.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed
                 )
             },
             text = {

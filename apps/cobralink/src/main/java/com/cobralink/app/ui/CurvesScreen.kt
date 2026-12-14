@@ -95,6 +95,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
 
 private fun curveAccentColor(kind: CobraCurveKind): Color = when (kind) {
     CobraCurveKind.FORWARD -> CobraColors.CobraGreen
@@ -172,8 +173,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Curves",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = CobraColors.TextPrimary,
                         maxLines = 1
                     )
@@ -219,12 +219,13 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                             showConfirmWrite = true
                         },
                         enabled = canApplyCurves,
-                        modifier = Modifier.heightIn(min = 38.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 44.dp),
+                        shape = Pit.ControlShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = CobraColors.CobraGreen,
-                            contentColor = CobraColors.OnPrimary,
+                            // Yellow: this leads to writing the ESC
+                            containerColor = CobraColors.Amber,
+                            contentColor = Color(0xFF1A1500),
                             disabledContainerColor = if (hasCurveEdits) CobraColors.SurfaceHighlight else CobraColors.SurfaceVariant,
                             disabledContentColor = if (hasCurveEdits) CobraColors.TextSecondary else CobraColors.TextMuted
                         )
@@ -232,9 +233,8 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                         Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
                         Text(
-                            text = if (hasCurveEdits) "Apply (${pendingDiffs.size})" else "Apply",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
+                            text = if (hasCurveEdits) "Write ${pendingDiffs.size}…" else "Write…",
+                            style = MaterialTheme.typography.labelLarge,
                             maxLines = 1
                         )
                     }
@@ -1274,7 +1274,7 @@ private fun CurveWriteConfirmDialog(
                 text = "Write curves to your $controllerName?",
                 color = CobraColors.TextPrimary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 17.sp
+                fontSize = 17.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed
             )
         },
         text = {

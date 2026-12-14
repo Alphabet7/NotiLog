@@ -630,7 +630,7 @@ fun ConnectScreen(
             onDismissRequest = { editingAliasDevice = null },
             containerColor = CobraColors.Surface,
             title = {
-                Text("Name Your Rig", color = CobraColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Name Your Rig", color = CobraColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -143,7 +143,7 @@ fun AppSettingsScreen(
                     Text(
                         text = "App Settings",
                         color = CobraColors.TextPrimary,
-                        fontSize = 17.sp,
+                        fontSize = 17.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
