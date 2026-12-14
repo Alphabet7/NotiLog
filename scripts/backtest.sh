@@ -170,4 +170,24 @@ if need "Tune" hudstudio; then sleep 2; check $P "HUD Studio Tune tab opens" "Ba
 if need "Export" hudstudio; then sleep 2; check $P "HUD Studio Export tab opens" "Export Presets"; back; check $P "HUD Studio Export -> Style" "Ride Highlights"; fi
 if adb logcat -d -b crash | grep -q "com.prabhjot.hudstudio"; then echo "::error::FAIL: HUD Studio crashed"; crashlog; fail=1; else echo "PASS: no HUD Studio crash"; fi
 
+# --- CobraLink self-update from GitHub (diagnostic: the owner reported a crash on Install)
+P=com.prabhjot.cobralink
+adb logcat -c
+start $P; sleep 4
+echo "CobraLink installed before: $(adb shell dumpsys package $P | grep -m1 versionName)"
+if ui tap "Update 1." ; then
+  sleep 3
+  if ui tap "Download & Install"; then
+    sleep 45
+    snap "cobralink-update-after-install"
+    echo "CobraLink installed after: $(adb shell dumpsys package $P | grep -m1 versionName)"
+    echo "----- update log -----"
+    adb logcat -d | grep -E "AndroidRuntime|FATAL|PackageInstaller|InstallResult|cobralink|ActivityManager: (Killing|Process).*cobralink|ANR" | tail -120
+    echo "----------------------"
+    if adb logcat -d -b crash | grep -q "$P"; then echo "::error::FAIL: CobraLink crashed during self-update"; crashlog; fail=1; else echo "PASS: no CobraLink crash during self-update"; fi
+  fi
+else
+  echo "No CobraLink update chip on the emulator build (skipping self-update check)"
+fi
+
 exit $fail
