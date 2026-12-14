@@ -111,7 +111,7 @@ fun AppUpdateDialog(
                                 Text(
                                     text = "WHAT'S NEW",
                                     color = colors.accentPrimary,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     letterSpacing = 0.8.sp
                                 )
@@ -210,7 +210,7 @@ fun AppUpdateDialog(
                             Text(
                                 text = "App also checks automatically on every launch",
                                 color = colors.textMuted,
-                                fontSize = 10.5.sp
+                                fontSize = 11.sp
                             )
                         }
                         Switch(

@@ -1,6 +1,7 @@
 package com.cobralink.app
 
 import android.widget.Toast
+import com.cobralink.app.ui.LocalPageBackEnabled
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -463,7 +464,7 @@ private fun CobraLinkRoot(
                                     text = "LIVE",
                                     fontFamily = FontFamily.Monospace,
                                     color = CobraColors.Amber,
-                                    fontSize = 9.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false
@@ -560,7 +561,7 @@ private fun CobraLinkRoot(
                                             text = "v${remoteUpdate?.versionName}",
                                             fontFamily = FontFamily.Monospace,
                                             color = CobraColors.CobraGreen,
-                                            fontSize = 10.5.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 1,
                                             softWrap = false
@@ -570,7 +571,7 @@ private fun CobraLinkRoot(
                                             text = "v${BuildConfig.VERSION_NAME.substringBefore('-')}",
                                             fontFamily = FontFamily.Monospace,
                                             color = CobraColors.TextSecondary,
-                                            fontSize = 10.5.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
                                             softWrap = false
@@ -671,7 +672,7 @@ private fun CobraLinkRoot(
                                                     text = "$badgeCount",
                                                     fontFamily = FontFamily.Monospace,
                                                     color = Color(0xFF0B0B0F),
-                                                    fontSize = 9.5.sp,
+                                                    fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
@@ -697,7 +698,7 @@ private fun CobraLinkRoot(
                             Text(
                                 text = tab.label.uppercase(),
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 9.5.sp,
+                                fontSize = 11.sp,
                                 letterSpacing = 0.4.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = itemTint,
@@ -986,7 +987,7 @@ private fun CobraLinkRoot(
                                     Text(
                                         text = "WHAT'S NEW",
                                         color = CobraColors.CobraGreen,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         letterSpacing = 0.8.sp
                                     )
@@ -1053,7 +1054,7 @@ private fun CobraLinkRoot(
                                 Text(
                                     text = "App also checks automatically on every launch",
                                     color = CobraColors.TextMuted,
-                                    fontSize = 10.5.sp
+                                    fontSize = 11.sp
                                 )
                             }
                             Switch(

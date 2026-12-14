@@ -109,7 +109,7 @@ fun SettingsStudioPanel(
             accentColor = colors.accentPrimary,
             trailingHint = config.appThemeMode.label
         ) {
-            Text("Theme Mode", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+            Text("Theme Mode", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Dark", "Light", "System"),
                 selectedIndex = AppThemeMode.entries.indexOf(config.appThemeMode).coerceAtLeast(0),
@@ -151,7 +151,7 @@ fun SettingsStudioPanel(
                     Spacer(Modifier.width(6.dp))
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Custom App Accent", fontSize = 11.5.sp, maxLines = 1, softWrap = false)
+                    Text("Custom App Accent", fontSize = 12.sp, maxLines = 1, softWrap = false)
                 }
                 if (config.uiAccentOverrideArgb != null) {
                     OutlinedButton(
@@ -378,7 +378,7 @@ fun SettingsStudioPanel(
             ) {
                 Text(
                     text = "CREATED BY",
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 1.sp,
                     color = colors.accentSecondary
@@ -386,7 +386,7 @@ fun SettingsStudioPanel(
                 CreatorCreditBadgeRow()
                 Text(
                     text = "High-speed VESC telemetry parser, compositing stage & HEVC/Alpha exporter.",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = colors.textMuted
                 )
             }

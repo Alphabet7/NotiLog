@@ -1,11 +1,7 @@
 package com.veschud.studio.engine
 
-/** Shown instead of a number when the log has no such channel. */
-private const val NO_DATA = "—"
-
-import com.veschud.studio.model.ChannelAvailability
-
 import android.content.Context
+import com.veschud.studio.model.ChannelAvailability
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -27,6 +23,9 @@ import kotlin.math.roundToInt
 
 data class IntSize2D(val width: Int, val height: Int)
 data class IntRect2D(val x: Int, val y: Int, val width: Int, val height: Int)
+
+/** Shown instead of a number when the log has no such channel. */
+private const val NO_DATA = "—"
 
 class HudCanvasRenderer(@Suppress("UNUSED_PARAMETER") context: Context? = null) {
     /** Channels the current log really contains (set per frame from stats); missing ones render as NO_DATA. */

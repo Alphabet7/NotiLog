@@ -282,7 +282,7 @@ fun CobraLaunchOverlay(
             Text(
                 text = "FIG. 00  ·  COBRALINK",
                 fontFamily = FontFamily.Monospace,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 letterSpacing = 2.4.sp,
                 fontWeight = FontWeight.Medium,
                 color = Color(0xFF8F8D99)
@@ -291,7 +291,7 @@ fun CobraLaunchOverlay(
             Text(
                 text = "TAP TO SKIP",
                 fontFamily = FontFamily.Monospace,
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 letterSpacing = 1.6.sp,
                 color = Color(0xFF5E5C68)
             )

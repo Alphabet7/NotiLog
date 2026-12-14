@@ -134,7 +134,7 @@ fun CinemaViewfinderOverlay(
             Text(
                 text = tallyLabel,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 8.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.7.sp,
                 color = if (shouldPulse) Color.White else Color(0xFF94A3B8),
@@ -152,7 +152,7 @@ fun CinemaViewfinderOverlay(
         Text(
             text = String.format(Locale.US, "TC %02d:%02d:%02d", mins, secs, frameInSec),
             fontFamily = FontFamily.Monospace,
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             color = if (overGreenScreen) Color.White else accentPrimary.copy(alpha = 0.85f),
             maxLines = 1,

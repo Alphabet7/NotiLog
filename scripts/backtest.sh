@@ -153,4 +153,21 @@ fi
 if need "Settings" quota; then sleep 2; back; check $P "Quota settings -> home" "Usage"; fi
 if adb logcat -d -b crash | grep -q "com.prabhjot.quota"; then echo "::error::FAIL: Quota crashed"; crashlog; fail=1; else echo "PASS: no Quota crash"; fi
 
+# --- CobraLink: other tabs go back to Connect (the main screen) instead of exiting
+P=com.prabhjot.cobralink
+for perm in BLUETOOTH_SCAN BLUETOOTH_CONNECT POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$perm 2>/dev/null; done
+start $P; sleep 3
+if need "Settings" cobralink; then sleep 2; check $P "CobraLink Settings tab opens" "No ESC settings loaded yet"; back; check $P "CobraLink Settings -> Connect" "PIN"; fi
+if need "Curves" cobralink; then sleep 2; back; check $P "CobraLink Curves -> Connect" "PIN"; fi
+if need "Console" cobralink; then sleep 2; back; check $P "CobraLink Console -> Connect" "PIN"; fi
+if adb logcat -d -b crash | grep -q "com.prabhjot.cobralink"; then echo "::error::FAIL: CobraLink crashed"; crashlog; fail=1; else echo "PASS: no CobraLink crash"; fi
+
+# --- VESC HUD Studio: Tune / Export tabs go back to Style
+P=com.prabhjot.hudstudio
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+start $P; sleep 4
+if need "Tune" hudstudio; then sleep 2; check $P "HUD Studio Tune tab opens" "Battery Pack"; back; check $P "HUD Studio Tune -> Style" "Ride Highlights"; fi
+if need "Export" hudstudio; then sleep 2; check $P "HUD Studio Export tab opens" "Render & Export"; back; check $P "HUD Studio Export -> Style" "Ride Highlights"; fi
+if adb logcat -d -b crash | grep -q "com.prabhjot.hudstudio"; then echo "::error::FAIL: HUD Studio crashed"; crashlog; fail=1; else echo "PASS: no HUD Studio crash"; fi
+
 exit $fail

@@ -146,7 +146,7 @@ fun StudioScreenIntro(
         if (!stepBadge.isNullOrBlank()) {
             Text(
                 text = stepBadge.uppercase(java.util.Locale.US),
-                fontSize = 10.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.8.sp,
                 color = colors.accentPrimary
@@ -232,7 +232,7 @@ fun ProgressiveSectionCard(
                             ) {
                                 Text(
                                     text = levelTag,
-                                    fontSize = 9.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = accentColor,
                                     maxLines = 1,
@@ -317,7 +317,7 @@ fun StudioGroupedSection(
                         text = trailingHint,
                         style = MaterialTheme.typography.labelMedium,
                         color = colors.textMuted,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         maxLines = 1,
                         modifier = Modifier.padding(start = 8.dp)
                     )
@@ -328,7 +328,7 @@ fun StudioGroupedSection(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textMuted,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     lineHeight = 15.sp
                 )
             }

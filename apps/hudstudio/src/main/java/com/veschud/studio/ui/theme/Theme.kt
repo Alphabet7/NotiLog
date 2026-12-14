@@ -205,13 +205,13 @@ val StudioTypography = Typography(
     labelMedium = TextStyle(
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.5.sp,
+        fontSize = 12.sp,
         fontFeatureSettings = "tnum"
     ),
     labelSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         letterSpacing = 0.6.sp
     )
 )
@@ -343,7 +343,10 @@ fun VescHudStudioTheme(
         LocalStudioColors provides animatedExtended,
         LocalDensity provides scaledDensity
     ) {
-        MaterialTheme(
+        // Material 3 Expressive (springy motion scheme + expressive component defaults), same colours/shapes/type.
+        @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+        androidx.compose.material3.MaterialExpressiveTheme(
+            motionScheme = androidx.compose.material3.MotionScheme.expressive(),
             colorScheme = baseScheme.copy(
                 primary = animatedExtended.accentPrimary,
                 background = animatedExtended.bgMain,

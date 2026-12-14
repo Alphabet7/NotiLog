@@ -208,7 +208,7 @@ fun StudioViewportStage(
                         ) {
                             Text(
                                 text = label,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 color = if (active) colors.accentOnPrimary else colors.textMain,
                                 maxLines = 1,
@@ -259,7 +259,7 @@ fun StudioViewportStage(
                                 ) {
                                     Text(
                                         text = "No BG",
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (!isGreen) colors.accentOnPrimary else colors.textMuted,
                                         maxLines = 1,
@@ -273,7 +273,7 @@ fun StudioViewportStage(
                                 ) {
                                     Text(
                                         text = "Green Screen",
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (isGreen) Color(0xFF041409) else colors.textMuted,
                                         maxLines = 1,
@@ -315,7 +315,7 @@ fun StudioViewportStage(
                                     )
                                     Text(
                                         text = if (showReferenceVideoUnderlay) "Video" else "HUD",
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (showReferenceVideoUnderlay) colors.accentPrimary else colors.textMuted,
                                         maxLines = 1,
@@ -329,7 +329,7 @@ fun StudioViewportStage(
                     if (config.advancedMode) {
                         Text(
                             text = "${stats.activeFileName.ifBlank { "Sample" }} • ${String.format(Locale.US, "%.1fHz", stats.avgSampleRateHz)}",
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace,
                             color = colors.textMuted,
                             maxLines = 1,
@@ -433,7 +433,7 @@ fun StudioViewportStage(
                                 )
                                 Text(
                                     text = if (muteReferenceVideo) "Muted" else "Audio",
-                                    fontSize = 9.5.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
@@ -455,7 +455,7 @@ fun StudioViewportStage(
                             config.previewBackdrop == "green" -> if (config.advancedMode) "Green Screen (#00FF00)" else "Green Screen"
                             else -> "No Background"
                         },
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = colors.textMuted
                     )
                     Text(
@@ -464,7 +464,7 @@ fun StudioViewportStage(
                         } else {
                             "${config.panelResMode.uppercase(Locale.US)} Overlay"
                         },
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontFamily = if (config.advancedMode) FontFamily.Monospace else FontFamily.SansSerif,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.accentSecondary
@@ -561,7 +561,7 @@ fun StudioViewportStage(
                             )
                             Text(
                                 text = String.format(Locale.US, "Peak %.1fs", stats.syncPeakTimeSec),
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.accentSecondary,
                                 maxLines = 1,
@@ -592,7 +592,7 @@ fun StudioViewportStage(
                             ) {
                                 Text(
                                     text = if (isClipTrimmed) "Trimmed" else "Trim",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = if (trimToolsActive) FontWeight.ExtraBold else FontWeight.SemiBold,
                                     color = if (trimToolsActive) colors.accentPrimary else colors.textMuted,
                                     maxLines = 1,
@@ -663,7 +663,7 @@ fun StudioViewportStage(
                                 ) {
                                     Text(
                                         text = String.format(Locale.US, "%.2fx", uiState.playbackRate),
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily.Monospace,
                                         color = colors.textMain,
@@ -685,7 +685,7 @@ fun StudioViewportStage(
                                 Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(horizontal = 7.dp)) {
                                     Text(
                                         text = String.format(Locale.US, "In %.1fs", uiState.inTime),
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily.Monospace,
                                         color = colors.good,
@@ -708,7 +708,7 @@ fun StudioViewportStage(
                                 Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(horizontal = 7.dp)) {
                                     Text(
                                         text = String.format(Locale.US, "Out %.1fs", uiState.outTime),
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         fontFamily = FontFamily.Monospace,
                                         color = colors.bad,
@@ -730,7 +730,7 @@ fun StudioViewportStage(
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
                                     Text(
                                         text = "Full",
-                                        fontSize = 10.5.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colors.textMain,
                                         maxLines = 1,
@@ -813,7 +813,7 @@ private fun LiveOutOfRangeBadge(
         ) {
             Text(
                 text = "OUT OF LOG RANGE",
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color(0xFF14110A),
                 maxLines = 1,
@@ -885,7 +885,7 @@ private fun LiveTelemetryReadoutPill(
                             pwrText
                         )
                     },
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = if (config.advancedMode) FontFamily.Monospace else FontFamily.SansSerif,
                     color = if (fd.telemetryOutOfRange) colors.warn else colors.textMain,
@@ -1018,7 +1018,7 @@ private fun LivePlaybackClockReadout(
         if (showFrameCounter) {
             Text(
                 text = "F ${activeIdx}/${max(1, frames.lastIndex)}",
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 color = colors.textMuted,
                 maxLines = 1,
@@ -1262,14 +1262,14 @@ private fun SmoothCurveScrubberCanvas(
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(colors.accentPrimary))
-                Text("Speed", fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFD5D2E3))
+                Text("Speed", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFD5D2E3))
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 Box(modifier = Modifier.size(5.dp).clip(CircleShape).background(colors.accentSecondary))
-                Text("Power", fontSize = 9.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFD5D2E3))
+                Text("Power", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFD5D2E3))
             }
         }
     }

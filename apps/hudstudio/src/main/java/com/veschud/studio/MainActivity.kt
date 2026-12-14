@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val uiState by studioViewModel.uiState.collectAsStateWithLifecycle()
+            @OptIn(androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi::class)
             val windowSizeClass = calculateWindowSizeClass(this)
 
             VescHudStudioTheme(config = uiState.config) {

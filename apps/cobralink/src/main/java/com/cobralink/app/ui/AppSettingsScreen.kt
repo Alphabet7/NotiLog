@@ -152,7 +152,7 @@ fun AppSettingsScreen(
                         text = "${themeConfig.style.shortLabel.uppercase()} · $themeModeMeta",
                         fontFamily = FontFamily.Monospace,
                         color = CobraColors.TextSecondary,
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -196,7 +196,7 @@ fun AppSettingsScreen(
                                 text = "THEME STYLE",
                                 fontFamily = FontFamily.Monospace,
                                 color = CobraColors.TextMuted,
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 letterSpacing = 0.8.sp
                             )
                             EditorialSegmentedControl(
@@ -217,7 +217,7 @@ fun AppSettingsScreen(
                                 text = "APPEARANCE MODE",
                                 fontFamily = FontFamily.Monospace,
                                 color = CobraColors.TextMuted,
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 letterSpacing = 0.8.sp
                             )
                             EditorialSegmentedControl(
@@ -259,7 +259,7 @@ fun AppSettingsScreen(
                                         Text(
                                             text = "True #000000 black in Dark & System Night mode",
                                             color = CobraColors.TextSecondary,
-                                            fontSize = 11.5.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                     Switch(
@@ -298,7 +298,7 @@ fun AppSettingsScreen(
                                             Text(
                                                 text = "Adapts chrome accents to your wallpaper",
                                                 color = CobraColors.TextSecondary,
-                                                fontSize = 11.5.sp
+                                                fontSize = 12.sp
                                             )
                                         }
                                         Switch(
@@ -339,7 +339,7 @@ fun AppSettingsScreen(
                                     Text(
                                         text = "Experimental cobra camera dive & hiss on startup",
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.5.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                                 Switch(
@@ -407,7 +407,7 @@ fun AppSettingsScreen(
                                     Text(
                                         text = "Off by default — Auto-Connect still links when you tap Scan",
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.5.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                                 Switch(
@@ -446,7 +446,7 @@ fun AppSettingsScreen(
                                     Text(
                                         text = "LRA primitive detents on controls, tabs & graphs",
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.5.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                                 Switch(
@@ -486,7 +486,7 @@ fun AppSettingsScreen(
                                         text = if (fastDevPoll) "Active Dev · 15m interval" else "Battery Saver · 6h interval",
                                         fontFamily = FontFamily.Monospace,
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                                 Switch(
@@ -533,14 +533,14 @@ fun AppSettingsScreen(
                                         text = "v${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}",
                                         fontFamily = FontFamily.Monospace,
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                                 Text(
                                     text = if (hasUpdate && latestVersionName != null) "v$latestVersionName" else "CHECK",
                                     fontFamily = FontFamily.Monospace,
                                     color = if (hasUpdate) CobraColors.Amber else CobraColors.TextPrimary,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier
                                         .background(
@@ -599,7 +599,7 @@ fun AppSettingsScreen(
                                 Text(
                                     text = "White Cobra in White / Day themes · Black Cobra in Dark themes",
                                     color = CobraColors.TextSecondary,
-                                    fontSize = 11.5.sp
+                                    fontSize = 12.sp
                                 )
                             }
                             Switch(
@@ -667,7 +667,7 @@ fun AppSettingsScreen(
                                     Text(
                                         text = "BLE, ESC & curve diagnostic log to clipboard",
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.5.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                             }
@@ -701,7 +701,7 @@ fun AppSettingsScreen(
                                     Text(
                                         text = "BLE OTA (F1F0/F2F0) · Classic + HBUS · 115+ Car ESCs",
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.5.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                                 Surface(
@@ -713,7 +713,7 @@ fun AppSettingsScreen(
                                         text = "LAB",
                                         fontFamily = FontFamily.Monospace,
                                         color = CobraColors.Primary,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
@@ -749,7 +749,7 @@ fun AppSettingsScreen(
                                     Text(
                                         text = "Project documentation & support links",
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.5.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                             }
@@ -828,7 +828,7 @@ private fun IconCategoryGrid(
                                 text = if (selected) "ACTIVE" else icon.category.shortLabel.uppercase(),
                                 fontFamily = FontFamily.Monospace,
                                 color = if (selected) CobraColors.Primary else CobraColors.TextMuted,
-                                fontSize = 9.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis

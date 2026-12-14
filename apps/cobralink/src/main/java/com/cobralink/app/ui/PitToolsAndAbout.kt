@@ -273,7 +273,7 @@ fun SupportProjectDialog(
                             )
                             Text(
                                 text = "v${BuildConfig.VERSION_NAME} • Build ${BuildConfig.VERSION_CODE}",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = CobraColors.CobraGreen,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -315,7 +315,7 @@ fun SupportProjectDialog(
                     ) {
                         Text(
                             text = "CREATED & CREDITED TO",
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp,
                             color = Color(0xFFFACC15)
@@ -441,18 +441,18 @@ fun SupportProjectDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Credit", fontSize = 11.5.sp, color = CobraColors.TextMuted)
-                            Text(CobraCredits.CREATOR_DISPLAY_BADGE, fontSize = 11.5.sp, color = CobraColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                            Text("Credit", fontSize = 12.sp, color = CobraColors.TextMuted)
+                            Text(CobraCredits.CREATOR_DISPLAY_BADGE, fontSize = 12.sp, color = CobraColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Release", fontSize = 11.5.sp, color = CobraColors.TextMuted)
+                            Text("Release", fontSize = 12.sp, color = CobraColors.TextMuted)
                             Text(
                                 "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
                                 fontFamily = FontFamily.Monospace,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = CobraColors.TextPrimary,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -464,7 +464,7 @@ fun SupportProjectDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Tactile Haptics", fontSize = 12.sp, color = CobraColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                                Text("Crisp feedback on swipes, steppers & Apply", fontSize = 10.sp, color = CobraColors.TextMuted)
+                                Text("Crisp feedback on swipes, steppers & Apply", fontSize = 11.sp, color = CobraColors.TextMuted)
                             }
                             Switch(
                                 checked = hapticsEnabled,
@@ -541,7 +541,7 @@ fun PitToolsLaunchCard(
             Text(
                 text = "TRACKSIDE PIT TOOLS (OFFLINE)",
                 color = CobraColors.TextMuted,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.8.sp
             )
@@ -842,7 +842,7 @@ private fun GearingSpeedCalculatorPanel() {
                 ) {
                     Text(
                         text = p.name,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSel) CobraColors.InfoBlue else CobraColors.TextSecondary
                     )
@@ -854,7 +854,7 @@ private fun GearingSpeedCalculatorPanel() {
         presets.firstOrNull { it.name == selectedPresetName }?.let { activePreset ->
             Text(
                 text = activePreset.note,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = CobraColors.InfoBlue,
                 fontFamily = FontFamily.Monospace,
                 lineHeight = 15.sp
@@ -878,7 +878,7 @@ private fun GearingSpeedCalculatorPanel() {
                 Column {
                     Text(
                         text = "EST. REAL-WORLD SPEED",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         color = CobraColors.TextMuted,
                         fontWeight = FontWeight.Bold
                     )
@@ -900,7 +900,7 @@ private fun GearingSpeedCalculatorPanel() {
                     )
                     Text(
                         text = String.format(Locale.US, "No-load: %.1f mph", theoreticalMph),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = CobraColors.TextSecondary
                     )
                 }
@@ -923,7 +923,7 @@ private fun GearingSpeedCalculatorPanel() {
             if (rpmHigh) {
                 Text(
                     text = "Heads-up: >50,000 RPM — check motor rotor/bearing rating before full-throttle passes.",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = CobraColors.Amber
                 )
             }
@@ -1061,7 +1061,7 @@ private fun GearingSpeedCalculatorPanel() {
 
         Text(
             text = "FDR = (Spur ÷ Pinion) × Center Trans × F/R Diff. Use 1.00 for direct center diff (6S rigs); 2.51 for X-Maxx/XRT; 2.79 for Kraton 8S.",
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = CobraColors.TextMuted,
             lineHeight = 15.sp
         )
@@ -1102,7 +1102,7 @@ private fun NumericStepperInput(
     ) {
         Text(
             text = label,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             color = CobraColors.TextMuted,
             fontWeight = FontWeight.Bold,
             maxLines = 1
@@ -1191,7 +1191,7 @@ private fun MiniSelectChip(
     ) {
         Text(
             text = label,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = if (selected) accent else CobraColors.TextSecondary,
             maxLines = 1,
@@ -1308,7 +1308,7 @@ private fun ChargeAndRuntimePanel() {
 
         Text(
             text = "Runtime assumes 80% usable capacity (stopping at ~3.4V/cell). If your charger is rated below the required Watts, it will throttle charge amps.",
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = CobraColors.TextMuted,
             lineHeight = 15.sp
         )
@@ -1423,7 +1423,7 @@ private fun LipoCalculatorPanel() {
                 verticalAlignment = Alignment.Bottom
             ) {
                 Column {
-                    Text("PACK VOLTAGE", fontSize = 10.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold)
+                    Text("PACK VOLTAGE", fontSize = 11.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold)
                     Text(
                         text = String.format(Locale.US, "%.2f V", packV),
                         fontFamily = FontFamily.Monospace,
@@ -1504,7 +1504,7 @@ private fun CastleBeepLedReferencePanel() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = "CASTLE ESC LED & ERROR CODES",
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = CobraColors.TextMuted,
             letterSpacing = 0.7.sp
@@ -1536,7 +1536,7 @@ private fun CastleBeepLedReferencePanel() {
         HorizontalDivider(color = CobraColors.Border, modifier = Modifier.padding(vertical = 4.dp))
         Text(
             text = "CASTLE THROTTLE CALIBRATION",
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = CobraColors.CobraGreen,
             letterSpacing = 0.7.sp
@@ -1553,7 +1553,7 @@ private fun CastleBeepLedReferencePanel() {
             Spacer(Modifier.width(7.dp))
             Text(
                 text = "SAFETY: Remove pinion gear (or lift all wheels off the ground) before calibrating!",
-                fontSize = 11.5.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = CobraColors.Danger,
                 lineHeight = 15.sp
@@ -1587,7 +1587,7 @@ private fun PitMetricTile(
             .background(CobraColors.SurfaceVariant, RoundedCornerShape(10.dp))
             .padding(horizontal = 9.dp, vertical = 7.dp)
     ) {
-        Text(label, fontSize = 9.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, fontSize = 11.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold, maxLines = 1)
         Spacer(Modifier.height(2.dp))
         Text(
             text = value,
@@ -1701,7 +1701,7 @@ fun RunHealthDiagnosisCard(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = "RUN HEALTH DIAGNOSIS",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = CobraColors.TextPrimary,
                     letterSpacing = 0.6.sp
@@ -1710,7 +1710,7 @@ fun RunHealthDiagnosisCard(
             Text(
                 text = String.format(Locale.US, "Peak %.0f W (%.1f HP)", peakWatts, peakHp),
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = CobraColors.CobraGreen
             )
@@ -1733,14 +1733,14 @@ fun RunHealthDiagnosisCard(
         if (rippleStatus.first == "HIGH") {
             Text(
                 text = String.format(Locale.US, "Tip: High ripple (%.1f%% of pack V — Castle max is 10%%) stresses ESC caps. Add a Castle Cap Pack, shorten battery leads, or use higher-C packs.", maxRipplePct),
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = CobraColors.Amber,
                 lineHeight = 15.sp
             )
         } else if (tempStatus.first == "HOT") {
             Text(
                 text = "Tip: ESC approaching Castle's 100°C (212°F) max — drop 1–2 pinion teeth or verify ESC cooling fan airflow.",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = CobraColors.Danger,
                 lineHeight = 15.sp
             )
@@ -1761,11 +1761,11 @@ private fun HealthBadgeTile(
             .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
-        Text(label, fontSize = 9.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold)
+        Text(label, fontSize = 11.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold)
         Text(
             text = value,
             fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = accent,
             maxLines = 1,
@@ -1814,7 +1814,7 @@ fun SettingProTipBox(tip: String) {
         Spacer(Modifier.width(7.dp))
         Text(
             text = tip,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = CobraColors.TextPrimary,
             lineHeight = 15.sp
         )

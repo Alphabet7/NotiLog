@@ -125,6 +125,7 @@ fun ConnectScreen(
     var editingAliasDevice by remember { mutableStateOf<ScannedBleDevice?>(null) }
 
     val pageListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Connect is the main screen: back scrolls it to the top before the app exits.
     com.prabhjot.core.ui.ScrollToTopOnBack(pageListState, enabled = LocalPageBackEnabled.current)
 
     LazyColumn(
@@ -226,7 +227,7 @@ fun ConnectScreen(
                                 Text(
                                     text = macSubtitle,
                                     fontFamily = FontFamily.Monospace,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     color = CobraColors.TextMuted
@@ -561,7 +562,7 @@ fun ConnectScreen(
                         ) {
                             Text(
                                 text = if (autoConnect) "Auto-Connect ON" else "Auto-Connect",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (autoConnect) CobraColors.CobraGreen else CobraColors.TextSecondary
                             )
@@ -664,7 +665,7 @@ fun ConnectScreen(
                 Text(
                     text = "OFFLINE PREVIEW",
                     color = CobraColors.TextMuted,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp
                 )
@@ -738,7 +739,7 @@ fun ConnectScreen(
                     Text(
                         text = "${aliasTarget.name} (${aliasTarget.address})",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = CobraColors.TextMuted
                     )
                     OutlinedTextField(
@@ -867,7 +868,7 @@ private fun ScannedDeviceCard(
                     Text(
                         text = if (isLastUsed) "LAST USED" else "B-LINK",
                         color = CobraColors.CobraGreen,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .background(CobraColors.CobraGreenDark, RoundedCornerShape(5.dp))
@@ -878,7 +879,7 @@ private fun ScannedDeviceCard(
             if (!alias?.note.isNullOrBlank()) {
                 Text(
                     text = alias!!.note,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = CobraColors.CobraGreen,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -893,7 +894,7 @@ private fun ScannedDeviceCard(
                     device.advertisedEscPrefix?.let { append(" · $it") }
                 },
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = CobraColors.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -943,7 +944,7 @@ private fun StatusTile(
     ) {
         Text(
             text = label,
-            fontSize = 9.5.sp,
+            fontSize = 11.sp,
             color = CobraColors.TextMuted,
             fontWeight = FontWeight.Bold,
             letterSpacing = 0.4.sp,
@@ -954,7 +955,7 @@ private fun StatusTile(
         Text(
             text = value,
             fontFamily = FontFamily.Monospace,
-            fontSize = 11.5.sp,
+            fontSize = 12.sp,
             lineHeight = 14.sp,
             color = color,
             fontWeight = FontWeight.Bold,

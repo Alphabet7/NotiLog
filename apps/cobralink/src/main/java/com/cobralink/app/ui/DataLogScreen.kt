@@ -131,7 +131,6 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
     }
 
     val pageListState = androidx.compose.foundation.lazy.rememberLazyListState()
-    com.prabhjot.core.ui.ScrollToTopOnBack(pageListState, enabled = LocalPageBackEnabled.current)
 
     LazyColumn(
         state = pageListState,
@@ -250,7 +249,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                     Text(
                         text = "Saved: $lastSavedPath",
                         color = CobraColors.TextPrimary,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -282,7 +281,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                             text = "${(p.fraction * 100).toInt()}% (${p.downloadedBytes}/${p.totalBytes} B)",
                             fontFamily = FontFamily.Monospace,
                             color = CobraColors.TextSecondary,
-                            fontSize = 11.sp
+                            fontSize = 12.sp
                         )
                     }
                     Spacer(Modifier.height(6.dp))
@@ -488,7 +487,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                 Text(
                     text = "SAVED ON PHONE (${savedLogs.size})",
                     color = CobraColors.TextMuted,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp,
                     modifier = Modifier.padding(top = 2.dp)
@@ -541,7 +540,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                     Text(
                         text = "Connect your Cobra 5HV and tap Scan ESC Logs, or tap Demo 8S to preview telemetry & speed analytics.",
                         color = CobraColors.TextSecondary,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -707,7 +706,7 @@ private fun ActiveLogHeaderCard(
                         session.rawByteCount / 1024.0
                     ),
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     color = CobraColors.TextSecondary
                 )
             }
@@ -766,7 +765,7 @@ private fun ActiveLogHeaderCard(
                         .background(CobraColors.CobraGreenDark, RoundedCornerShape(6.dp))
                         .padding(horizontal = 7.dp, vertical = 4.dp)
                 ) {
-                    Text("COMPARE ON", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = CobraColors.CobraGreen)
+                    Text("COMPARE ON", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.CobraGreen)
                 }
             }
         }
@@ -803,7 +802,7 @@ private fun SpeedGearingCard(
                 Text(
                     text = "ESTIMATED GROUND SPEED",
                     color = CobraColors.InfoBlue,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.7.sp
                 )
@@ -811,7 +810,7 @@ private fun SpeedGearingCard(
             Text(
                 text = String.format(Locale.US, "FDR %.2f:1", est.finalDriveRatio),
                 fontFamily = FontFamily.Monospace,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = CobraColors.TextSecondary
             )
         }
@@ -840,7 +839,7 @@ private fun SpeedGearingCard(
             Text(
                 text = String.format(Locale.US, "Avg %.1f mph", est.avgMph),
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = CobraColors.TextMuted
             )
         }
@@ -902,7 +901,7 @@ private fun GearStepper(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column {
-            Text(label, fontSize = 9.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold)
+            Text(label, fontSize = 11.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.Bold)
             Text(value, fontFamily = FontFamily.Monospace, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextPrimary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -954,7 +953,7 @@ private fun RunComparisonCard(
                 Text(
                     text = "RUN COMPARISON (A vs B)",
                     color = CobraColors.CobraGreen,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.7.sp
                 )
@@ -966,10 +965,10 @@ private fun RunComparisonCard(
 
         // Column headers
         Row(modifier = Modifier.fillMaxWidth()) {
-            Text("METRIC", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, modifier = Modifier.weight(1.1f))
-            Text("RUN A", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
-            Text("RUN B", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = CobraColors.InfoBlue, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
-            Text("DELTA", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, textAlign = TextAlign.End, modifier = Modifier.weight(0.85f))
+            Text("METRIC", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, modifier = Modifier.weight(1.1f))
+            Text("RUN A", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
+            Text("RUN B", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.InfoBlue, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
+            Text("DELTA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, textAlign = TextAlign.End, modifier = Modifier.weight(0.85f))
         }
         HorizontalDivider(color = CobraColors.Border)
 
@@ -983,10 +982,10 @@ private fun RunComparisonCard(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(r.label, fontSize = 11.sp, color = CobraColors.TextPrimary, modifier = Modifier.weight(1.1f), maxLines = 1)
-                Text(r.runAValue, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = CobraColors.TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
-                Text(r.runBValue, fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = CobraColors.InfoBlue, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
-                Text(r.deltaText, fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = deltaColor, textAlign = TextAlign.End, modifier = Modifier.weight(0.85f))
+                Text(r.label, fontSize = 12.sp, color = CobraColors.TextPrimary, modifier = Modifier.weight(1.1f), maxLines = 1)
+                Text(r.runAValue, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CobraColors.TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
+                Text(r.runBValue, fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = CobraColors.InfoBlue, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
+                Text(r.deltaText, fontFamily = FontFamily.Monospace, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = deltaColor, textAlign = TextAlign.End, modifier = Modifier.weight(0.85f))
             }
         }
     }
@@ -1168,11 +1167,11 @@ private fun StatCard(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = accent, letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent, letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(2.dp))
         Text(primary, fontFamily = FontFamily.Monospace, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = CobraColors.TextPrimary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(1.dp))
-        Text(sub, fontSize = 11.sp, color = CobraColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sub, fontSize = 12.sp, color = CobraColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -1200,7 +1199,7 @@ private fun EscSessionCard(
             Text(
                 text = String.format(Locale.US, "%.1f KB (%d B) · head 0x%04X", header.byteLength / 1024.0, header.byteLength, header.head),
                 fontFamily = FontFamily.Monospace,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = CobraColors.TextSecondary
             )
         }
@@ -1262,7 +1261,7 @@ private fun SavedLogRowCard(
                 if (meta.tag.isNotBlank()) {
                     Text(
                         text = meta.tag,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = CobraColors.Amber,
                         modifier = Modifier
@@ -1273,7 +1272,7 @@ private fun SavedLogRowCard(
                 if (isActive) {
                     Text(
                         text = "RUN A",
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = CobraColors.OnPrimary,
                         modifier = Modifier
@@ -1283,7 +1282,7 @@ private fun SavedLogRowCard(
                 } else if (isComparing) {
                     Text(
                         text = "RUN B",
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         modifier = Modifier
@@ -1296,7 +1295,7 @@ private fun SavedLogRowCard(
                 text = String.format(Locale.US, "%.1f KB · tap to view", meta.sizeBytes / 1024.0),
                 fontFamily = FontFamily.Monospace,
                 color = CobraColors.TextMuted,
-                fontSize = 11.sp
+                fontSize = 12.sp
             )
         }
 

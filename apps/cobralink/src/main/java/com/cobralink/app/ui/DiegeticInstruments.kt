@@ -210,7 +210,7 @@ fun VirtualThrottleTriggerBar(
             Text(
                 text = "TX TRIGGER · $axisLabel",
                 fontFamily = FontFamily.Monospace,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.6.sp,
                 color = CobraColors.TextMuted
@@ -227,7 +227,7 @@ fun VirtualThrottleTriggerBar(
                     "IDLE ──────── FULL"
                 },
                 fontFamily = FontFamily.Monospace,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (active) accentColor else CobraColors.TextMuted
             )

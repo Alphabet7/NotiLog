@@ -111,7 +111,7 @@ fun QuickPreviewDialog(
                                 result.renderTimeMs,
                                 result.timestampSec
                             ),
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             color = colors.accentPrimary
                         )
@@ -146,7 +146,7 @@ fun QuickPreviewDialog(
                             ) {
                                 Text(
                                     text = if (result.isVideoPreview) "PNG Frame" else "1.5s Motion",
-                                    fontSize = 11.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false
@@ -238,7 +238,7 @@ fun QuickPreviewDialog(
                 if (result.resolutionNote.isNotBlank()) {
                     Text(
                         text = result.resolutionNote,
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = colors.textMuted,
                         lineHeight = 16.sp
                     )

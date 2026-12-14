@@ -255,7 +255,10 @@ fun StudioMainScreen(
         }
     }
 
-    // Back press pauses playback gracefully first
+    // Back, most recent thing first (handlers declared later win):
+    //   playing -> pause; Export tab's preview open -> close it; any other tab -> Style tab; Style scrolled -> top; exit.
+    BackHandler(enabled = pagerState.currentPage != 0) { navigateToTabFromTap(0) }
+    BackHandler(enabled = pagerState.currentPage == 2 && showExportStage) { showExportStage = false }
     BackHandler(enabled = uiState.isPlaying) {
         viewModel.pausePlayback()
     }
@@ -507,7 +510,7 @@ fun StudioMainScreen(
                                                     Badge(containerColor = colors.accentPrimary) {
                                                         Text(
                                                             text = if (activeQueueCount > 0) "$activeQueueCount" else "•",
-                                                            fontSize = 9.sp,
+                                                            fontSize = 11.sp,
                                                             color = colors.accentOnPrimary
                                                         )
                                                     }
@@ -522,7 +525,7 @@ fun StudioMainScreen(
                                     label = {
                                         Text(
                                             text = dest.label,
-                                            fontSize = 11.sp,
+                                            fontSize = 12.sp,
                                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                             maxLines = 1,
                                             softWrap = false
@@ -627,12 +630,15 @@ fun StudioMainScreen(
                             // Right Swipeable Panel Pager (Style <-> Physics <-> Export <-> Settings)
                             HorizontalPager(
                                 state = pagerState,
-                                beyondBoundsPageCount = 1,
+                                beyondViewportPageCount = 1,
+                                // Tabs switch from the tab bar; swiping fought the many sliders on these pages.
+                                userScrollEnabled = false,
                                 modifier = Modifier
                                     .weight(0.54f)
                                     .fillMaxHeight()
                             ) { tabIdx ->
                                 val pageScrollState = rememberScrollState()
+                                com.prabhjot.core.ui.ScrollToTopOnBack(pageScrollState, enabled = tabIdx == 0 && pagerState.currentPage == 0)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -681,10 +687,13 @@ fun StudioMainScreen(
                         // Phone Swipeable Panel Pager (CobraLink-style smooth glide with independent page scroll & blur)
                         HorizontalPager(
                             state = pagerState,
-                            beyondBoundsPageCount = 1,
+                            beyondViewportPageCount = 1,
+                                // Tabs switch from the tab bar; swiping fought the many sliders on these pages.
+                                userScrollEnabled = false,
                             modifier = Modifier.fillMaxSize()
                         ) { tabIdx ->
                             val pageScrollState = rememberScrollState()
+                            com.prabhjot.core.ui.ScrollToTopOnBack(pageScrollState, enabled = tabIdx == 0 && pagerState.currentPage == 0)
                             val pageStageVisible = when (tabIdx) {
                                 0, 1 -> showPhoneStage
                                 2 -> showExportStage
@@ -903,7 +912,7 @@ private fun ExportDoneTopNotificationCard(
                     )
                     Text(
                         text = notice.subtitle,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1082,7 +1091,7 @@ private fun StudioCleanTopBar(
                         } else {
                             activeFileName.ifBlank { "Sample Log" }
                         },
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1192,7 +1201,7 @@ private fun StudioCleanTopBar(
                             )
                             Text(
                                 text = "Upload CSV",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = colors.accentOnSecondary,
                                 maxLines = 1,
@@ -1276,7 +1285,7 @@ private fun StudioCleanTopBar(
                             )
                             Text(
                                 text = "Upload CSV",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = colors.accentOnSecondary,
                                 maxLines = 1,

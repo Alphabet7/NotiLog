@@ -156,7 +156,6 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
 
     // Back: undo the most recent thing first (handlers declared later win).
     val pageActive = LocalPageBackEnabled.current
-    com.prabhjot.core.ui.ScrollToTopOnBack(listState, enabled = pageActive)
     BackHandler(enabled = pageActive && showRawHex) { showRawHex = false }
     BackHandler(enabled = pageActive && (modifiedOnly || selectedCategory != "All")) {
         modifiedOnly = false
@@ -435,7 +434,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                 ) {
                     Text(
                         text = "EEPROM (${rawBytes!!.size}B · MA=0${if (pendingChanges.isNotEmpty()) " · STAGED" else ""})",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = CobraColors.CobraGreen
                     )
@@ -453,7 +452,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                     Text(
                         text = dump,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = CobraColors.TextSecondary
                     )
                 }
@@ -592,14 +591,14 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                         "Saving 40B Settings (open the Curves tab first if you want to bundle curves too). Loading always preserves radio Tx calibration."
                     },
                     color = if (curvesLoaded) CobraColors.CobraGreen else CobraColors.TextSecondary,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     lineHeight = 15.sp
                 )
                 // 1-Tap Quick Tunes (stages diffs safely for review before Apply)
                 Text(
                     text = "QUICK TUNES (1-TAP STAGE)",
                     color = CobraColors.CobraGreen,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp
                 )
@@ -625,7 +624,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                         ) {
                             Text(qt.label, color = CobraColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
                             Spacer(Modifier.height(2.dp))
-                            Text(qt.subtitle, color = CobraColors.TextSecondary, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 2)
+                            Text(qt.subtitle, color = CobraColors.TextSecondary, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2)
                         }
                     }
                 }
@@ -702,13 +701,13 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                                         Text(
                                             text = prof.summary,
                                             color = CobraColors.CobraGreen,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                     Text(
                                         text = "${prof.controllerName}${if (prof.firmwareId.isNotBlank()) " · ${prof.firmwareId}" else ""}",
                                         color = CobraColors.TextMuted,
-                                        fontSize = 10.sp,
+                                        fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace
                                     )
                                 }
@@ -847,7 +846,7 @@ private fun SettingCard(
                     if (setting.isStagedEdit) {
                         Text(
                             text = "EDIT",
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = CobraColors.OnPrimary,
                             modifier = Modifier
@@ -857,7 +856,7 @@ private fun SettingCard(
                     } else if (setting.isModifiedFromDefault) {
                         Text(
                             text = "MOD",
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = CobraColors.Amber,
                             modifier = Modifier
@@ -867,7 +866,7 @@ private fun SettingCard(
                     } else if (!setting.isEditable) {
                         Text(
                             text = "CAL",
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = CobraColors.TextMuted,
                             modifier = Modifier
@@ -959,7 +958,7 @@ private fun SettingEditorSheetContent(
                 append(setting.categoryName)
                 setting.defaultValue?.let { append(" · Default: $it") }
             },
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             color = CobraColors.TextSecondary
         )
         if (setting.helpText.isNotBlank()) {
@@ -1049,7 +1048,7 @@ private fun SettingEditorSheetContent(
                                         )
                                         Text(
                                             text = "REC",
-                                            fontSize = 9.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = CobraColors.Amber,
                                             maxLines = 1,
@@ -1060,7 +1059,7 @@ private fun SettingEditorSheetContent(
                                 if (opt.isDefault) {
                                     Text(
                                         text = "DEFAULT",
-                                        fontSize = 9.sp,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = CobraColors.TextMuted,
                                         maxLines = 1,
@@ -1102,7 +1101,7 @@ private fun SettingEditorSheetContent(
                     Text(
                         text = "raw=$candidate (0x%02X)".format(candidate),
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         color = CobraColors.TextMuted
                     )
                 }
@@ -1131,7 +1130,7 @@ private fun SettingEditorSheetContent(
                 )
 
                 Spacer(Modifier.height(4.dp))
-                Text("Presets", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted)
+                Text("Presets", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted)
                 Spacer(Modifier.height(6.dp))
 
                 FlowRow(
@@ -1161,7 +1160,7 @@ private fun SettingEditorSheetContent(
                             label = {
                                 Text(
                                     text = opt.label,
-                                    fontSize = 11.sp
+                                    fontSize = 12.sp
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
@@ -1246,7 +1245,7 @@ private fun SettingEditorSheetContent(
                             )
                             Text(
                                 text = "Alerts if motor hall sensor wire disconnects",
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = CobraColors.TextMuted
                             )
                         }
@@ -1451,7 +1450,7 @@ private fun WriteConfirmDialog(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "CobraLink will auto-backup your current 40B EEPROM to Downloads/CobraLink/, erase & write the settings block, and verify every byte by read-back.",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = CobraColors.TextSecondary,
                     lineHeight = 15.sp
                 )

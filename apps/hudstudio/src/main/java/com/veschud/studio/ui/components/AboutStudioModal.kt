@@ -221,7 +221,7 @@ fun AboutStudioDialog(
                             )
                             Text(
                                 text = "v${BuildConfig.VERSION_NAME} • Build ${BuildConfig.VERSION_CODE}",
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 color = colors.accentPrimary,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -263,7 +263,7 @@ fun AboutStudioDialog(
                     ) {
                         Text(
                             text = "CREATED & CREDITED TO",
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 1.sp,
                             color = colors.accentSecondary

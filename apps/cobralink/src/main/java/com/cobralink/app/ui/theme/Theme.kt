@@ -603,7 +603,10 @@ fun CobraLinkTheme(
         )
     )
 
-    MaterialTheme(
+    // Material 3 Expressive (springy motion scheme + expressive component defaults), same colours/shapes/type.
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+    androidx.compose.material3.MaterialExpressiveTheme(
+        motionScheme = androidx.compose.material3.MotionScheme.expressive(),
         colorScheme = baseScheme.copy(
             primary = aPrimary,
             onPrimary = aOnPrimary,

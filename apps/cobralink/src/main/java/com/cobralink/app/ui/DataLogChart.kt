@@ -247,13 +247,13 @@ fun InteractiveTelemetryChart(
                     )
                 },
                 fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = if (activePoint != null) CobraColors.CobraGreen else CobraColors.TextSecondary,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = if (compareSession != null) "Solid: Run A · Dashed: Run B" else "Tap scrub · Pinch zoom · 2x reset",
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = CobraColors.TextMuted
             )
         }
@@ -271,7 +271,7 @@ fun InteractiveTelemetryChart(
                     Text(
                         text = "${ch.shortLabel} ${ch.formatValue(v, useFahrenheit)}",
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = ch.color
                     )

@@ -134,7 +134,7 @@ fun EditorialSectionHeader(
             Text(
                 text = metadata,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 10.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = CobraColors.Amber,
                 maxLines = 1,
@@ -197,7 +197,7 @@ fun <T> EditorialSegmentedControl(
                 Text(
                     text = label,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = textCol,
                     maxLines = 1,
@@ -244,14 +244,14 @@ fun VisualStudyPlate(
                 Text(
                     text = "Visual study, no. $studyNo",
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 10.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = CobraColors.TextSecondary
                 )
                 Text(
                     text = "$caption  ·  $studyNo / 03",
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     color = CobraColors.TextMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

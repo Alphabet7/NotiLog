@@ -141,9 +141,8 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
     val safeSelectedIdx = if (selectedPointIdx in activePoints.indices) selectedPointIdx else -1
     val scrollState = rememberScrollState()
 
-    // Back: deselect the active point first, then scroll to top, then leave the tab.
+    // Back: deselect the active point first; the app-level handler then returns to the Connect tab.
     val pageActive = LocalPageBackEnabled.current
-    com.prabhjot.core.ui.ScrollToTopOnBack(scrollState, enabled = pageActive)
     androidx.activity.compose.BackHandler(enabled = pageActive && safeSelectedIdx >= 0) { selectedPointIdx = -1 }
 
     Box(
@@ -598,7 +597,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                         Text(
                             text = "QUICK EXPO",
                             color = CobraColors.TextMuted,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.7.sp
                         )
@@ -648,7 +647,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                         Text(
                             text = "MODE",
                             color = CobraColors.TextMuted,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.6.sp
                         )
@@ -719,7 +718,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                     Text(
                         text = "PRESETS",
                         color = CobraColors.TextMuted,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.6.sp
                     )
@@ -774,7 +773,7 @@ private fun NudgeStepper(
     onPlus: () -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(label, fontSize = 11.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+        Text(label, fontSize = 12.sp, color = CobraColors.TextMuted, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
         Box(
             modifier = Modifier
                 .size(29.dp)
@@ -925,7 +924,7 @@ private fun InteractiveCurveCanvas(
             )
             Text(
                 text = if (isDragging) "EDITING" else "READY",
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 color = if (isDragging) accentColor else CobraColors.TextMuted

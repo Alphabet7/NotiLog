@@ -77,7 +77,6 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
     }
 
     val listState = rememberLazyListState()
-    com.prabhjot.core.ui.ScrollToTopOnBack(listState, enabled = LocalPageBackEnabled.current)
     LaunchedEffect(filtered.size, autoScroll) {
         if (autoScroll && filtered.isNotEmpty()) {
             listState.animateScrollToItem(filtered.lastIndex)
@@ -107,7 +106,7 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
                     text = "${filtered.size} / ${entries.size} events",
                     fontFamily = FontFamily.Monospace,
                     color = CobraColors.TextSecondary,
-                    fontSize = 10.sp
+                    fontSize = 11.sp
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -217,7 +216,7 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
                 Text(
                     "Connect to your Cobra 5HV B-Link to inspect TX/RX frames in real time.",
                     color = CobraColors.TextMuted,
-                    fontSize = 11.sp
+                    fontSize = 12.sp
                 )
             }
         } else {
@@ -282,14 +281,14 @@ private fun TraceRow(entry: BleTraceEntry) {
             Text(
                 text = entry.formattedTime(),
                 fontFamily = FontFamily.Monospace,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 color = CobraColors.TextMuted
             )
             Spacer(Modifier.width(5.dp))
             Text(
                 text = entry.direction.name,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = badgeColor
             )
@@ -297,14 +296,14 @@ private fun TraceRow(entry: BleTraceEntry) {
             Text(
                 text = "[${entry.channel}]",
                 fontFamily = FontFamily.Monospace,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 color = CobraColors.TextSecondary
             )
             Spacer(Modifier.width(5.dp))
             Text(
                 text = entry.label,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = CobraColors.TextPrimary,
                 maxLines = 1
@@ -313,7 +312,7 @@ private fun TraceRow(entry: BleTraceEntry) {
         Text(
             text = entry.detail,
             fontFamily = FontFamily.Monospace,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             lineHeight = 13.sp,
             color = if (entry.direction == TraceDirection.ERROR) CobraColors.Danger else CobraColors.TextSecondary
         )

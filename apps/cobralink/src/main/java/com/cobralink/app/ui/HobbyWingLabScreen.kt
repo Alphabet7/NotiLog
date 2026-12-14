@@ -210,7 +210,7 @@ fun HobbyWingLabScreen(
                         } else {
                             CobraColors.TextSecondary
                         },
-                        fontSize = 10.sp
+                        fontSize = 11.sp
                     )
                 }
                 IconButton(
@@ -391,7 +391,7 @@ fun HobbyWingLabScreen(
                                             ) {
                                                 Text(
                                                     text = mode.label,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                                     color = if (selected) CobraColors.Primary else CobraColors.TextSecondary
                                                 )
@@ -426,7 +426,7 @@ fun HobbyWingLabScreen(
                                         text = "HW: ${escInfo.hardwareId} · FW: ${escInfo.firmwareVersion} · ${escInfo.detectedProtocol}",
                                         fontFamily = FontFamily.Monospace,
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.sp
+                                        fontSize = 12.sp
                                     )
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         OutlinedButton(onClick = { hwViewModel.probeEsc() }) {
@@ -481,14 +481,14 @@ fun HobbyWingLabScreen(
                                             text = "${dev.address} · ${dev.rssi} dBm${if (dev.hasF1F0Service) " · HW F1F0" else ""}",
                                             fontFamily = FontFamily.Monospace,
                                             color = CobraColors.TextSecondary,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                     Text(
                                         text = "CONNECT",
                                         fontFamily = FontFamily.Monospace,
                                         color = CobraColors.Primary,
-                                        fontSize = 11.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -517,7 +517,7 @@ fun HobbyWingLabScreen(
                                 Text(
                                     text = "Test the HobbyWing UI, 115+ Car ESC parameter catalog from HW Link V2, and live monitor offline.",
                                     color = CobraColors.TextSecondary,
-                                    fontSize = 11.5.sp
+                                    fontSize = 12.sp
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     OutlinedButton(
@@ -572,14 +572,14 @@ fun HobbyWingLabScreen(
                                             text = "${activeProfile?.items?.size ?: 0} settings · ${catalogProfiles.size} HW profiles loaded",
                                             fontFamily = FontFamily.Monospace,
                                             color = CobraColors.TextSecondary,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                     OutlinedButton(onClick = { showCatalogPicker = !showCatalogPicker }) {
                                         Text(
                                             if (showCatalogPicker) "Hide List" else "Change ESC",
                                             color = CobraColors.TextPrimary,
-                                            fontSize = 11.5.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                 }
@@ -682,7 +682,7 @@ fun HobbyWingLabScreen(
                                             text = "MODIFIED",
                                             fontFamily = FontFamily.Monospace,
                                             color = CobraColors.Amber,
-                                            fontSize = 10.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -712,7 +712,7 @@ fun HobbyWingLabScreen(
                                                 Text(
                                                     text = optLabel,
                                                     color = if (selected) CobraColors.Primary else CobraColors.TextSecondary,
-                                                    fontSize = 11.5.sp,
+                                                    fontSize = 12.sp,
                                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                                 )
@@ -724,7 +724,7 @@ fun HobbyWingLabScreen(
                                         text = "Value: $currentVal (range ${item.min}..${item.max})",
                                         fontFamily = FontFamily.Monospace,
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 11.5.sp
+                                        fontSize = 12.sp
                                     )
                                 }
                             }
@@ -760,7 +760,7 @@ fun HobbyWingLabScreen(
                                             text = "Updated: ${liveMonitor.updatedAt}",
                                             fontFamily = FontFamily.Monospace,
                                             color = CobraColors.TextSecondary,
-                                            fontSize = 11.sp
+                                            fontSize = 12.sp
                                         )
                                     }
                                     Button(
@@ -855,7 +855,7 @@ fun HobbyWingLabScreen(
                                     text = "${entry.time} [${entry.dir}] ${entry.message}",
                                     fontFamily = FontFamily.Monospace,
                                     color = dirColor,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 if (entry.hex.isNotEmpty()) {
@@ -863,7 +863,7 @@ fun HobbyWingLabScreen(
                                         text = entry.hex,
                                         fontFamily = FontFamily.Monospace,
                                         color = CobraColors.TextSecondary,
-                                        fontSize = 10.5.sp
+                                        fontSize = 11.sp
                                     )
                                 }
                             }
@@ -888,7 +888,7 @@ private fun HwMetricTile(label: String, value: String, modifier: Modifier = Modi
                 text = label,
                 fontFamily = FontFamily.Monospace,
                 color = CobraColors.TextMuted,
-                fontSize = 10.sp
+                fontSize = 11.sp
             )
             Spacer(Modifier.height(4.dp))
             Text(

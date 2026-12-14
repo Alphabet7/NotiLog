@@ -150,7 +150,7 @@ fun StyleAlphaPanel(
                             } else {
                                 "View All ${analysisReport.metrics.size} Peak Breakdowns"
                             },
-                            fontSize = 11.5.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.accentSecondary
                         )
@@ -164,7 +164,7 @@ fun StyleAlphaPanel(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
                                 text = "TAP ANY ROW TO JUMP PLAYHEAD",
-                                fontSize = 9.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.textMuted,
                                 letterSpacing = 0.5.sp
@@ -205,7 +205,7 @@ fun StyleAlphaPanel(
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
                                                 text = entry.label,
-                                                fontSize = 11.5.sp,
+                                                fontSize = 12.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = colors.textMain,
                                                 maxLines = 1,
@@ -214,7 +214,7 @@ fun StyleAlphaPanel(
                                             if (entry.secondaryNote.isNotEmpty()) {
                                                 Text(
                                                     text = entry.secondaryNote,
-                                                    fontSize = 9.5.sp,
+                                                    fontSize = 11.sp,
                                                     color = colors.textMuted,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
@@ -236,7 +236,7 @@ fun StyleAlphaPanel(
                                             ) {
                                                 Text(
                                                     text = entry.provenance.badgeText,
-                                                    fontSize = 8.5.sp,
+                                                    fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = badgeColor,
                                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -305,7 +305,7 @@ fun StyleAlphaPanel(
                             )
                             Text(
                                 text = th.name,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = colors.textMain,
                                 maxLines = 1,
@@ -329,7 +329,7 @@ fun StyleAlphaPanel(
                 ) {
                     Box(modifier = Modifier.size(13.dp).clip(CircleShape).background(pCol).border(0.75.dp, Color.White, CircleShape))
                     Spacer(Modifier.width(6.dp))
-                    Text("Primary", fontSize = 11.5.sp, maxLines = 1, softWrap = false)
+                    Text("Primary", fontSize = 12.sp, maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = { haptics.click(); showSecondaryPicker = true },
@@ -338,7 +338,7 @@ fun StyleAlphaPanel(
                 ) {
                     Box(modifier = Modifier.size(13.dp).clip(CircleShape).background(sCol).border(0.75.dp, Color.White, CircleShape))
                     Spacer(Modifier.width(6.dp))
-                    Text("Secondary", fontSize = 11.5.sp, maxLines = 1, softWrap = false)
+                    Text("Secondary", fontSize = 12.sp, maxLines = 1, softWrap = false)
                 }
                 if (config.customAccentArgb != null || config.customSecondaryArgb != null) {
                     OutlinedButton(
@@ -362,7 +362,7 @@ fun StyleAlphaPanel(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Speed Unit", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+                    Text("Speed Unit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
                     StudioSegmentedControl(
                         options = listOf("km/h", "mph"),
                         selectedIndex = if (config.speedUnit == "mph") 1 else 0,
@@ -373,7 +373,7 @@ fun StyleAlphaPanel(
                     )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Power Unit", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+                    Text("Power Unit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
                     StudioSegmentedControl(
                         options = listOf("Watts", "kW"),
                         selectedIndex = if (config.powerUnit == "W") 0 else 1,
@@ -436,14 +436,14 @@ fun StyleAlphaPanel(
             expanded = modulesExpanded,
             onToggle = { modulesExpanded = !modulesExpanded }
         ) {
-            Text("Display Font", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+            Text("Display Font", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Bold", "Clean Sans", "Tech Mono"),
                 selectedIndex = config.fontStyleIndex.coerceIn(0, 2),
                 onSelectIndex = { idx -> onUpdateConfig(false) { it.copy(fontStyleIndex = idx) } }
             )
 
-            Text("Gauge Bar Style", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+            Text("Gauge Bar Style", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Smooth", "Segmented"),
                 selectedIndex = if (config.useSmoothBars) 0 else 1,
@@ -536,7 +536,7 @@ private fun AnalysisPeakStatTile(
         ) {
             Text(
                 text = label,
-                fontSize = 9.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.textMuted,
                 letterSpacing = 0.4.sp,

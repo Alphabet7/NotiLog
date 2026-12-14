@@ -240,7 +240,7 @@ fun ExportStudioPanel(
                     if (config.advancedMode) {
                         Text(
                             text = "${config.targetFps} FPS • ${if (fmt.isVideo) "${config.videoBitrateMbps} Mbps • " else ""}Est. ${HudExportEngine.formatBytes(sc.estimatedBytes)}",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace,
                             color = colors.textMuted,
                             maxLines = 1,
@@ -254,7 +254,7 @@ fun ExportStudioPanel(
                             } else {
                                 "${HudExportEngine.formatBytes(sc.availableBytes)} free on device"
                             },
-                            fontSize = 10.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (sc.isLowStorageWarning || sc.isCriticallyInsufficient) FontWeight.Bold else FontWeight.Medium,
                             color = storageWarningTint,
                             maxLines = 1,
@@ -441,7 +441,7 @@ fun ExportStudioPanel(
                         ) {
                             Text(
                                 text = exportState.statusMessage,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (exportState.isError) colors.bad else colors.textMain,
                                 modifier = Modifier.weight(1f)
@@ -472,7 +472,7 @@ fun ExportStudioPanel(
                                     exportState.elapsedSec,
                                     exportState.etaSec
                                 ),
-                                fontSize = 10.5.sp,
+                                fontSize = 11.sp,
                                 fontFamily = FontFamily.Monospace,
                                 color = colors.textMuted
                             )
@@ -563,7 +563,7 @@ fun ExportStudioPanel(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Save", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("Save", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -606,7 +606,7 @@ fun ExportStudioPanel(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Clear Finished Jobs", fontSize = 11.5.sp)
+                        Text("Clear Finished Jobs", fontSize = 12.sp)
                     }
                 }
                 HairlineDivider()
@@ -619,21 +619,21 @@ fun ExportStudioPanel(
             ) {
                 Text(
                     text = "Downloads / VESC_HUD_Studio",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = colors.textMuted,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = onRefreshHistory) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Verify Files", fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    Text("Verify Files", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             if (uiState.exportedFiles.isEmpty()) {
                 Text(
                     text = "Completed videos and snapshots appear here with Open and Share actions.",
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = colors.textMuted
                 )
             } else {
@@ -686,7 +686,7 @@ fun ExportStudioPanel(
                 )
             }
 
-            Text("Export Scope", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+            Text("Export Scope", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Tight Panel Crop", "Full 16:9 Canvas"),
                 selectedIndex = if (config.exportScope == "full_frame") 1 else 0,
@@ -696,7 +696,7 @@ fun ExportStudioPanel(
             )
 
             if (config.exportScope == "panel_only") {
-                Text("Panel Resolution Mode", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+                Text("Panel Resolution Mode", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
                 val resModes = listOf("1080p" to "1080p Fit", "2x" to "2x Hi-DPI", "native" to "1x Native", "custom" to "Custom")
                 StudioSegmentedControl(
                     options = resModes.map { it.second },
@@ -752,7 +752,7 @@ fun ExportStudioPanel(
                 onValueChange = { v -> onUpdateConfig(false) { it.copy(exportQualityPct = v.roundToInt().coerceIn(60, 100)) } }
             )
 
-            Text("Anti-Aliasing", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+            Text("Anti-Aliasing", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Fast", "1x AA", "2x Subpixel AA"),
                 selectedIndex = config.antiAliasingLevel.coerceIn(0, 2),
@@ -916,7 +916,7 @@ private fun QueueJobRowCard(
                 )
                 Text(
                     text = job.status.label.uppercase(Locale.US),
-                    fontSize = 9.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = badgeColor,
                     maxLines = 1,
@@ -933,7 +933,7 @@ private fun QueueJobRowCard(
                     job.outTime,
                     HudExportEngine.formatBytes(job.estimatedBytes)
                 ),
-                fontSize = 10.5.sp,
+                fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 color = colors.textMuted
             )
@@ -952,26 +952,26 @@ private fun QueueJobRowCard(
                 ) {
                     Text(
                         text = "${job.progressPct}% • ${job.framesDone}/${job.totalFrames}f • ETA ${String.format(Locale.US, "%.1fs", job.etaSec)}",
-                        fontSize = 10.5.sp,
+                        fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
                         color = colors.textMuted
                     )
                     TextButton(onClick = onCancel) {
-                        Text("Cancel", fontSize = 11.5.sp, color = colors.bad, fontWeight = FontWeight.Bold)
+                        Text("Cancel", fontSize = 12.sp, color = colors.bad, fontWeight = FontWeight.Bold)
                     }
                 }
             } else {
                 if (!job.errorMessage.isNullOrBlank()) {
-                    Text(job.errorMessage, fontSize = 11.sp, color = colors.bad)
+                    Text(job.errorMessage, fontSize = 12.sp, color = colors.bad)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     if (job.status == ExportJobStatus.FAILED || job.status == ExportJobStatus.CANCELLED) {
                         TextButton(onClick = onRetry) {
-                            Text("Retry", fontSize = 11.5.sp, color = colors.accentPrimary, fontWeight = FontWeight.Bold)
+                            Text("Retry", fontSize = 12.sp, color = colors.accentPrimary, fontWeight = FontWeight.Bold)
                         }
                     }
                     TextButton(onClick = onRemove) {
-                        Text("Remove", fontSize = 11.5.sp, color = colors.textMuted)
+                        Text("Remove", fontSize = 12.sp, color = colors.textMuted)
                     }
                 }
             }
@@ -1025,7 +1025,7 @@ private fun ExportHistoryRowCard(
                 )
                 Text(
                     text = item.status.label.uppercase(Locale.US),
-                    fontSize = 9.5.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = statusColor,
                     maxLines = 1,
@@ -1043,7 +1043,7 @@ private fun ExportHistoryRowCard(
                     }
                     append(" • $dateStr")
                 },
-                fontSize = 10.5.sp,
+                fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 color = colors.textMuted
             )
@@ -1051,12 +1051,12 @@ private fun ExportHistoryRowCard(
             if (item.isFileMissing) {
                 Text(
                     text = "This file was moved or deleted externally.",
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     color = colors.warn
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDelete) {
-                        Text("Remove Entry", fontSize = 11.5.sp, color = colors.bad)
+                        Text("Remove Entry", fontSize = 12.sp, color = colors.bad)
                     }
                 }
             } else {
@@ -1071,7 +1071,7 @@ private fun ExportHistoryRowCard(
                     ) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Open", fontSize = 11.5.sp, maxLines = 1, softWrap = false)
+                        Text("Open", fontSize = 12.sp, maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(
                         onClick = onShare,
@@ -1080,7 +1080,7 @@ private fun ExportHistoryRowCard(
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Share", fontSize = 11.5.sp, maxLines = 1, softWrap = false)
+                        Text("Share", fontSize = 12.sp, maxLines = 1, softWrap = false)
                     }
                     IconButton(onClick = onLocate) {
                         Icon(Icons.Default.FolderOpen, contentDescription = "Locate File", tint = colors.textMuted, modifier = Modifier.size(18.dp))
@@ -1320,7 +1320,7 @@ private fun DiagnosticSubCard(
                     Icon(Icons.Default.Speed, contentDescription = null, tint = badgeColor, modifier = Modifier.size(14.dp))
                     Text(
                         text = title,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 0.5.sp,
                         color = badgeColor,
@@ -1334,7 +1334,7 @@ private fun DiagnosticSubCard(
                 ) {
                     Text(
                         text = badgeText,
-                        fontSize = 9.5.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = badgeColor,
                         maxLines = 1,

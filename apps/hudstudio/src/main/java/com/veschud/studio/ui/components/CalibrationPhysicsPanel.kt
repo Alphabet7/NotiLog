@@ -109,7 +109,7 @@ fun CalibrationPhysicsPanel(
                         } else {
                             String.format(Locale.US, "%.0fV nominal pack", cfg.seriesCells * 3.6)
                         },
-                        fontSize = 11.5.sp,
+                        fontSize = 12.sp,
                         color = colors.statusGood
                     )
                 }
@@ -191,7 +191,7 @@ fun CalibrationPhysicsPanel(
                             } else {
                                 refVideo.statusNote.ifBlank { "Video permission expired — tap Relink." }
                             },
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = if (refVideo.isAccessible) colors.textMuted else colors.warn
                         )
                         Row(
@@ -203,7 +203,7 @@ fun CalibrationPhysicsPanel(
                                 shape = RoundedCornerShape(9.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text(if (refVideo.isAccessible) "Change" else "Relink", fontSize = 11.5.sp, color = colors.accentPrimary)
+                                Text(if (refVideo.isAccessible) "Change" else "Relink", fontSize = 12.sp, color = colors.accentPrimary)
                             }
                             OutlinedButton(
                                 onClick = { viewModel.clearReferenceVideo() },
@@ -211,7 +211,7 @@ fun CalibrationPhysicsPanel(
                             ) {
                                 Icon(Icons.Default.Clear, contentDescription = "Remove Video", tint = colors.bad, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Remove", fontSize = 11.5.sp, color = colors.bad)
+                                Text("Remove", fontSize = 12.sp, color = colors.bad)
                             }
                         }
                     }
@@ -236,7 +236,7 @@ fun CalibrationPhysicsPanel(
                             shape = RoundedCornerShape(9.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(label, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
+                            Text(label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -250,7 +250,7 @@ fun CalibrationPhysicsPanel(
                             shape = RoundedCornerShape(9.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(label, fontSize = 11.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
+                            Text(label, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -267,13 +267,13 @@ fun CalibrationPhysicsPanel(
                     ) {
                         Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Align Peak to Here", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("Align Peak to Here", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(
                         onClick = { doHaptic(); viewModel.setTelemetrySyncOffset(0.0) },
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Reset", fontSize = 11.5.sp)
+                        Text("Reset", fontSize = 12.sp)
                     }
                 }
             }
@@ -395,7 +395,7 @@ fun CalibrationPhysicsPanel(
 
             HairlineDivider()
 
-            Text("Gauge Peak Scales (0 = Auto)", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
+            Text("Gauge Peak Scales (0 = Auto)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
             NumericStepperRow(
                 label = "Max Speed Scale",
                 valueText = if (cfg.manualScaleMaxSpeed == 0) "AUTO (${stats.statMaxSpeed.roundToInt()})" else "${cfg.manualScaleMaxSpeed} ${cfg.speedUnit}",
@@ -447,7 +447,7 @@ fun CalibrationPhysicsPanel(
 
             HairlineDivider()
 
-            Text("Thermal & Duty Alerts", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = colors.accentSecondary)
+            Text("Thermal & Duty Alerts", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentSecondary)
             NumericStepperRow(
                 label = "Controller Warning",
                 valueText = String.format(Locale.US, "%.0f °C", cfg.mosTempWarn),
@@ -503,7 +503,7 @@ fun CalibrationPhysicsPanel(
                 Text(
                     text = channelSummary,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     color = colors.textMain
                 )
             }
