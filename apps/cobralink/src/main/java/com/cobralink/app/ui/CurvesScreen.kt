@@ -117,6 +117,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
     val curveError by viewModel.curveErrorMessage.collectAsState()
     val matched by viewModel.matchedController.collectAsState()
     val writeBlocked by viewModel.writeBlockedReason.collectAsState()
+    val swipeLock = LocalPagerSwipeLock.current
 
     var selectedKind by remember { mutableStateOf(CobraCurveKind.FORWARD) }
     var selectedPointIdx by remember(selectedKind) { mutableIntStateOf(-1) }
@@ -481,7 +482,10 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                 controlPoints = activePoints,
                 selectedPointIdx = safeSelectedIdx,
                 enabled = !isBusy,
-                onTouchStateChanged = { touching -> isGraphTouching = touching },
+                onTouchStateChanged = { touching ->
+                    isGraphTouching = touching
+                    swipeLock.value = touching
+                },
                 onSelectPoint = { selectedPointIdx = it },
                 onPointsChanged = { newPts, newSelIdx ->
                     selectedPointIdx = newSelIdx

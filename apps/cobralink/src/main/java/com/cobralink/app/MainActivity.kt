@@ -2,6 +2,7 @@ package com.cobralink.app
 
 import android.widget.Toast
 import com.cobralink.app.ui.LocalPageBackEnabled
+import com.cobralink.app.ui.LocalPagerSwipeLock
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -755,6 +756,7 @@ private fun CobraLinkRoot(
                 }
             }
 
+            val pagerSwipeLocked = remember { mutableStateOf(false) }
             // Back from any other tab returns to Connect (the app's main screen) before the app exits.
             BackHandler(enabled = pagerState.currentPage != 0 && !showAppSettings && !showHobbyWingLab) {
                 coroutineScope.launch { pagerState.animateScrollToPage(0) }
@@ -763,8 +765,8 @@ private fun CobraLinkRoot(
                 state = pagerState,
                 modifier = Modifier.weight(1f),
                 beyondViewportPageCount = 1,
-                // Tabs switch by tapping the bar: swiping fought the curve editor and settings sliders.
-                userScrollEnabled = false
+                // Swipe between tabs, except while a finger is on the curve graph (that drag edits the curve).
+                userScrollEnabled = !pagerSwipeLocked.value
             ) { page ->
                 // Read pager offset inside graphicsLayer so swiping runs in the Render/Draw phase with ZERO recompositions!
                 Box(
@@ -781,7 +783,8 @@ private fun CobraLinkRoot(
                         }
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(
-                        LocalPageBackEnabled provides (page == pagerState.currentPage && !showAppSettings && !showHobbyWingLab)
+                        LocalPageBackEnabled provides (page == pagerState.currentPage && !showAppSettings && !showHobbyWingLab),
+                        LocalPagerSwipeLock provides pagerSwipeLocked
                     ) {
                     when (page) {
                         0 -> ConnectScreen(

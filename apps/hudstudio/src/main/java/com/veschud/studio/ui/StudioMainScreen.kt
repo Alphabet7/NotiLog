@@ -631,8 +631,6 @@ fun StudioMainScreen(
                             HorizontalPager(
                                 state = pagerState,
                                 beyondViewportPageCount = 1,
-                                // Tabs switch from the tab bar; swiping fought the many sliders on these pages.
-                                userScrollEnabled = false,
                                 modifier = Modifier
                                     .weight(0.54f)
                                     .fillMaxHeight()
@@ -688,8 +686,6 @@ fun StudioMainScreen(
                         HorizontalPager(
                             state = pagerState,
                             beyondViewportPageCount = 1,
-                                // Tabs switch from the tab bar; swiping fought the many sliders on these pages.
-                                userScrollEnabled = false,
                             modifier = Modifier.fillMaxSize()
                         ) { tabIdx ->
                             val pageScrollState = rememberScrollState()
