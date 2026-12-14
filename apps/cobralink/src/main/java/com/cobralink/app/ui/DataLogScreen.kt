@@ -150,9 +150,8 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "PSOC data logs",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed,
+                            text = "Data logs",
+                            style = androidx.compose.material3.MaterialTheme.typography.headlineMedium,
                             color = CobraColors.TextPrimary
                         )
                         Text(
@@ -164,7 +163,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         CompactPillToggle(
-                            label = if (useFastLarge) "128B Fast" else "8B Safe",
+                            label = if (useFastLarge) "Fast transfer" else "Safe transfer",
                             selected = useFastLarge,
                             accent = CobraColors.InfoBlue,
                             onClick = {
@@ -183,7 +182,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                             Icon(
                                 imageVector = Icons.Default.FolderOpen,
                                 contentDescription = "Open Downloads/CobraLink",
-                                tint = CobraColors.Amber,
+                                tint = CobraColors.TextSecondary,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -451,8 +450,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                         text = "ON COBRA 5HV (${escSessions.size})",
                         color = CobraColors.CobraGreen,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp
+                        fontWeight = FontWeight.Bold
                     )
                     if (escSessions.size >= 1) {
                         OutlinedButton(
@@ -801,8 +799,7 @@ private fun SpeedGearingCard(
                     text = "Estimated ground speed",
                     color = CobraColors.InfoBlue,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.7.sp
+                    fontWeight = FontWeight.Bold
                 )
             }
             Text(
@@ -952,8 +949,7 @@ private fun RunComparisonCard(
                     text = "RUN COMPARISON (A vs b)",
                     color = CobraColors.CobraGreen,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.7.sp
+                    fontWeight = FontWeight.Bold
                 )
             }
             IconButton(onClick = onClear, modifier = Modifier.size(24.dp)) {
@@ -1164,7 +1160,7 @@ private fun StatCard(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent, letterSpacing = 0.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(2.dp))
         Text(primary, fontFamily = FontFamily.Monospace, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = CobraColors.TextPrimary, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(1.dp))

@@ -249,7 +249,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
             }
 
             Spacer(Modifier.height(10.dp))
-            EscSafetyPanel(viewModel, showBlocked = groups.isNotEmpty() && !isPreviewMode)
+            EscSafetyPanel(viewModel, showBlocked = groups.isNotEmpty() && !isPreviewMode, showLoad = rawBytes != null && !isPreviewMode)
 
             if (groups.isEmpty()) {
                 Column(
@@ -561,8 +561,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                     text = "QUICK TUNES (1-TAP STAGE)",
                     color = CobraColors.CobraGreen,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp
+                    fontWeight = FontWeight.Bold
                 )
                 Row(
                     modifier = Modifier

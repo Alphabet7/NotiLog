@@ -196,8 +196,7 @@ fun AppSettingsScreen(
                                 text = "Theme style",
                                 fontFamily = FontFamily.Monospace,
                                 color = CobraColors.TextMuted,
-                                fontSize = 11.sp,
-                                letterSpacing = 0.8.sp
+                                fontSize = 11.sp
                             )
                             EditorialSegmentedControl(
                                 options = listOf(
@@ -217,8 +216,7 @@ fun AppSettingsScreen(
                                 text = "Appearance mode",
                                 fontFamily = FontFamily.Monospace,
                                 color = CobraColors.TextMuted,
-                                fontSize = 11.sp,
-                                letterSpacing = 0.8.sp
+                                fontSize = 11.sp
                             )
                             EditorialSegmentedControl(
                                 options = listOf(

@@ -538,11 +538,9 @@ fun PitToolsLaunchCard(
                 modifier = Modifier.size(15.dp)
             )
             Text(
-                text = "TRACKSIDE PIT TOOLS (OFFLINE)",
-                color = CobraColors.TextMuted,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp
+                text = "Pit tools",
+                style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                color = CobraColors.TextSecondary
             )
         }
         Row(
@@ -1500,8 +1498,7 @@ private fun CastleBeepLedReferencePanel() {
             text = "CASTLE ESC LED & ERROR CODES",
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            color = CobraColors.TextMuted,
-            letterSpacing = 0.7.sp
+            color = CobraColors.TextMuted
         )
         for ((pattern, color, desc) in codes) {
             Row(
@@ -1531,8 +1528,7 @@ private fun CastleBeepLedReferencePanel() {
             text = "Castle throttle calibration",
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            color = CobraColors.CobraGreen,
-            letterSpacing = 0.7.sp
+            color = CobraColors.CobraGreen
         )
         Row(
             modifier = Modifier
@@ -1696,8 +1692,7 @@ fun RunHealthDiagnosisCard(
                     text = "Run health diagnosis",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = CobraColors.TextPrimary,
-                    letterSpacing = 0.6.sp
+                    color = CobraColors.TextPrimary
                 )
             }
             Text(

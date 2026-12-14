@@ -561,11 +561,9 @@ fun ConnectScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Offline preview",
-                    color = CobraColors.TextMuted,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp
+                    text = "Try it without an ESC",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = CobraColors.TextSecondary
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),

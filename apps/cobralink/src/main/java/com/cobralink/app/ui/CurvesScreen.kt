@@ -255,7 +255,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
             }
 
             // Active Transfer Progress Bar
-            EscSafetyPanel(viewModel, showBlocked = draftBytes != null && !isPreview)
+            EscSafetyPanel(viewModel, showBlocked = draftBytes != null && !isPreview, showLoad = baselineBytes != null && !isPreview)
 
             if (isBusy && (busyMsg != null || transferFrac != null)) {
                 Column(
@@ -600,8 +600,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                             text = "Quick expo",
                             color = CobraColors.TextMuted,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.7.sp
+                            fontWeight = FontWeight.Bold
                         )
                         val expoPct = (expoSliderVal * 100f).roundToInt()
                         Text(
@@ -650,8 +649,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                             text = "Mode",
                             color = CobraColors.TextMuted,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp
+                            fontWeight = FontWeight.Bold
                         )
                         for (mode in CurveInterpolation.entries) {
                             val sel = activeInterp == mode
@@ -721,8 +719,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                         text = "Presets",
                         color = CobraColors.TextMuted,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp
+                        fontWeight = FontWeight.Bold
                     )
                     for (preset in CurvePreset.entries) {
                         Box(

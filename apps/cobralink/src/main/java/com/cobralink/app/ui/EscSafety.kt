@@ -42,7 +42,7 @@ import com.cobralink.app.ui.theme.CobraColors
  *  - "Load backup" to stage a CobraLink .bin backup as reviewable, unsaved edits.
  */
 @Composable
-fun EscSafetyPanel(viewModel: CobraLinkViewModel, showBlocked: Boolean, modifier: Modifier = Modifier) {
+fun EscSafetyPanel(viewModel: CobraLinkViewModel, showBlocked: Boolean, modifier: Modifier = Modifier, showLoad: Boolean = true) {
     val blocked by viewModel.writeBlockedReason.collectAsState()
     val pending by viewModel.pendingRestore.collectAsState()
     val isBusy by viewModel.isBusy.collectAsState()
@@ -79,7 +79,7 @@ fun EscSafetyPanel(viewModel: CobraLinkViewModel, showBlocked: Boolean, modifier
                 body = blocked!!
             )
         }
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+        if (showLoad) Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("application/octet-stream", "*/*")) },
                 enabled = !isBusy
@@ -103,8 +103,7 @@ private fun Notice(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(color.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
-            .border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            .background(color.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
             .padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
