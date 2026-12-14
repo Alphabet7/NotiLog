@@ -141,7 +141,7 @@ fun AppSettingsScreen(
                 Spacer(Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "App Settings",
+                        text = "App settings",
                         color = CobraColors.TextPrimary,
                         fontSize = 17.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed,
                         fontWeight = FontWeight.Bold,
@@ -251,13 +251,13 @@ fun AppSettingsScreen(
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "AMOLED Pure Black",
+                                            text = "AMOLED pure black",
                                             color = CobraColors.TextPrimary,
                                             fontSize = 13.5.sp,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         Text(
-                                            text = "True #000000 black in Dark & System Night mode",
+                                            text = "True #000000 black in dark & system night mode",
                                             color = CobraColors.TextSecondary,
                                             fontSize = 12.sp
                                         )
@@ -290,7 +290,7 @@ fun AppSettingsScreen(
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = "Material You Dynamic Color",
+                                                text = "Material You dynamic color",
                                                 color = CobraColors.TextPrimary,
                                                 fontSize = 13.5.sp,
                                                 fontWeight = FontWeight.SemiBold
@@ -373,7 +373,7 @@ fun AppSettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     EditorialSectionHeader(
                         index = "02",
-                        title = "Bluetooth & Preferences",
+                        title = "Bluetooth & preferences",
                         metadata = "v${BuildConfig.VERSION_NAME}"
                     )
                     Surface(
@@ -399,13 +399,13 @@ fun AppSettingsScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Auto-Scan on App Launch",
+                                        text = "Auto-Scan on app launch",
                                         color = CobraColors.TextPrimary,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = "Off by default — Auto-Connect still links when you tap Scan",
+                                        text = "Off by default — Auto-Connect still links when you tap scan",
                                         color = CobraColors.TextSecondary,
                                         fontSize = 12.sp
                                     )
@@ -438,7 +438,7 @@ fun AppSettingsScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Crisp Tactile Haptics",
+                                        text = "Crisp tactile haptics",
                                         color = CobraColors.TextPrimary,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -477,7 +477,7 @@ fun AppSettingsScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Fast Update Checks (15m)",
+                                        text = "Fast update checks (15m)",
                                         color = CobraColors.TextPrimary,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -524,7 +524,7 @@ fun AppSettingsScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Software Updates",
+                                        text = "Software updates",
                                         color = CobraColors.TextPrimary,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -565,7 +565,7 @@ fun AppSettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     EditorialSectionHeader(
                         index = "03",
-                        title = "App Icon",
+                        title = "App icon",
                         metadata = activeIcon.displayName.uppercase()
                     )
 
@@ -591,7 +591,7 @@ fun AppSettingsScreen(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Auto-Switch Icon with Theme",
+                                    text = "Auto-Switch icon with theme",
                                     color = CobraColors.TextPrimary,
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -630,7 +630,7 @@ fun AppSettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     EditorialSectionHeader(
                         index = "04",
-                        title = "Diagnostics & Support",
+                        title = "Diagnostics & support",
                         metadata = "04 / 04"
                     )
                     Surface(
@@ -659,7 +659,7 @@ fun AppSettingsScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Copy Full Debug Report",
+                                        text = "Copy full debug report",
                                         color = CobraColors.TextPrimary,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -699,7 +699,7 @@ fun AppSettingsScreen(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        text = "BLE OTA (F1F0/F2F0) · Classic + HBUS · 115+ Car ESCs",
+                                        text = "BLE OTA (F1F0/F2F0) · classic + HBUS · 115+ car ESCs",
                                         color = CobraColors.TextSecondary,
                                         fontSize = 12.sp
                                     )
@@ -741,7 +741,7 @@ fun AppSettingsScreen(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "About & Support CobraLink",
+                                        text = "About & support CobraLink",
                                         color = CobraColors.TextPrimary,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold

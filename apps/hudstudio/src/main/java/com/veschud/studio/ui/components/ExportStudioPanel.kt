@@ -166,7 +166,7 @@ fun ExportStudioPanel(
     ) {
         // 1. Top Export Output Summary & Render Card (v2.1 clean visual layout)
         StudioGroupedSection(
-            title = "Render & Export",
+            title = "Render & export",
             accentColor = colors.accentPrimary,
             trailingHint = if (config.exportBgMode == "green") "Green Screen" else "No BG"
         ) {
@@ -353,7 +353,7 @@ fun ExportStudioPanel(
                                     Icon(Icons.Default.Bolt, contentDescription = null, tint = colors.accentSecondary, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(4.dp))
                                     Text(
-                                        text = "Quick 2s Peak",
+                                        text = "Quick 2s peak",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = colors.accentSecondary,
@@ -497,7 +497,7 @@ fun ExportStudioPanel(
             ExportPreset.builtInPresets + config.customPresets
         }
         StudioGroupedSection(
-            title = "Export Presets",
+            title = "Export presets",
             accentColor = colors.accentPrimary,
             trailingHint = allPresets.firstOrNull { it.id == config.selectedPresetId }?.name ?: fmt.shortBadge
         ) {
@@ -585,7 +585,7 @@ fun ExportStudioPanel(
             onToggle = { exportsManagerExpanded = !exportsManagerExpanded }
         ) {
             if (uiState.exportQueue.isNotEmpty()) {
-                Text("Render Queue", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
+                Text("Render queue", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
                 uiState.exportQueue.forEach { job ->
                     QueueJobRowCard(
                         job = job,
@@ -605,7 +605,7 @@ fun ExportStudioPanel(
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Clear Finished Jobs", fontSize = 12.sp)
+                        Text("Clear finished jobs", fontSize = 12.sp)
                     }
                 }
                 HairlineDivider()
@@ -625,7 +625,7 @@ fun ExportStudioPanel(
                 TextButton(onClick = onRefreshHistory) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Verify Files", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Verify files", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -650,7 +650,7 @@ fun ExportStudioPanel(
 
         // 5. Pro Format, Scope & Quality Settings
         ProgressiveSectionCard(
-            title = "Pro Format & Quality",
+            title = "Pro format & quality",
             summary = if (config.advancedMode) {
                 "${fmt.shortBadge} • ${config.panelResMode.uppercase(Locale.US)} • ${config.videoBitrateMbps} Mbps • AA ${config.antiAliasingLevel}x"
             } else {
@@ -664,7 +664,7 @@ fun ExportStudioPanel(
             var formatMenuExpanded by remember { mutableStateOf(false) }
             val activeFormatIdx = allFormats.indexOfFirst { it.id == config.exportFormatId }.coerceAtLeast(0)
             StudioDropdownRow(
-                label = "File Format & Codec",
+                label = "File format & codec",
                 selectedText = allFormats[activeFormatIdx].label,
                 expanded = formatMenuExpanded,
                 onExpandedChange = { formatMenuExpanded = it },
@@ -685,7 +685,7 @@ fun ExportStudioPanel(
                 )
             }
 
-            Text("Export Scope", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+            Text("Export scope", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Tight Panel Crop", "Full 16:9 Canvas"),
                 selectedIndex = if (config.exportScope == "full_frame") 1 else 0,
@@ -695,7 +695,7 @@ fun ExportStudioPanel(
             )
 
             if (config.exportScope == "panel_only") {
-                Text("Panel Resolution Mode", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+                Text("Panel resolution mode", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
                 val resModes = listOf("1080p" to "1080p Fit", "2x" to "2x Hi-DPI", "native" to "1x Native", "custom" to "Custom")
                 StudioSegmentedControl(
                     options = resModes.map { it.second },
@@ -706,13 +706,13 @@ fun ExportStudioPanel(
                 )
                 if (config.panelResMode == "custom") {
                     NumericStepperRow(
-                        label = "Custom Width (px)",
+                        label = "Custom width (px)",
                         valueText = "${config.customExportW} px",
                         onDecrement = { onUpdateConfig(false) { it.copy(customExportW = (it.customExportW - 64).coerceIn(320, 3840)) } },
                         onIncrement = { onUpdateConfig(false) { it.copy(customExportW = (it.customExportW + 64).coerceIn(320, 3840)) } }
                     )
                     NumericStepperRow(
-                        label = "Custom Height (px)",
+                        label = "Custom height (px)",
                         valueText = "${config.customExportH} px",
                         onDecrement = { onUpdateConfig(false) { it.copy(customExportH = (it.customExportH - 32).coerceIn(160, 2160)) } },
                         onIncrement = { onUpdateConfig(false) { it.copy(customExportH = (it.customExportH + 32).coerceIn(160, 2160)) } }
@@ -720,13 +720,13 @@ fun ExportStudioPanel(
                 }
             } else {
                 NumericStepperRow(
-                    label = "Full Canvas Width",
+                    label = "Full canvas width",
                     valueText = "${config.fullCanvasW} px",
                     onDecrement = { onUpdateConfig(false) { it.copy(fullCanvasW = (it.fullCanvasW - 128).coerceIn(640, 3840)) } },
                     onIncrement = { onUpdateConfig(false) { it.copy(fullCanvasW = (it.fullCanvasW + 128).coerceIn(640, 3840)) } }
                 )
                 NumericStepperRow(
-                    label = "Full Canvas Height",
+                    label = "Full canvas height",
                     valueText = "${config.fullCanvasH} px",
                     onDecrement = { onUpdateConfig(false) { it.copy(fullCanvasH = (it.fullCanvasH - 64).coerceIn(360, 2160)) } },
                     onIncrement = { onUpdateConfig(false) { it.copy(fullCanvasH = (it.fullCanvasH + 64).coerceIn(360, 2160)) } }
@@ -735,7 +735,7 @@ fun ExportStudioPanel(
 
             if (fmt.isVideo) {
                 ExpressiveSliderRow(
-                    title = "Target Video Bitrate",
+                    title = "Target video bitrate",
                     valueBadge = "${config.videoBitrateMbps} Mbps",
                     value = config.videoBitrateMbps.toFloat(),
                     valueRange = 4f..60f,
@@ -744,7 +744,7 @@ fun ExportStudioPanel(
             }
 
             ExpressiveSliderRow(
-                title = "Render Quality",
+                title = "Render quality",
                 valueBadge = "${config.exportQualityPct}%",
                 value = config.exportQualityPct.toFloat(),
                 valueRange = 60f..100f,
@@ -759,13 +759,13 @@ fun ExportStudioPanel(
             )
 
             StudioToggleRow(
-                title = "Lossless Alpha / Crisp Edges",
+                title = "Lossless alpha / crisp edges",
                 checked = config.exportLossless,
                 onCheckedChange = { c -> onUpdateConfig(false) { it.copy(exportLossless = c) } }
             )
 
             StudioToggleRow(
-                title = "Open Share Sheet After Export",
+                title = "Open share sheet after export",
                 checked = config.autoShareAfterExport,
                 onCheckedChange = { c -> onUpdateConfig(false) { it.copy(autoShareAfterExport = c) } }
             )
@@ -776,7 +776,7 @@ fun ExportStudioPanel(
                     val cleaned = typed.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(24)
                     onUpdateConfig(false) { it.copy(fileNamingPrefix = cleaned.ifBlank { "VESC_HUD" }) }
                 },
-                label = { Text("Export Filename Prefix", fontSize = 12.sp) },
+                label = { Text("Export filename prefix", fontSize = 12.sp) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -787,12 +787,12 @@ fun ExportStudioPanel(
         AlertDialog(
             onDismissRequest = { showSavePresetDialog = false },
             containerColor = colors.bgCard,
-            title = { Text("Save Custom Output Preset", fontWeight = FontWeight.Bold, color = colors.textMain) },
+            title = { Text("Save custom output preset", fontWeight = FontWeight.Bold, color = colors.textMain) },
             text = {
                 OutlinedTextField(
                     value = newPresetName,
                     onValueChange = { newPresetName = it.take(36) },
-                    label = { Text("Preset Name") },
+                    label = { Text("Preset name") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -802,7 +802,7 @@ fun ExportStudioPanel(
                     onSaveCustomPreset(newPresetName.ifBlank { "Custom Preset" })
                     showSavePresetDialog = false
                 }) {
-                    Text("Save Preset", color = colors.accentPrimary, fontWeight = FontWeight.Bold)
+                    Text("Save preset", color = colors.accentPrimary, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -818,7 +818,7 @@ fun ExportStudioPanel(
         AlertDialog(
             onDismissRequest = onDismissStorageWarning,
             containerColor = colors.bgCard,
-            title = { Text("Low Storage Space Warning", fontWeight = FontWeight.ExtraBold, color = colors.warn) },
+            title = { Text("Low storage space warning", fontWeight = FontWeight.ExtraBold, color = colors.warn) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -833,7 +833,7 @@ fun ExportStudioPanel(
             },
             confirmButton = {
                 TextButton(onClick = onConfirmStorageWarning) {
-                    Text("Render Anyway", color = colors.warn, fontWeight = FontWeight.Bold)
+                    Text("Render anyway", color = colors.warn, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -849,7 +849,7 @@ fun ExportStudioPanel(
         AlertDialog(
             onDismissRequest = { locatePathDialogItem = null },
             containerColor = colors.bgCard,
-            title = { Text("Export File Location", fontWeight = FontWeight.Bold, color = colors.textMain) },
+            title = { Text("Export file location", fontWeight = FontWeight.Bold, color = colors.textMain) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     CleanMetricRow("Filename", item.name, monospaceValue = false)
@@ -1053,7 +1053,7 @@ private fun ExportHistoryRowCard(
                 )
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDelete) {
-                        Text("Remove Entry", fontSize = 12.sp, color = colors.bad)
+                        Text("Remove entry", fontSize = 12.sp, color = colors.bad)
                     }
                 }
             } else {
@@ -1120,7 +1120,7 @@ private fun LivePerformanceDetailsSection(
         )
     }
     ProgressiveSectionCard(
-        title = "Performance Details",
+        title = "Performance details",
         summary = perfSummary,
         accentColor = colors.accentSecondary,
         expanded = expanded,

@@ -623,7 +623,7 @@ private fun CobraLinkRoot(
             onCopyDebugReport = {
                 val report = viewModel.buildFullDiagnosticReport()
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("CobraLink Debug Report", report))
+                cm.setPrimaryClip(ClipData.newPlainText("CobraLink debug report", report))
                 viewModel.postBanner("Debug report copied to clipboard")
             },
             onOpenAboutDonate = {

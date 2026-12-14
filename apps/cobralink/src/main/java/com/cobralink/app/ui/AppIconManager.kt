@@ -35,7 +35,7 @@ object AppIconManager {
         id = "official",
         aliasClassName = "com.cobralink.app.LauncherOfficial",
         displayName = "Black Cobra",
-        subtitle = "Obsidian black snake · Dark & Black themes",
+        subtitle = "Obsidian black snake · dark & black themes",
         category = AppIconCategory.DARK,
         previewResId = R.drawable.ic_app_preview_official,
         accentColor = Color(0xFFD946EF)
@@ -47,7 +47,7 @@ object AppIconManager {
         id = "white_cobra",
         aliasClassName = "com.cobralink.app.LauncherWhiteCobra",
         displayName = "White Cobra",
-        subtitle = "Pearl white snake · White & Day themes",
+        subtitle = "Pearl white snake · white & day themes",
         category = AppIconCategory.LIGHT,
         previewResId = R.drawable.ic_app_preview_white_cobra,
         accentColor = Color(0xFF9333EA)

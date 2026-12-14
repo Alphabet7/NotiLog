@@ -81,7 +81,7 @@ fun CalibrationPhysicsPanel(
     ) {
         // 1. Simple Everyday Setup: Battery Pack Size
         StudioGroupedSection(
-            title = "Battery Pack",
+            title = "Battery pack",
             accentColor = colors.statusGood,
             trailingHint = "${cfg.seriesCells}S • ${(cfg.seriesCells * 3.6).roundToInt()}V"
         ) {
@@ -92,7 +92,7 @@ fun CalibrationPhysicsPanel(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = "Battery Cells in Series",
+                        text = "Battery cells in series",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.textMain
@@ -134,7 +134,7 @@ fun CalibrationPhysicsPanel(
 
         // 2. Contextual Video Overlay & Sync (Sync offset nudge buttons ONLY appear when a video is linked)
         ProgressiveSectionCard(
-            title = "Ride Video Overlay",
+            title = "Ride video overlay",
             summary = if (refVideo == null) {
                 "Optional • Sync gauge with POV video"
             } else if (!refVideo.isAccessible) {
@@ -154,7 +154,7 @@ fun CalibrationPhysicsPanel(
                 ) {
                     Icon(Icons.Default.Videocam, contentDescription = null, tint = colors.accentPrimary, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Choose Ride Video", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
+                    Text("Choose ride video", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
                 }
             } else {
                 Surface(
@@ -267,7 +267,7 @@ fun CalibrationPhysicsPanel(
                     ) {
                         Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Align Peak to Here", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Text("Align peak to here", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(
                         onClick = { doHaptic(); viewModel.setTelemetrySyncOffset(0.0) },
@@ -282,7 +282,7 @@ fun CalibrationPhysicsPanel(
         // 3. Pro Calibration & Technical Tuning Wall (Hidden behind clean collapsible Pro gate unless unlocked)
         val emaPct = (cfg.emaSmoothing * 100).roundToInt()
         ProgressiveSectionCard(
-            title = "Pro Calibration & Physics",
+            title = "Pro calibration & physics",
             summary = if (advancedPhysicsExpanded) {
                 "${cfg.targetFps} FPS • Smoothing $emaPct% • ${if (cfg.speedOverrideEnabled) "ERPM Speed" else "Logged Speed"}"
             } else {
@@ -293,7 +293,7 @@ fun CalibrationPhysicsPanel(
             onToggle = { advancedPhysicsExpanded = !advancedPhysicsExpanded }
         ) {
             Text(
-                text = "Frame Rate",
+                text = "Frame rate",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textMuted
             )
@@ -311,7 +311,7 @@ fun CalibrationPhysicsPanel(
             )
 
             ExpressiveSliderRow(
-                title = "Data Smoothing (EMA)",
+                title = "Data smoothing (EMA)",
                 subtitle = "Smooths noisy current & speed spikes",
                 valueBadge = "$emaPct%",
                 value = emaPct.toFloat(),
@@ -326,7 +326,7 @@ fun CalibrationPhysicsPanel(
             HairlineDivider()
 
             StudioToggleRow(
-                title = "Calculate Speed from ERPM",
+                title = "Calculate speed from ERPM",
                 subtitle = "Override logged GPS speed using wheel & gear ratio",
                 checked = cfg.speedOverrideEnabled,
                 onCheckedChange = { v ->
@@ -343,7 +343,7 @@ fun CalibrationPhysicsPanel(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     NumericStepperRow(
-                        label = "Wheel Diameter (mm)",
+                        label = "Wheel diameter (mm)",
                         valueText = String.format(Locale.US, "%.0f mm", cfg.wheelDiameterMm),
                         onDecrement = {
                             doHaptic()
@@ -359,7 +359,7 @@ fun CalibrationPhysicsPanel(
                         }
                     )
                     NumericStepperRow(
-                        label = "Gear Ratio",
+                        label = "Gear ratio",
                         valueText = String.format(Locale.US, "%.2f : 1", cfg.gearRatio),
                         onDecrement = {
                             doHaptic()
@@ -375,7 +375,7 @@ fun CalibrationPhysicsPanel(
                         }
                     )
                     NumericStepperRow(
-                        label = "Motor Poles",
+                        label = "Motor poles",
                         valueText = "${cfg.motorPoles}p",
                         onDecrement = {
                             doHaptic()
@@ -395,9 +395,9 @@ fun CalibrationPhysicsPanel(
 
             HairlineDivider()
 
-            Text("Gauge Peak Scales (0 = Auto)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
+            Text("Gauge peak scales (0 = auto)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
             NumericStepperRow(
-                label = "Max Speed Scale",
+                label = "Max speed scale",
                 valueText = if (cfg.manualScaleMaxSpeed == 0) "AUTO (${stats.statMaxSpeed.roundToInt()})" else "${cfg.manualScaleMaxSpeed} ${cfg.speedUnit}",
                 onDecrement = {
                     doHaptic()
@@ -413,7 +413,7 @@ fun CalibrationPhysicsPanel(
                 }
             )
             NumericStepperRow(
-                label = "Max Battery Amps",
+                label = "Max battery amps",
                 valueText = if (cfg.manualScaleMaxBat == 0) "AUTO (${stats.statMaxBatAmps.roundToInt()}A)" else "${cfg.manualScaleMaxBat}A",
                 onDecrement = {
                     doHaptic()
@@ -429,7 +429,7 @@ fun CalibrationPhysicsPanel(
                 }
             )
             NumericStepperRow(
-                label = "Max Phase Amps",
+                label = "Max phase amps",
                 valueText = if (cfg.manualScaleMaxPhase == 0) "AUTO (${stats.statMaxMotAmps.roundToInt()}A)" else "${cfg.manualScaleMaxPhase}A",
                 onDecrement = {
                     doHaptic()
@@ -447,9 +447,9 @@ fun CalibrationPhysicsPanel(
 
             HairlineDivider()
 
-            Text("Thermal & Duty Alerts", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentSecondary)
+            Text("Thermal & duty alerts", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentSecondary)
             NumericStepperRow(
-                label = "Controller Warning",
+                label = "Controller warning",
                 valueText = String.format(Locale.US, "%.0f °C", cfg.mosTempWarn),
                 onDecrement = {
                     doHaptic()
@@ -461,7 +461,7 @@ fun CalibrationPhysicsPanel(
                 }
             )
             NumericStepperRow(
-                label = "Motor Warning",
+                label = "Motor warning",
                 valueText = String.format(Locale.US, "%.0f °C", cfg.motTempWarn),
                 onDecrement = {
                     doHaptic()
@@ -473,7 +473,7 @@ fun CalibrationPhysicsPanel(
                 }
             )
             NumericStepperRow(
-                label = "Duty Cycle Warning",
+                label = "Duty cycle warning",
                 valueText = String.format(Locale.US, "%.0f %%", cfg.dutyWarn),
                 onDecrement = {
                     doHaptic()
@@ -489,7 +489,7 @@ fun CalibrationPhysicsPanel(
         // 4. Detected CSV Channels (Only shown in Pro Mode so raw column names stay out of the way)
         if (cfg.advancedMode) {
             ProgressiveSectionCard(
-                title = "Detected CSV Channels",
+                title = "Detected CSV channels",
                 summary = "${stats.rowCount} rows • Delimiter '${stats.activeDelimiter}'",
                 levelTag = "PRO",
                 expanded = channelsExpanded,

@@ -270,7 +270,7 @@ fun QuickPreviewDialog(
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Start Full Render",
+                            text = "Start full render",
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,

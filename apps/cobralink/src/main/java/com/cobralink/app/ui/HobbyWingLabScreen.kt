@@ -140,7 +140,7 @@ fun HobbyWingLabScreen(
 
     val copyTrace = {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("HobbyWing Trace", hwViewModel.buildTraceReport()))
+        cm.setPrimaryClip(ClipData.newPlainText("HobbyWing trace", hwViewModel.buildTraceReport()))
         onToast("HobbyWing BLE trace copied to clipboard")
     }
 
@@ -292,7 +292,7 @@ fun HobbyWingLabScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = "BLE OTA Programmer",
+                                    text = "BLE OTA programmer",
                                     color = CobraColors.TextPrimary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
@@ -360,7 +360,7 @@ fun HobbyWingLabScreen(
                                 OutlinedTextField(
                                     value = otaPassword,
                                     onValueChange = { hwViewModel.setOtaPassword(it) },
-                                    label = { Text("OTA Programmer Password (default 000000)") },
+                                    label = { Text("OTA programmer password (default 000000)") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -441,7 +441,7 @@ fun HobbyWingLabScreen(
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = CobraColors.Primary)
                                         ) {
-                                            Text("Open Parameters")
+                                            Text("Open parameters")
                                         }
                                     }
                                 }
@@ -509,7 +509,7 @@ fun HobbyWingLabScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "Bench Demo Mode (No ESC Required)",
+                                    text = "Bench demo mode (No ESC required)",
                                     color = CobraColors.TextPrimary,
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Bold
@@ -527,7 +527,7 @@ fun HobbyWingLabScreen(
                                         },
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Text("MAX6 G2 Demo", color = CobraColors.TextPrimary, fontSize = 12.sp)
+                                        Text("MAX6 G2 demo", color = CobraColors.TextPrimary, fontSize = 12.sp)
                                     }
                                     OutlinedButton(
                                         onClick = {
@@ -536,7 +536,7 @@ fun HobbyWingLabScreen(
                                         },
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Text("XR8 G2S Demo", color = CobraColors.TextPrimary, fontSize = 12.sp)
+                                        Text("XR8 G2S demo", color = CobraColors.TextPrimary, fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -612,7 +612,7 @@ fun HobbyWingLabScreen(
                                     OutlinedTextField(
                                         value = catalogQuery,
                                         onValueChange = { catalogQuery = it },
-                                        label = { Text("Search 115+ HobbyWing Car ESCs...") },
+                                        label = { Text("Search 115+ HobbyWing car ESCs...") },
                                         singleLine = true,
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -751,7 +751,7 @@ fun HobbyWingLabScreen(
                                 ) {
                                     Column {
                                         Text(
-                                            text = "Real-Time Telemetry",
+                                            text = "Real-Time telemetry",
                                             color = CobraColors.TextPrimary,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold
@@ -814,7 +814,7 @@ fun HobbyWingLabScreen(
                                 OutlinedTextField(
                                     value = rawHexInput,
                                     onValueChange = { rawHexInput = it },
-                                    label = { Text("Send Raw Hex to HobbyWing DATA_TX") },
+                                    label = { Text("Send raw hex to HobbyWing DATA_TX") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -824,7 +824,7 @@ fun HobbyWingLabScreen(
                                         colors = ButtonDefaults.buttonColors(containerColor = CobraColors.Primary),
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Text("Send Hex")
+                                        Text("Send hex")
                                     }
                                     OutlinedButton(onClick = { copyTrace() }) {
                                         Text("Copy", color = CobraColors.TextPrimary)

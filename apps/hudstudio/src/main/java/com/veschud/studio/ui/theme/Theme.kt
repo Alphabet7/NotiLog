@@ -254,7 +254,8 @@ fun VescHudStudioTheme(
             textMain = Color(0xFFE9EAEC),
             textMuted = Color(0xFF9CA0A8),
             accentPrimary = customPrimary,
-            accentSecondary = TimelineAmber,
+            // Secondary emphasis is a cool cyan so amber stays the timeline's colour.
+            accentSecondary = Color(0xFF7FD6F5),
             statusGood = ShowtimeEmerald,
             statusWarn = TimelineAmber,
             statusDanger = ShowtimeCrimson
@@ -272,7 +273,7 @@ fun VescHudStudioTheme(
             textMain = Color(0xFF15171A),
             textMuted = Color(0xFF5D626B),
             accentPrimary = if (config.uiAccentOverrideArgb != null) customPrimary else Color(0xFF9E1AB3),
-            accentSecondary = Color(0xFF9A6200),
+            accentSecondary = Color(0xFF00708F),
             statusGood = Color(0xFF09855C),
             statusWarn = Color(0xFF9A6200),
             statusDanger = Color(0xFFD92648)

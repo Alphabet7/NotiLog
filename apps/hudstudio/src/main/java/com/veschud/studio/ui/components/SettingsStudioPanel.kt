@@ -88,12 +88,12 @@ fun SettingsStudioPanel(
     ) {
         // 0. Studio Experience Mode (Simple Clean UI by default vs Pro Mode)
         StudioGroupedSection(
-            title = "Interface Complexity",
+            title = "Interface complexity",
             accentColor = if (config.advancedMode) colors.accentSecondary else colors.good,
             trailingHint = if (config.advancedMode) "Pro Mode" else "Simple"
         ) {
             StudioToggleRow(
-                title = "Pro / Advanced Controls",
+                title = "Pro / advanced controls",
                 subtitle = "Unlocks 12-row telemetry breakdowns, drivetrain calibration, custom encoder settings & live system diagnostics",
                 checked = config.advancedMode,
                 onCheckedChange = { enabled ->
@@ -109,7 +109,7 @@ fun SettingsStudioPanel(
             accentColor = colors.accentPrimary,
             trailingHint = config.appThemeMode.label
         ) {
-            Text("Theme Mode", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+            Text("Theme mode", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Dark", "Light", "System"),
                 selectedIndex = AppThemeMode.entries.indexOf(config.appThemeMode).coerceAtLeast(0),
@@ -122,7 +122,7 @@ fun SettingsStudioPanel(
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 StudioToggleRow(
-                    title = "Material You Dynamic Color",
+                    title = "Material You dynamic color",
                     subtitle = "Adapts chrome accents to your wallpaper",
                     checked = config.useDynamicColor,
                     onCheckedChange = { c ->
@@ -151,7 +151,7 @@ fun SettingsStudioPanel(
                     Spacer(Modifier.width(6.dp))
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Custom App Accent", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                    Text("Custom app accent", fontSize = 12.sp, maxLines = 1, softWrap = false)
                 }
                 if (config.uiAccentOverrideArgb != null) {
                     OutlinedButton(
@@ -169,13 +169,13 @@ fun SettingsStudioPanel(
 
         // 2. Display Scaling, Playback & Haptics
         ProgressiveSectionCard(
-            title = "Display, Playback & Haptics",
+            title = "Display, playback & haptics",
             summary = "UI ${String.format(Locale.US, "%.2fx", config.uiScaleFactor)} • Preview ${if (config.previewRenderQuality >= 2) "120Hz" else "60Hz"} • ${if (config.enableHaptics) "Haptics On" else "Muted"}",
             expanded = perfPrefsExpanded,
             onToggle = { perfPrefsExpanded = !perfPrefsExpanded }
         ) {
             StudioToggleRow(
-                title = "Expressive Material Motion Springs",
+                title = "Expressive Material motion springs",
                 subtitle = "Smooth state & color transitions across tabs",
                 checked = config.enableUiAnimations,
                 onCheckedChange = { c -> onUpdateConfig(false) { it.copy(enableUiAnimations = c) } }
@@ -183,14 +183,14 @@ fun SettingsStudioPanel(
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 StudioToggleRow(
-                    title = "Fast-Scroll Motion Blur",
-                    subtitle = "Directional vertical Gaussian blur with boosted fling speed",
+                    title = "Fast-Scroll motion blur",
+                    subtitle = "Directional vertical gaussian blur with boosted fling speed",
                     checked = config.enableScrollMotionBlur,
                     onCheckedChange = { c -> onUpdateConfig(false) { it.copy(enableScrollMotionBlur = c) } }
                 )
                 if (config.enableScrollMotionBlur) {
                     ExpressiveSliderRow(
-                        title = "Motion Blur Intensity",
+                        title = "Motion blur intensity",
                         valueBadge = "${config.scrollMotionBlurPct}%",
                         value = config.scrollMotionBlurPct.toFloat(),
                         valueRange = 0f..200f,
@@ -203,7 +203,7 @@ fun SettingsStudioPanel(
             }
 
             ExpressiveSliderRow(
-                title = "Interface UI Scale",
+                title = "Interface UI scale",
                 valueBadge = String.format(Locale.US, "%.2fx", config.uiScaleFactor),
                 value = config.uiScaleFactor,
                 valueRange = 0.90f..1.15f,
@@ -214,13 +214,13 @@ fun SettingsStudioPanel(
             )
 
             StudioToggleRow(
-                title = "Compact Interface Density",
+                title = "Compact interface density",
                 subtitle = "Reduces panel padding for dense data monitoring",
                 checked = config.compactDensity,
                 onCheckedChange = { c -> onUpdateConfig(false) { it.copy(compactDensity = c) } }
             )
 
-            Text("Live Preview Refresh Rate", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.textMuted)
+            Text("Live preview refresh rate", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Balanced 60Hz", "Ultra 120Hz"),
                 selectedIndex = if (config.previewRenderQuality >= 2) 1 else 0,
@@ -230,7 +230,7 @@ fun SettingsStudioPanel(
             )
 
             StudioToggleRow(
-                title = "Tactile Haptic Feedback",
+                title = "Tactile haptic feedback",
                 subtitle = "Vibrations for play/pause, sliders, buttons & export alerts",
                 checked = config.enableHaptics,
                 onCheckedChange = { c ->
@@ -243,19 +243,19 @@ fun SettingsStudioPanel(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Test Haptic Pulse", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Test haptic pulse", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             StudioToggleRow(
-                title = "Keep Screen Awake During Playback",
+                title = "Keep screen awake during playback",
                 subtitle = "Prevents screen timeout while reviewing telemetry",
                 checked = config.keepScreenOnDuringPlayback,
                 onCheckedChange = { c -> onUpdateConfig(false) { it.copy(keepScreenOnDuringPlayback = c) } }
             )
 
             StudioToggleRow(
-                title = "Auto-Jump to Peak Pull on CSV Load",
+                title = "Auto-Jump to peak pull on CSV load",
                 subtitle = "Positions playhead near peak electrical pull after importing",
                 checked = config.autoJumpToPeakOnLoad,
                 onCheckedChange = { c -> onUpdateConfig(false) { it.copy(autoJumpToPeakOnLoad = c) } }
@@ -264,7 +264,7 @@ fun SettingsStudioPanel(
 
         // 3. Project Auto-Save, Sample Rides & Reset
         ProgressiveSectionCard(
-            title = "Project Auto-Save, Samples & Reset",
+            title = "Project Auto-Save, samples & reset",
             summary = if (uiState.lastAutoSavedMs > 0L) {
                 "Auto-saved ${SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(uiState.lastAutoSavedMs))} • ${uiState.stats.activeFileName}"
             } else {
@@ -297,7 +297,7 @@ fun SettingsStudioPanel(
             ) {
                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Save Project Snapshot Now", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Save project snapshot now", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
 
             HairlineDivider()
@@ -311,14 +311,14 @@ fun SettingsStudioPanel(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Load 72V Pull", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                    Text("Load 72V pull", fontSize = 12.sp, maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(
                     onClick = { hapticTap(); onLoadCanyonRegen() },
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Load 84V Canyon", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                    Text("Load 84V canyon", fontSize = 12.sp, maxLines = 1, softWrap = false)
                 }
             }
 
@@ -330,7 +330,7 @@ fun SettingsStudioPanel(
             ) {
                 Icon(Icons.Default.RestartAlt, contentDescription = null, tint = colors.bad, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Reset All Studio Settings", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = colors.bad)
+                Text("Reset all Studio settings", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = colors.bad)
             }
 
             if (config.advancedMode) {
@@ -351,7 +351,7 @@ fun SettingsStudioPanel(
                             modifier = Modifier.padding(bottom = 4.dp)
                         ) {
                             Icon(Icons.Default.Info, contentDescription = null, tint = colors.accentPrimary, modifier = Modifier.size(15.dp))
-                            Text("Hardware & Build Profile", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
+                            Text("Hardware & build profile", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
                         }
                         CleanMetricRow("Application", "VESC HUD Studio v${BuildConfig.VERSION_NAME}", monospaceValue = false)
                         CleanMetricRow("Device", "${Build.MANUFACTURER} ${Build.MODEL}", monospaceValue = false)
@@ -364,7 +364,7 @@ fun SettingsStudioPanel(
 
         // 4. About, Creator Credits & Donate
         StudioGroupedSection(
-            title = "About & Support",
+            title = "About & support",
             accentColor = colors.accentSecondary,
             trailingHint = "v${BuildConfig.VERSION_NAME}"
         ) {
@@ -404,7 +404,7 @@ fun SettingsStudioPanel(
                 ) {
                     Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("About Page", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    Text("About page", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 }
 
                 Button(
@@ -457,7 +457,7 @@ fun SettingsStudioPanel(
             }
 
             StudioToggleRow(
-                title = "Update Alerts",
+                title = "Update alerts",
                 subtitle = "Checks every 6h (Battery Saver) or 15m (Active Dev) and alerts you when a new build is pushed",
                 checked = updateAlertsEnabled,
                 onCheckedChange = { enabled ->
@@ -474,7 +474,7 @@ fun SettingsStudioPanel(
 
     if (showChromeAccentPicker) {
         StudioColorPickerDialog(
-            title = "Custom App Chrome Accent",
+            title = "Custom app chrome accent",
             initialArgb = config.uiAccentOverrideArgb ?: 0xFFD63EE8.toInt(),
             onDismiss = { showChromeAccentPicker = false },
             onSelectColor = { argb ->
@@ -488,7 +488,7 @@ fun SettingsStudioPanel(
         AlertDialog(
             onDismissRequest = { showResetConfirmDialog = false },
             containerColor = colors.bgCard,
-            title = { Text("Reset Studio Preferences?", fontWeight = FontWeight.Bold, color = colors.textMain) },
+            title = { Text("Reset Studio preferences?", fontWeight = FontWeight.Bold, color = colors.textMain) },
             text = {
                 Text(
                     "Restores visual styles, pack physics, export presets/options, and app chrome settings to defaults. Your exported files and current CSV stay untouched.",
@@ -501,7 +501,7 @@ fun SettingsStudioPanel(
                     showResetConfirmDialog = false
                     onResetAllSettings()
                 }) {
-                    Text("Reset Defaults", color = colors.bad, fontWeight = FontWeight.Bold)
+                    Text("Reset defaults", color = colors.bad, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

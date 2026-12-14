@@ -782,7 +782,7 @@ fun StudioColorPickerDialog(
                     )
                 }
 
-                Text("Quick Motorsport Swatches", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                Text("Quick motorsport swatches", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -824,7 +824,7 @@ fun StudioColorPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSelectColor(currentColor.toArgb()) }) {
-                Text("Apply Color", color = colors.accentPrimary, fontWeight = FontWeight.Bold)
+                Text("Apply color", color = colors.accentPrimary, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

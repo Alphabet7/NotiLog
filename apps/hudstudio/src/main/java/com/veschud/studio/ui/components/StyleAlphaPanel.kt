@@ -49,6 +49,7 @@ import com.veschud.studio.model.TelemetryAnalysisReport
 import com.veschud.studio.model.TelemetrySummaryStats
 import com.veschud.studio.ui.theme.LocalStudioColors
 import java.util.Locale
+import androidx.compose.material3.MaterialTheme
 
 @Composable
 fun StyleAlphaPanel(
@@ -92,7 +93,7 @@ fun StyleAlphaPanel(
     ) {
         // 1. Ride Highlights (Clean 4-tile summary by default; 12-row technical breakdown expands on demand or in Pro Mode)
         ProgressiveSectionCard(
-            title = "Ride Highlights",
+            title = "Ride highlights",
             summary = "Top $maxSpdLabel • Peak $peakPowLabel",
             expanded = analysisExpanded,
             onToggle = { analysisExpanded = !analysisExpanded },
@@ -252,7 +253,7 @@ fun StyleAlphaPanel(
 
         // 2. Theme & Units
         StudioGroupedSection(
-            title = "Theme & Units",
+            title = "Theme & units",
             accentColor = colors.accentSecondary,
             trailingHint = activeTheme.name
         ) {
@@ -360,7 +361,7 @@ fun StyleAlphaPanel(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Speed Unit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+                    Text("Speed unit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
                     StudioSegmentedControl(
                         options = listOf("km/h", "mph"),
                         selectedIndex = if (config.speedUnit == "mph") 1 else 0,
@@ -371,7 +372,7 @@ fun StyleAlphaPanel(
                     )
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Power Unit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+                    Text("Power unit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
                     StudioSegmentedControl(
                         options = listOf("Watts", "kW"),
                         selectedIndex = if (config.powerUnit == "W") 0 else 1,
@@ -391,12 +392,12 @@ fun StyleAlphaPanel(
             else -> "Matte"
         }
         StudioGroupedSection(
-            title = "Glass & Corners",
+            title = "Glass & corners",
             accentColor = colors.accentPrimary,
             trailingHint = opacityHint
         ) {
             ExpressiveSliderRow(
-                title = "Background Opacity",
+                title = "Background opacity",
                 valueBadge = "${config.panelOpacityPct}%",
                 value = config.panelOpacityPct.toFloat(),
                 valueRange = 0f..95f,
@@ -405,7 +406,7 @@ fun StyleAlphaPanel(
                 }
             )
             ExpressiveSliderRow(
-                title = "Corner Roundness",
+                title = "Corner roundness",
                 valueBadge = "${config.cornerRadiusPx} px",
                 value = config.cornerRadiusPx.toFloat(),
                 valueRange = 0f..28f,
@@ -415,7 +416,7 @@ fun StyleAlphaPanel(
             )
             if (config.advancedMode) {
                 ExpressiveSliderRow(
-                    title = "Text Contrast Halo",
+                    title = "Text contrast halo",
                     subtitle = "Edge shadow for bright sunlight readability",
                     valueBadge = "${config.haloStrengthPct}%",
                     value = config.haloStrengthPct.toFloat(),
@@ -429,19 +430,19 @@ fun StyleAlphaPanel(
 
         // 4. Collapsible Customize HUD Elements
         ProgressiveSectionCard(
-            title = "Customize HUD Elements",
+            title = "Customize HUD elements",
             summary = "${listOf("Bold", "Sans", "Mono").getOrElse(config.fontStyleIndex) { "Bold" }} • ${if (config.useSmoothBars) "Smooth Bars" else "Ticked Bars"}",
             expanded = modulesExpanded,
             onToggle = { modulesExpanded = !modulesExpanded }
         ) {
-            Text("Display Font", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+            Text("Display font", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Bold", "Clean Sans", "Tech Mono"),
                 selectedIndex = config.fontStyleIndex.coerceIn(0, 2),
                 onSelectIndex = { idx -> onUpdateConfig(false) { it.copy(fontStyleIndex = idx) } }
             )
 
-            Text("Gauge Bar Style", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
+            Text("Gauge bar style", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Smooth", "Segmented"),
                 selectedIndex = if (config.useSmoothBars) 0 else 1,
@@ -451,19 +452,19 @@ fun StyleAlphaPanel(
             HairlineDivider()
 
             StudioToggleRow(
-                title = "Show Battery & Sag",
+                title = "Show battery & sag",
                 subtitle = "Pack voltage and sag health bar",
                 checked = config.showVoltageSag,
                 onCheckedChange = { c -> onUpdateConfig(false) { it.copy(showVoltageSag = c) } }
             )
             StudioToggleRow(
-                title = "Show Temps & Throttle",
+                title = "Show temps & throttle",
                 subtitle = "Controller, motor temp & duty pills",
                 checked = config.showTempsDuty,
                 onCheckedChange = { c -> onUpdateConfig(false) { it.copy(showTempsDuty = c) } }
             )
             StudioToggleRow(
-                title = "Peak Hold Markers",
+                title = "Peak hold markers",
                 checked = config.showPeakHold,
                 onCheckedChange = { c -> onUpdateConfig(false) { it.copy(showPeakHold = c) } }
             )
@@ -471,17 +472,17 @@ fun StyleAlphaPanel(
             if (config.advancedMode) {
                 HairlineDivider()
                 StudioToggleRow(
-                    title = "Live ERPM Readout",
+                    title = "Live ERPM readout",
                     checked = config.showErpm,
                     onCheckedChange = { c -> onUpdateConfig(false) { it.copy(showErpm = c) } }
                 )
                 StudioToggleRow(
-                    title = "Sync Peak Flash Badge",
+                    title = "Sync peak flash badge",
                     checked = config.showSyncBadge,
                     onCheckedChange = { c -> onUpdateConfig(false) { it.copy(showSyncBadge = c) } }
                 )
                 StudioToggleRow(
-                    title = "Calm Number Pacing (~7Hz)",
+                    title = "Calm number pacing (~7Hz)",
                     subtitle = "Reduces digit flicker at high frame rates",
                     checked = config.animateNumbers,
                     onCheckedChange = { c -> onUpdateConfig(true) { it.copy(animateNumbers = c) } }
@@ -492,7 +493,7 @@ fun StyleAlphaPanel(
 
     if (showPrimaryPicker) {
         StudioColorPickerDialog(
-            title = "Custom Primary Accent",
+            title = "Custom primary accent",
             initialArgb = config.customAccentArgb ?: activeTheme.primaryArgb,
             onDismiss = { showPrimaryPicker = false },
             onSelectColor = { argb ->
@@ -503,7 +504,7 @@ fun StyleAlphaPanel(
     }
     if (showSecondaryPicker) {
         StudioColorPickerDialog(
-            title = "Custom Secondary Accent",
+            title = "Custom secondary accent",
             initialArgb = config.customSecondaryArgb ?: activeTheme.secondaryArgb,
             onDismiss = { showSecondaryPicker = false },
             onSelectColor = { argb ->
@@ -518,37 +519,47 @@ fun StyleAlphaPanel(
 private fun AnalysisPeakStatTile(
     label: String,
     value: String,
-    valueColor: Color,
+    @Suppress("UNUSED_PARAMETER") valueColor: Color,
     modifier: Modifier = Modifier
 ) {
+    // A ride stat reads like a scoreboard: the number large, its unit small, the label quiet above.
     val colors = LocalStudioColors.current
+    val number = value.substringBefore(' ')
+    val unit = value.substringAfter(' ', "")
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = colors.bgDeep.copy(alpha = 0.8f),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.bgDeep,
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
                 text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.textMuted,
-                letterSpacing = 0.4.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = value,
-                fontSize = 13.5.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = com.veschud.studio.ui.theme.StudioFonts.Mono,
-                color = valueColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = number,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.textMain,
+                    maxLines = 1
+                )
+                if (unit.isNotEmpty()) {
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = unit,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        modifier = Modifier.padding(bottom = 3.dp)
+                    )
+                }
+            }
         }
     }
 }

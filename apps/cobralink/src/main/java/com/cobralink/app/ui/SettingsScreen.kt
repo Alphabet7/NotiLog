@@ -269,7 +269,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                     )
                     Spacer(Modifier.height(14.dp))
                     OutlinedButton(onClick = { viewModel.loadDemoCobra5HvSettings() }) {
-                        Text("Load Cobra 5HV Default Preview", color = CobraColors.CobraGreen)
+                        Text("Load Cobra 5HV default preview", color = CobraColors.CobraGreen)
                     }
                 }
             } else {
@@ -532,7 +532,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Saved Tuning Profiles",
+                        text = "Saved tuning profiles",
                         color = CobraColors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed
@@ -601,7 +601,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                     OutlinedTextField(
                         value = newProfileName,
                         onValueChange = { newProfileName = it },
-                        placeholder = { Text("Profile name (e.g. 8S Speed Run)", fontSize = 12.sp) },
+                        placeholder = { Text("Profile name (e.g. 8S speed run)", fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -1151,7 +1151,7 @@ private fun SettingEditorSheetContent(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Enable Sensor Lost Warning",
+                                text = "Enable sensor lost warning",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (warningAllowed) CobraColors.TextPrimary else CobraColors.TextMuted
@@ -1213,7 +1213,7 @@ private fun SettingEditorSheetContent(
                             onClick = { mask = mask and knownMask.inv() },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Disable All", fontSize = 12.sp, color = CobraColors.TextSecondary)
+                            Text("Disable all", fontSize = 12.sp, color = CobraColors.TextSecondary)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -1307,7 +1307,7 @@ private fun SheetActionButtons(
         ) {
             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(5.dp))
-            Text("Stage Change", fontWeight = FontWeight.Bold)
+            Text("Stage change", fontWeight = FontWeight.Bold)
         }
     }
 }

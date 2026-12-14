@@ -148,7 +148,7 @@ fun ConnectScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Bluetooth Permissions Needed",
+                        text = "Bluetooth permissions needed",
                         color = CobraColors.Amber,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
@@ -164,7 +164,7 @@ fun ConnectScreen(
                         modifier = Modifier.heightIn(min = 44.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = CobraColors.Amber, contentColor = Color.Black)
                     ) {
-                        Text("Grant Bluetooth Access", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("Grant bluetooth access", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             }
@@ -441,7 +441,7 @@ fun ConnectScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Factory PIN: 1234 · Saved automatically",
+                        text = "Factory PIN: 1234 · saved automatically",
                         color = CobraColors.TextMuted,
                         fontSize = 12.sp,
                         modifier = Modifier.weight(1f)
@@ -630,7 +630,7 @@ fun ConnectScreen(
             onDismissRequest = { editingAliasDevice = null },
             containerColor = CobraColors.Surface,
             title = {
-                Text("Name Your Rig", color = CobraColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed)
+                Text("Name your rig", color = CobraColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -643,7 +643,7 @@ fun ConnectScreen(
                     OutlinedTextField(
                         value = nickText,
                         onValueChange = { nickText = it.take(28) },
-                        label = { Text("Rig Nickname (e.g. Kraton 8S EXB)", fontSize = 12.sp) },
+                        label = { Text("Rig nickname (e.g. Kraton 8S EXB)", fontSize = 12.sp) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = CobraColors.CobraGreen,
@@ -655,7 +655,7 @@ fun ConnectScreen(
                     OutlinedTextField(
                         value = noteText,
                         onValueChange = { noteText = it.take(48) },
-                        label = { Text("Gearing / Motor Note (e.g. 23/39 · 1100KV)", fontSize = 12.sp) },
+                        label = { Text("Gearing / motor note (e.g. 23/39 · 1100KV)", fontSize = 12.sp) },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = CobraColors.CobraGreen,

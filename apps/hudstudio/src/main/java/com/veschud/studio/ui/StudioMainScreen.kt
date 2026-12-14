@@ -899,7 +899,7 @@ private fun ExportDoneTopNotificationCard(
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     Text(
-                        text = "Export Done",
+                        text = "Export done",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = colors.textMain,
@@ -1177,7 +1177,8 @@ private fun StudioCleanTopBar(
                         }
                     }
                     Surface(
-                        color = colors.accentSecondary,
+                        // Neutral: loading a file isn't the main act here, and amber belongs to the timeline.
+                        color = colors.bgDeep,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.tactileClickable(pressedScale = 0.95f, onClick = onQuickUploadCsv)
                     ) {
@@ -1189,14 +1190,14 @@ private fun StudioCleanTopBar(
                             Icon(
                                 imageVector = Icons.Default.FileOpen,
                                 contentDescription = "Upload CSV",
-                                tint = colors.accentOnSecondary,
+                                tint = colors.textMain,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = "Upload CSV",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = colors.accentOnSecondary,
+                                color = colors.textMain,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -1260,7 +1261,8 @@ private fun StudioCleanTopBar(
                     }
 
                     Surface(
-                        color = colors.accentSecondary,
+                        // Neutral: loading a file isn't the main act here, and amber belongs to the timeline.
+                        color = colors.bgDeep,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.tactileClickable(pressedScale = 0.95f, onClick = onQuickUploadCsv)
                     ) {
@@ -1272,14 +1274,14 @@ private fun StudioCleanTopBar(
                             Icon(
                                 imageVector = Icons.Default.FileOpen,
                                 contentDescription = "Upload CSV",
-                                tint = colors.accentOnSecondary,
+                                tint = colors.textMain,
                                 modifier = Modifier.size(15.dp)
                             )
                             Text(
                                 text = "Upload CSV",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = colors.accentOnSecondary,
+                                color = colors.textMain,
                                 maxLines = 1,
                                 softWrap = false
                             )

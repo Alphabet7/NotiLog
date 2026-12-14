@@ -301,7 +301,7 @@ fun AboutStudioDialog(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Support Development",
+                                text = "Support development",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White

@@ -335,7 +335,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                                 },
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                             ) {
-                                Text("Retry Read", color = CobraColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Retry read", color = CobraColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         TextButton(onClick = { viewModel.dismissCurveError() }) {
@@ -361,7 +361,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "No Curve Table Loaded",
+                        text = "No curve table loaded",
                         color = CobraColors.TextPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
@@ -395,7 +395,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Read ESC Curves", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("Read ESC curves", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
                         OutlinedButton(
                             onClick = {
@@ -405,7 +405,7 @@ fun CurvesScreen(viewModel: CobraLinkViewModel) {
                             modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
                             shape = RoundedCornerShape(14.dp)
                         ) {
-                            Text("Preview Editor", color = CobraColors.InfoBlue, fontSize = 14.sp)
+                            Text("Preview editor", color = CobraColors.InfoBlue, fontSize = 14.sp)
                         }
                     }
                 }

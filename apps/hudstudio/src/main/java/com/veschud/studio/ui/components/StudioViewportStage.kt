@@ -177,10 +177,10 @@ fun StudioViewportStage(
             ) {
                 val layouts = remember {
                     listOf(
-                        "corner_pod" to "Corner Pod",
-                        "bottom_bar" to "Bottom Strip",
-                        "side_pillar" to "4:3 Pillar",
-                        "minimal_float" to "Minimal Float"
+                        "corner_pod" to "Corner pod",
+                        "bottom_bar" to "Bottom strip",
+                        "side_pillar" to "4:3 pillar",
+                        "minimal_float" to "Minimal float"
                     )
                 }
                 Row(
@@ -192,17 +192,13 @@ fun StudioViewportStage(
                     layouts.forEach { (id, label) ->
                         val active = config.currentLayout == id
                         val chipBg by animateColorAsState(
-                            targetValue = if (active) colors.accentPrimary else colors.bgDeep,
+                            targetValue = if (active) colors.accentPrimary.copy(alpha = 0.2f) else colors.bgDeep,
                             animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
                             label = "layoutBg"
                         )
                         Surface(
                             color = chipBg,
-                            shape = RoundedCornerShape(9.dp),
-                            border = BorderStroke(
-                                0.75.dp,
-                                if (active) colors.accentPrimary else colors.borderSubtle
-                            ),
+                            shape = RoundedCornerShape(50),
                             modifier = Modifier.tactileClickable(pressedScale = 0.95f) {
                                 haptics.click()
                                 onSelectLayout(id)
@@ -210,12 +206,11 @@ fun StudioViewportStage(
                         ) {
                             Text(
                                 text = label,
-                                fontSize = 12.sp,
-                                fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                color = if (active) colors.accentOnPrimary else colors.textMain,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) colors.accentPrimary else colors.textMain,
                                 maxLines = 1,
                                 softWrap = false,
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                             )
                         }
                     }
@@ -243,7 +238,7 @@ fun StudioViewportStage(
                         )
                         Surface(
                             color = colors.bgDeep,
-                            shape = RoundedCornerShape(9.dp),
+                            shape = RoundedCornerShape(50),
                             modifier = Modifier.tactileClickable(pressedScale = 0.96f) {
                                 haptics.toggle(!isGreen)
                                 onToggleBackdrop()
@@ -256,30 +251,28 @@ fun StudioViewportStage(
                             ) {
                                 Surface(
                                     color = noBgColor,
-                                    shape = RoundedCornerShape(7.dp)
+                                    shape = RoundedCornerShape(50)
                                 ) {
                                     Text(
-                                        text = "No BG",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        text = "No background",
+                                        style = MaterialTheme.typography.labelLarge,
                                         color = if (!isGreen) colors.accentOnPrimary else colors.textMuted,
                                         maxLines = 1,
                                         softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                                     )
                                 }
                                 Surface(
                                     color = greenBgColor,
-                                    shape = RoundedCornerShape(7.dp)
+                                    shape = RoundedCornerShape(50)
                                 ) {
                                     Text(
-                                        text = "Green Screen",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        text = "Green screen",
+                                        style = MaterialTheme.typography.labelLarge,
                                         color = if (isGreen) Color(0xFF041409) else colors.textMuted,
                                         maxLines = 1,
                                         softWrap = false,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                                     )
                                 }
                             }
@@ -462,7 +455,7 @@ fun StudioViewportStage(
                         text = if (config.advancedMode) {
                             "${exportDim.width}×${exportDim.height} • ${config.targetFps} FPS"
                         } else {
-                            "${config.panelResMode.uppercase(Locale.US)} Overlay"
+                            "${config.panelResMode} overlay"
                         },
                         fontSize = 12.sp,
                         fontFamily = if (config.advancedMode) com.veschud.studio.ui.theme.StudioFonts.Mono else FontFamily.SansSerif,
@@ -923,23 +916,23 @@ private fun LiveTelemetryReadoutPill(
                         value = spdDisplay
                     )
                     CleanMetricRow(
-                        label = "Electrical Power",
+                        label = "Electrical power",
                         value = String.format(Locale.US, "%.0f W (%.2f kW)", fd.watts, fd.kw)
                     )
                     CleanMetricRow(
-                        label = "Pack Voltage & Sag",
+                        label = "Pack voltage & sag",
                         value = String.format(Locale.US, "%.2f V (Sag %.2f V)", fd.inputVoltage, fd.voltageSag)
                     )
                     CleanMetricRow(
-                        label = "Battery / Phase Amps",
+                        label = "Battery / phase amps",
                         value = String.format(Locale.US, "%.1f A / %.1f A", fd.currentIn, fd.currentMotor)
                     )
                     CleanMetricRow(
-                        label = "ERPM & Duty Cycle",
+                        label = "ERPM & duty cycle",
                         value = String.format(Locale.US, "%,d • %.1f%%", fd.erpm, fd.dutyPct)
                     )
                     CleanMetricRow(
-                        label = "MOSFET / Motor Temps",
+                        label = "MOSFET / motor temps",
                         value = if (chAvail.hasTempMosfet || chAvail.hasTempMotor) {
                             String.format(Locale.US, "%.1f°C / %.1f°C", fd.tempMosfet, fd.tempMotor)
                         } else {
@@ -948,7 +941,7 @@ private fun LiveTelemetryReadoutPill(
                     )
                     val peakSpd = if (config.speedUnit == "mph") stats.statMaxSpeed * 0.621371 else stats.statMaxSpeed
                     CleanMetricRow(
-                        label = "Log Peaks",
+                        label = "Log peaks",
                         value = String.format(
                             Locale.US,
                             "%.1f %s • %.2f kW • %.0fA Bat",

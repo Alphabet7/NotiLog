@@ -353,7 +353,7 @@ fun SupportProjectDialog(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Support Development",
+                                text = "Support development",
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White
@@ -402,7 +402,7 @@ fun SupportProjectDialog(
                             onClick = {
                                 CobraHaptics.click(view)
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("CobraLink PayPal Donation", CobraCredits.DONATE_PAYPAL_URL))
+                                cm.setPrimaryClip(ClipData.newPlainText("CobraLink PayPal donation", CobraCredits.DONATE_PAYPAL_URL))
                                 onCopiedLink()
                             },
                             border = BorderStroke(0.75.dp, Color(0xFF38BDF8).copy(alpha = 0.55f)),
@@ -463,8 +463,8 @@ fun SupportProjectDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Tactile Haptics", fontSize = 12.sp, color = CobraColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                                Text("Crisp feedback on swipes, steppers & Apply", fontSize = 11.sp, color = CobraColors.TextMuted)
+                                Text("Tactile haptics", fontSize = 12.sp, color = CobraColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                                Text("Crisp feedback on swipes, steppers & apply", fontSize = 11.sp, color = CobraColors.TextMuted)
                             }
                             Switch(
                                 checked = hapticsEnabled,
@@ -550,14 +550,14 @@ fun PitToolsLaunchCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             PitToolPill(
-                label = "Speed & Gear",
+                label = "Speed & gear",
                 icon = Icons.Default.Speed,
                 accent = CobraColors.InfoBlue,
                 modifier = Modifier.weight(1f),
                 onClick = { onOpenTool(0) }
             )
             PitToolPill(
-                label = "LiPo Check",
+                label = "LiPo check",
                 icon = Icons.Default.BatteryChargingFull,
                 accent = CobraColors.CobraGreen,
                 modifier = Modifier.weight(1f),
@@ -569,14 +569,14 @@ fun PitToolsLaunchCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             PitToolPill(
-                label = "Charge & Run",
+                label = "Charge & run",
                 icon = Icons.Default.Bolt,
                 accent = Color(0xFFA78BFA),
                 modifier = Modifier.weight(1f),
                 onClick = { onOpenTool(2) }
             )
             PitToolPill(
-                label = "ESC Codes",
+                label = "ESC codes",
                 icon = Icons.Default.NotificationsActive,
                 accent = CobraColors.Amber,
                 modifier = Modifier.weight(1f),
@@ -647,7 +647,7 @@ fun PitToolsSheetContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Trackside Pit Tools",
+                text = "Trackside pit tools",
                 color = CobraColors.TextPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed
@@ -1020,7 +1020,7 @@ private fun GearingSpeedCalculatorPanel() {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             NumericStepperInput(
-                label = "Center Trans",
+                label = "Center trans",
                 value = centerRatioText,
                 isDecimal = true,
                 onValueChange = { selectedPresetName = "Custom"; centerRatioText = filterDecimal(it) },
@@ -1032,7 +1032,7 @@ private fun GearingSpeedCalculatorPanel() {
                 modifier = Modifier.weight(1f)
             )
             NumericStepperInput(
-                label = "F/R Diff Ratio",
+                label = "F/R diff ratio",
                 value = diffRatioText,
                 isDecimal = true,
                 onValueChange = { selectedPresetName = "Custom"; diffRatioText = filterDecimal(it) },
@@ -1046,7 +1046,7 @@ private fun GearingSpeedCalculatorPanel() {
         }
 
         NumericStepperInput(
-            label = "Tire Diameter (mm)",
+            label = "Tire diameter (mm)",
             value = tireMmText,
             onValueChange = { selectedPresetName = "Custom"; tireMmText = it.filter(Char::isDigit).take(3) },
             onStep = { delta ->
@@ -1270,7 +1270,7 @@ private fun ChargeAndRuntimePanel() {
                 modifier = Modifier.weight(1f)
             )
             NumericStepperInput(
-                label = "Pack Cells (S)",
+                label = "Pack cells (S)",
                 value = cellsText,
                 onValueChange = { cellsText = it.filter(Char::isDigit).take(2) },
                 onStep = { delta ->
@@ -1282,7 +1282,7 @@ private fun ChargeAndRuntimePanel() {
         }
 
         NumericStepperInput(
-            label = "Avg Driving Draw (Amps)",
+            label = "Avg driving draw (Amps)",
             value = avgAmpsText,
             onValueChange = { avgAmpsText = it.filter(Char::isDigit).take(3) },
             onStep = { delta ->

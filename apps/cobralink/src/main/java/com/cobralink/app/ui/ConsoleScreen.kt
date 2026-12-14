@@ -97,7 +97,7 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "BLE Packet Console",
+                    text = "BLE packet console",
                     color = CobraColors.TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
@@ -146,7 +146,7 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
                     CobraHaptics.confirm(view)
                     val report = viewModel.buildFullDiagnosticReport()
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("CobraLink Debug Report", report))
+                    cm.setPrimaryClip(ClipData.newPlainText("CobraLink debug report", report))
                     viewModel.postBanner("Copied debug report (${entries.size} events)")
                 },
                 modifier = Modifier.weight(1f).heightIn(min = 44.dp),
@@ -159,7 +159,7 @@ fun ConsoleScreen(viewModel: CobraLinkViewModel) {
             ) {
                 Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Copy Debug Report", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+                Text("Copy debug report", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
             }
             OutlinedButton(
                 onClick = {

@@ -150,7 +150,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "PSOC Data Logs",
+                            text = "PSOC data logs",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed,
                             color = CobraColors.TextPrimary
@@ -207,7 +207,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Scan ESC Logs", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                        Text("Scan ESC logs", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = {
@@ -534,7 +534,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                         .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("No Data Log Loaded", color = CobraColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("No data log loaded", color = CobraColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "Connect your Cobra 5HV and tap Scan ESC Logs, or tap Demo 8S to preview telemetry & speed analytics.",
@@ -559,7 +559,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
             containerColor = CobraColors.Surface,
             title = {
                 Text(
-                    text = "Rename & Tag Run",
+                    text = "Rename & tag run",
                     color = CobraColors.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp, fontFamily = com.cobralink.app.ui.theme.CobraFonts.Condensed
@@ -570,7 +570,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                     OutlinedTextField(
                         value = nameInput,
                         onValueChange = { nameInput = it },
-                        label = { Text("Run Name (e.g. 8S 20T Street Pass)", fontSize = 12.sp) },
+                        label = { Text("Run name (e.g. 8S 20T street pass)", fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -616,7 +616,7 @@ fun DataLogScreen(viewModel: CobraLinkViewModel) {
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = CobraColors.CobraGreen, contentColor = CobraColors.OnPrimary)
                 ) {
-                    Text("Save Label", fontWeight = FontWeight.Bold)
+                    Text("Save label", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -866,14 +866,14 @@ private fun SpeedGearingCard(
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             GearStepper(
-                label = "Internal Ratio",
+                label = "Internal ratio",
                 value = String.format(Locale.US, "%.2f", gearing.diffRatio),
                 onDec = { onUpdateGearing(gearing.copy(diffRatio = ((gearing.diffRatio - 0.1).coerceAtLeast(1.0) * 100).toInt() / 100.0)) },
                 onInc = { onUpdateGearing(gearing.copy(diffRatio = ((gearing.diffRatio + 0.1).coerceAtMost(12.0) * 100).toInt() / 100.0)) },
                 modifier = Modifier.weight(1f)
             )
             GearStepper(
-                label = "Tire Ø",
+                label = "Tire ø",
                 value = "${gearing.tireDiameterMm.toInt()}mm",
                 onDec = { onUpdateGearing(gearing.copy(tireDiameterMm = (gearing.tireDiameterMm - 5.0).coerceAtLeast(40.0))) },
                 onInc = { onUpdateGearing(gearing.copy(tireDiameterMm = (gearing.tireDiameterMm + 5.0).coerceAtMost(260.0))) },
@@ -949,7 +949,7 @@ private fun RunComparisonCard(
                 Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = null, tint = CobraColors.CobraGreen, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "RUN COMPARISON (A vs B)",
+                    text = "RUN COMPARISON (A vs b)",
                     color = CobraColors.CobraGreen,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -964,8 +964,8 @@ private fun RunComparisonCard(
         // Column headers
         Row(modifier = Modifier.fillMaxWidth()) {
             Text("Metric", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, modifier = Modifier.weight(1.1f))
-            Text("Run A", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
-            Text("Run B", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.InfoBlue, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
+            Text("Run a", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
+            Text("Run b", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.InfoBlue, textAlign = TextAlign.End, modifier = Modifier.weight(0.8f))
             Text("Delta", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = CobraColors.TextMuted, textAlign = TextAlign.End, modifier = Modifier.weight(0.85f))
         }
         HorizontalDivider(color = CobraColors.Border)
@@ -1268,7 +1268,7 @@ private fun SavedLogRowCard(
                 }
                 if (isActive) {
                     Text(
-                        text = "Run A",
+                        text = "Run a",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = CobraColors.OnPrimary,
@@ -1278,7 +1278,7 @@ private fun SavedLogRowCard(
                     )
                 } else if (isComparing) {
                     Text(
-                        text = "Run B",
+                        text = "Run b",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
