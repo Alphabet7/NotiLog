@@ -441,4 +441,47 @@ class TelemetryEngineTest {
             )
         )
     }
+
+    @Test
+    fun testBlankCellsHoldRealReadingsInsteadOfInventedDefaults() {
+        val csv = listOf(
+            "ms_today;input_voltage;current_in;temp_mosfet",
+            "0;80.0;10.0;41.0",
+            "100;;12.0;",
+            "200;79.5;;42.0"
+        )
+        val parsed = TelemetryEngine.parseVescCsvLines(csv, "gaps.csv")
+        assertEquals(80.0, parsed.rawSamples[1].inputVoltage, 1e-9) // held, not 72 V
+        assertEquals(41.0, parsed.rawSamples[1].tempMosfet, 1e-9)   // held, not 35 °C
+        assertEquals(12.0, parsed.rawSamples[2].currentIn, 1e-9)
+        assertFalse("No motor temp column -> reported unavailable", parsed.channelAvailability.hasTempMotor)
+        assertFalse("No motor current column -> not faked from battery current", parsed.channelAvailability.hasCurrentMotor)
+    }
+
+    @Test
+    fun testGpsSpeedPreferredAndMidnightUnwrapped() {
+        val csv = listOf(
+            "ms_today;input_voltage;speed_meters_per_sec;gnss_gVel",
+            "86399000;80.0;30.0;10.0",
+            "86399500;80.0;30.0;10.5",
+            "500;80.0;30.0;11.0"
+        )
+        val parsed = TelemetryEngine.parseVescCsvLines(csv, "midnight.csv")
+        assertEquals(36.0, parsed.rawSamples[0].speedKmh, 1e-6) // GPS 10 m/s, not motor 30 m/s
+        assertTrue("Timeline must stay increasing across midnight", parsed.rawSamples[2].t > parsed.rawSamples[1].t)
+        assertEquals(1.5, parsed.logDuration, 0.01)
+    }
+
+    @Test
+    fun testUpdaterPicksNewestReleaseForThisAppOnly() {
+        val json = """[
+          {"tag_name":"hudstudio-v1.40","draft":false,"prerelease":false,"assets":[{"name":"hudstudio-1.40.apk","browser_download_url":"https://github.com/a/b/releases/download/x/hudstudio-1.40.apk","size":10,"digest":"sha256:AB"}]},
+          {"tag_name":"cobralink-v1.99","draft":false,"assets":[{"name":"cobralink-1.99.apk","browser_download_url":"https://github.com/x.apk","size":1}]},
+          {"tag_name":"hudstudio-v1.41","draft":false,"assets":[{"name":"hudstudio-1.41.apk","browser_download_url":"https://github.com/a/b/releases/download/y/hudstudio-1.41.apk","size":11}]}
+        ]"""
+        val best = com.veschud.studio.update.AppUpdater.parseNewest(json, "hudstudio")
+        assertNotNull(best)
+        assertEquals(141, best!!.versionCode)
+        assertEquals("1.41", best.versionName)
+    }
 }

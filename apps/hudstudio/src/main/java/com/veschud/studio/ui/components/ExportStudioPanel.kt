@@ -676,6 +676,16 @@ fun ExportStudioPanel(
                 }
             )
 
+            if (allFormats[activeFormatIdx].isVideo) {
+                StudioToggleRow(
+                    title = "Also export alpha matte",
+                    subtitle = "Adds a matching _MATTE.mp4 (white = HUD, black = clear). In DaVinci Resolve, use it as the overlay's " +
+                        "matte for clean transparency — no green fringes or washed-out colours. Doubles render time.",
+                    checked = config.exportAlphaMatte,
+                    onCheckedChange = { on -> onUpdateConfig(false) { it.copy(exportAlphaMatte = on) } }
+                )
+            }
+
             Text("Export Scope", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = colors.textMuted)
             StudioSegmentedControl(
                 options = listOf("Tight Panel Crop", "Full 16:9 Canvas"),

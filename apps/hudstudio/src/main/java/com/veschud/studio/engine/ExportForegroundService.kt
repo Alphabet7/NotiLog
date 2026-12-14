@@ -47,10 +47,11 @@ class ExportForegroundService : Service() {
                         startForeground(
                             NOTIFICATION_ID,
                             notif,
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-                            } else {
-                                0
+                            when {
+                                // Android 15+: encoding video is "media processing" work (no 6 h/day dataSync cap).
+                                Build.VERSION.SDK_INT >= 35 -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                                else -> 0
                             }
                         )
                     } else {

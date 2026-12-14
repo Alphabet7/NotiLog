@@ -196,7 +196,9 @@ object HudExportEngine {
         quick2SecSample: Boolean,
         config: HudStudioConfig,
         stats: TelemetrySummaryStats,
-        onProgress: (ExportProgressState) -> Unit
+        onProgress: (ExportProgressState) -> Unit,
+        /** Render the alpha matte (white = HUD, black = transparent) instead of the colour overlay. */
+        matte: Boolean = false
     ): ExportedFileItem = withContext(Dispatchers.Default) {
         val fmt = ExportFormat.fromId(config.exportFormatId)
         val outDims = HudCanvasRenderer.getEffectiveExportDimensions(config)
@@ -228,7 +230,8 @@ object HudExportEngine {
                 stamp = stamp,
                 config = config,
                 stats = stats,
-                onProgress = onProgress
+                onProgress = onProgress,
+                matte = matte
             )
         }
     }
@@ -417,7 +420,8 @@ object HudExportEngine {
         stamp: String,
         config: HudStudioConfig,
         stats: TelemetrySummaryStats,
-        onProgress: (ExportProgressState) -> Unit
+        onProgress: (ExportProgressState) -> Unit,
+        matte: Boolean = false
     ): ExportedFileItem {
         val fps = config.targetFps.coerceIn(30, 120)
 
@@ -449,7 +453,7 @@ object HudExportEngine {
 
         val codecTag = if (isActuallyHevc) "hevc" else "h264"
         val dimTag = "${encW}x${encH}"
-        val desiredName = "${safePrefix}_${config.currentLayout}_${codecTag}_${dimTag}_${fps}fps_${stamp}.mp4"
+        val desiredName = "${safePrefix}_${config.currentLayout}_${codecTag}_${dimTag}_${fps}fps_${stamp}${if (matte) "_MATTE" else ""}.mp4"
         val outDir = getExportsDir(context)
         val finalFile = ProjectStorageEngine.resolveUniqueExportFile(outDir, desiredName)
         val tempFile = File(outDir, "${finalFile.name}.tmp")
@@ -527,7 +531,8 @@ object HudExportEngine {
             var lastMuxedPtsUs = -1L
 
             // 1. Pre-render the Static HUD Base Plate ONCE into native RGBA IntBuffer + YUV420 Base Planes
-            val bgCol = resolveExportBackgroundArgb(config, supportsAlpha = false)
+            // Matte pass: draw on a transparent plate so each pixel's alpha (coverage) can become its brightness.
+            val bgCol = if (matte) Color.TRANSPARENT else resolveExportBackgroundArgb(config, supportsAlpha = false)
             val staticPlateRgba = IntArray(encW * encH)
             val staticPlateBuffer = IntBuffer.wrap(staticPlateRgba)
             val baseY = ByteArray(encW * encH)
@@ -546,7 +551,9 @@ object HudExportEngine {
                 } finally {
                     baseBitmap.recycle()
                 }
-                encodeFullRgbaToYuvPlanes(staticPlateRgba, baseY, baseU, baseV, encW, encH)
+                // Keep the plate's real alpha (frames are drawn on top of it); only the base planes use the matte.
+                val plateForYuv = if (matte) staticPlateRgba.copyOf().also { alphaToGreyInPlace(it) } else staticPlateRgba
+                encodeFullRgbaToYuvPlanes(plateForYuv, baseY, baseU, baseV, encW, encH)
             }
 
             // 2. Pre-compute visual signatures for all frames so consecutive frames with identical visual state
@@ -612,6 +619,7 @@ object HudExportEngine {
 
                                     slot.curRgbaBuffer.rewind()
                                     slot.bitmap.copyPixelsToBuffer(slot.curRgbaBuffer)
+                                    if (matte) alphaToGreyInPlace(slot.curRgbaPixels)
 
                                     encodeTemporalDiffRgbaToYuvPlanes(
                                         curRgba = slot.curRgbaPixels,
@@ -645,27 +653,15 @@ object HudExportEngine {
                     readyPackets.close()
                 }
 
-                // 4. Consumer: Feeds MediaCodec; coalesces identical intermediate HUD frames using VFR presentationTimeUs
-                //    while preserving exact 60fps timestamps, first/last frames, and >=30fps minimum cadence!
-                var lastEncodedSignature = ""
-                var consecutiveSkipped = 0
-
+                // 4. Consumer: feeds MediaCodec EVERY frame at an exact constant frame rate.
+                //    (Dropping repeated frames made variable-frame-rate files, which drift against footage in
+                //    DaVinci Resolve / Premiere. Rendering is still deduplicated above, and an unchanged frame
+                //    costs the hardware encoder almost nothing, so constant frame rate is nearly free.)
                 for (packet in readyPackets) {
                     ensureActive()
                     for (k in 0 until packet.count) {
                         ensureActive()
                         val frameOffset = packet.frameOffsets[k]
-                        val sig = signatures[frameOffset]
-                        val isFirstOrLast = (frameOffset == 0 || frameOffset == totalFrames - 1)
-
-                        // Coalesce identical consecutive HUD frames (up to 2 consecutive skips -> >=20-30fps VFR floor)
-                        // so MediaCodec does not waste CPU/DSP cycles re-compressing an unchanged HUD state!
-                        if (!isFirstOrLast && sig == lastEncodedSignature && consecutiveSkipped < 2) {
-                            consecutiveSkipped++
-                            continue
-                        }
-                        lastEncodedSignature = sig
-                        consecutiveSkipped = 0
 
                         val yuv = packet.frames[k]
                         val ptsUs = (frameOffset.toLong() * 1_000_000L) / fps.toLong()
@@ -1154,6 +1150,19 @@ object HudExportEngine {
         val barBat = (fd.currentIn * 1.0).roundToInt()
         val barPha = (fd.currentMotor * 0.6).roundToInt()
         return "${spd.roundToInt()}_${(pow / 100.0).roundToInt()}_${bat.roundToInt()}_${pha.roundToInt()}_${(volt * 10.0).roundToInt()}_${(sag * 10.0).roundToInt()}_${mos.roundToInt()}_${mot.roundToInt()}_${duty.roundToInt()}_${barSpd}_${barPow}_${barBat}_${barPha}"
+    }
+
+    /**
+     * Replaces every RGBA pixel with an opaque grey whose level is the pixel's alpha, so the encoder
+     * writes a luma matte: 255 (white) where the HUD fully covers, 0 (black) where it is transparent,
+     * and the anti-aliased edge values in between. Only alpha is read, so whatever colour the plate
+     * had underneath doesn't matter.
+     */
+    private fun alphaToGreyInPlace(rgba: IntArray) {
+        for (i in rgba.indices) {
+            val a = (rgba[i] ushr 24) and 0xFF
+            rgba[i] = (0xFF shl 24) or (a shl 16) or (a shl 8) or a
+        }
     }
 
     private fun encodeFullRgbaToYuvPlanes(

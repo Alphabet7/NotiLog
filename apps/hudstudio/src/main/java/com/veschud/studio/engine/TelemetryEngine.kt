@@ -80,13 +80,17 @@ object TelemetryEngine {
         val colDuty = findCol(headers, listOf("duty_cycle", "duty_now", "duty", "duty_pct"))
         val colTempMos = findCol(headers, listOf("temp_mosfet", "temp_mos_max", "temp_mos", "temp_mos_1", "temp_mos1", "temp_fet", "mosfet_temp", "fet_temp"))
         val colTempMot = findCol(headers, listOf("temp_motor", "temp_motor_1", "motor_temp", "temp_mot", "mot_temp"))
+        // GPS ground speed (VESC Tool logs it as gnss_gVel, m/s). On a mid-drive the motor's speed changes with the
+        // bike's gears, so GPS is the only true road speed whenever the log has it.
+        val colGpsMps = findCol(headers, listOf("gnss_gvel", "gps_speed_mps", "gps_speed", "gnss_speed"))
 
         val detList = mutableListOf<String>()
         if (colTime >= 0) detList.add("time=${rawHdrs[colTime].trim()}")
         if (colVolt >= 0) detList.add("volt=${rawHdrs[colVolt].trim()}")
         if (colCurIn >= 0) detList.add("batA=${rawHdrs[colCurIn].trim()}")
         if (colCurMot >= 0) detList.add("phaA=${rawHdrs[colCurMot].trim()}")
-        if (colSpeedMps >= 0) detList.add("spd(m/s)=${rawHdrs[colSpeedMps].trim()}")
+        if (colGpsMps >= 0) detList.add("spd(GPS)=${rawHdrs[colGpsMps].trim()}")
+        else if (colSpeedMps >= 0) detList.add("spd(m/s)=${rawHdrs[colSpeedMps].trim()}")
         else if (colSpeedKmh >= 0) detList.add("spd=${rawHdrs[colSpeedKmh].trim()}")
         if (colDuty >= 0) detList.add("duty=${rawHdrs[colDuty].trim()}")
         if (colTempMos >= 0) detList.add("mos=${rawHdrs[colTempMos].trim()}")
@@ -95,43 +99,75 @@ object TelemetryEngine {
         val parsed = ArrayList<RawSample>(lines.size)
         var maxDutyAbs = 0.0
 
+        // Blank or unreadable cells are NaN here and later filled from the neighbouring real reading;
+        // nothing is ever invented (the old parser substituted 72 V, 35/38 °C and 1.6× battery current).
+        fun cell(parts: List<String>, col: Int): Double =
+            if (col in parts.indices) parseNum(parts[col], Double.NaN) else Double.NaN
+
         for (i in (headerIdx + 1) until lines.size) {
             val parts = lines[i].split(delim)
             if (parts.size < 2) continue
 
             val rawTime = if (colTime in parts.indices) parseTimeFlexible(parts[colTime], parsed.size) else parsed.size * 25.0
-            val vIn = if (colVolt in parts.indices) parseNum(parts[colVolt], 72.0) else 72.0
-            val cIn = if (colCurIn in parts.indices) parseNum(parts[colCurIn], 0.0) else 0.0
-            val cMot = if (colCurMot in parts.indices) parseNum(parts[colCurMot], cIn * 1.6) else cIn * 1.6
-            val erpm = if (colErpm in parts.indices) parseNum(parts[colErpm], 0.0) else 0.0
-
+            val erpm = cell(parts, colErpm)
+            val gps = cell(parts, colGpsMps)
             val speedKmh = when {
-                colSpeedMps in parts.indices -> parseNum(parts[colSpeedMps], 0.0) * 3.6
-                colSpeedMph in parts.indices -> parseNum(parts[colSpeedMph], 0.0) * 1.60934
-                colSpeedKmh in parts.indices -> parseNum(parts[colSpeedKmh], 0.0)
-                erpm != 0.0 -> abs(erpm) / 284.2
-                else -> 0.0
+                colGpsMps >= 0 -> gps * 3.6
+                colSpeedMps >= 0 -> cell(parts, colSpeedMps) * 3.6
+                colSpeedMph >= 0 -> cell(parts, colSpeedMph) * 1.60934
+                colSpeedKmh >= 0 -> cell(parts, colSpeedKmh)
+                else -> Double.NaN // no speed channel: derived from ERPM + wheel/gear calibration later, never guessed here
             }
 
-            val duty = if (colDuty in parts.indices) abs(parseNum(parts[colDuty], 0.0)) else 0.0
-            if (duty > maxDutyAbs) maxDutyAbs = duty
-
-            val tMos = if (colTempMos in parts.indices) parseNum(parts[colTempMos], 35.0) else 35.0
-            val tMot = if (colTempMot in parts.indices) parseNum(parts[colTempMot], 38.0) else 38.0
+            val duty = abs(cell(parts, colDuty))
+            if (!duty.isNaN() && duty > maxDutyAbs) maxDutyAbs = duty
 
             parsed.add(
                 RawSample(
                     t = rawTime,
-                    inputVoltage = vIn,
-                    currentIn = cIn,
-                    currentMotor = cMot,
+                    inputVoltage = cell(parts, colVolt),
+                    currentIn = cell(parts, colCurIn),
+                    currentMotor = cell(parts, colCurMot),
                     speedKmh = abs(speedKmh),
                     erpm = erpm,
                     dutyPct = duty,
-                    tempMosfet = tMos,
-                    tempMotor = tMot
+                    tempMosfet = cell(parts, colTempMos),
+                    tempMotor = cell(parts, colTempMot)
                 )
             )
+        }
+
+        // Fill gaps with the nearest real reading (hold last value; leading gaps take the first real one).
+        // A channel with no readings at all becomes 0 and is reported as unavailable, so the HUD shows "—".
+        fun fillGaps(get: (RawSample) -> Double, set: (RawSample, Double) -> Unit): Boolean {
+            val first = parsed.firstOrNull { !get(it).isNaN() }?.let(get) ?: run {
+                parsed.forEach { set(it, 0.0) }
+                return false
+            }
+            var last = first
+            for (r in parsed) {
+                val v = get(r)
+                if (v.isNaN()) set(r, last) else last = v
+            }
+            return true
+        }
+        val gotVolt = fillGaps({ it.inputVoltage }, { r, v -> r.inputVoltage = v })
+        val gotCurIn = fillGaps({ it.currentIn }, { r, v -> r.currentIn = v })
+        val gotCurMot = fillGaps({ it.currentMotor }, { r, v -> r.currentMotor = v })
+        val gotSpeed = fillGaps({ it.speedKmh }, { r, v -> r.speedKmh = v })
+        val gotErpm = fillGaps({ it.erpm }, { r, v -> r.erpm = v })
+        val gotDuty = fillGaps({ it.dutyPct }, { r, v -> r.dutyPct = v })
+        val gotMos = fillGaps({ it.tempMosfet }, { r, v -> r.tempMosfet = v })
+        val gotMot = fillGaps({ it.tempMotor }, { r, v -> r.tempMotor = v })
+
+        // VESC Tool's ms_today restarts at midnight: unwrap so a ride through 00:00 stays one continuous timeline.
+        if (colTime >= 0 && headers[colTime] == "ms_today") {
+            var offset = 0.0
+            for (i in 1 until parsed.size) {
+                val prev = parsed[i - 1].t
+                if (parsed[i].t + offset < prev - 43_200_000.0) offset += 86_400_000.0
+                parsed[i].t += offset
+            }
         }
 
         if (parsed.isEmpty()) {
@@ -171,14 +207,14 @@ object TelemetryEngine {
 
         val availability = ChannelAvailability(
             hasTime = colTime >= 0,
-            hasVoltage = colVolt >= 0,
-            hasCurrentIn = colCurIn >= 0,
-            hasCurrentMotor = colCurMot >= 0,
-            hasSpeed = colSpeedMps >= 0 || colSpeedMph >= 0 || colSpeedKmh >= 0,
-            hasErpm = colErpm >= 0,
-            hasDuty = colDuty >= 0,
-            hasTempMosfet = colTempMos >= 0,
-            hasTempMotor = colTempMot >= 0
+            hasVoltage = gotVolt,
+            hasCurrentIn = gotCurIn,
+            hasCurrentMotor = gotCurMot,
+            hasSpeed = gotSpeed,
+            hasErpm = gotErpm,
+            hasDuty = gotDuty,
+            hasTempMosfet = gotMos,
+            hasTempMotor = gotMot
         )
 
         return ParsedTelemetryLog(
@@ -362,6 +398,7 @@ object TelemetryEngine {
         val syncFrame = findSyncPeakFrame(newFrames, inTime, min(timelineDuration, outTime))
 
         val stats = TelemetrySummaryStats(
+            channelAvailability = parsedLog.channelAvailability,
             activeFileName = parsedLog.fileName,
             activeDelimiter = parsedLog.delimiter,
             detectedHeaderSummary = parsedLog.detectedHeaders,

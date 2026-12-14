@@ -600,7 +600,12 @@ data class TelemetrySummaryStats(
     val statMaxSag: Double = 9.5,
     val syncPeakFrameIndex: Int = 0,
     val syncPeakTimeSec: Double = 6.8,
-    val syncPeakAmps: Double = 120.0
+    val syncPeakAmps: Double = 120.0,
+    /** Which channels the loaded log really has; the HUD shows "—" for the rest instead of made-up numbers. */
+    val channelAvailability: ChannelAvailability = ChannelAvailability(
+        hasTime = true, hasVoltage = true, hasCurrentIn = true, hasCurrentMotor = true, hasSpeed = true,
+        hasErpm = true, hasDuty = true, hasTempMosfet = true, hasTempMotor = true
+    )
 )
 
 object StudioCredits {
@@ -657,6 +662,9 @@ data class HudStudioConfig(
     val panelResMode: String = "1080p",                // 1080p | 2x | native | custom
     val exportFormatId: String = ExportFormat.MP4_HEVC.id,
     val exportBgMode: String = "none",                 // none (Alpha on PNG/WebP/SVG, Black key on MP4/JPEG) | green (#00FF00)
+    // MP4 can't carry transparency, so video exports also write a matching "_MATTE" video (white = HUD,
+    // black = clear). In DaVinci Resolve/Premiere use it as the overlay's alpha/luma matte: no green fringes.
+    val exportAlphaMatte: Boolean = true,
     val customExportBgArgb: Int = (0xFF shl 24) or (0 shl 16) or (255 shl 8) or 0,
     val fullCanvasW: Int = 1920,
     val fullCanvasH: Int = 1080,
@@ -748,6 +756,7 @@ data class HudStudioConfig(
         o.put("panelResMode", panelResMode)
         o.put("exportFormatId", exportFormatId)
         o.put("exportBgMode", exportBgMode)
+        o.put("exportAlphaMatte", exportAlphaMatte)
         o.put("customExportBgArgb", customExportBgArgb)
         o.put("fullCanvasW", fullCanvasW)
         o.put("fullCanvasH", fullCanvasH)
@@ -857,6 +866,7 @@ data class HudStudioConfig(
                     panelResMode = o.optString("panelResMode", "1080p"),
                     exportFormatId = o.optString("exportFormatId", ExportFormat.MP4_HEVC.id),
                     exportBgMode = resolvedExportBg,
+                    exportAlphaMatte = o.optBoolean("exportAlphaMatte", true),
                     customExportBgArgb = o.optInt("customExportBgArgb", (0xFF shl 24) or (14 shl 16) or (12 shl 8) or 22),
                     fullCanvasW = o.optInt("fullCanvasW", 1920).coerceIn(320, 3840),
                     fullCanvasH = o.optInt("fullCanvasH", 1080).coerceIn(320, 3840),

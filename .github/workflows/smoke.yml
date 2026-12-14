@@ -37,7 +37,11 @@ jobs:
       - name: Build release APKs (with x86_64 for the emulator)
         env:
           ANTIGRAVITY_CLIENT_SECRET: ${{ secrets.ANTIGRAVITY_CLIENT_SECRET }}
-        run: chmod +x gradlew && ./gradlew assembleRelease :notilog:assembleDebug :shots:assembleDebug -Psmoke --stacktrace
+        run: chmod +x gradlew && ./gradlew assembleRelease :notilog:assembleDebug :shots:assembleDebug -Psmoke --stacktrace --continue
+
+      - name: Unit tests (CobraLink protocol/decoder, HUD Studio parser/updater)
+        continue-on-error: true
+        run: ./gradlew :cobralink:testDebugUnitTest :hudstudio:testDebugUnitTest --continue
 
       - name: Install ffmpeg (for frame sheets)
         run: sudo apt-get install -y -qq ffmpeg > /dev/null

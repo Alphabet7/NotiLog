@@ -269,12 +269,16 @@ fun StudioMainScreen(
     // Frame-paced live preview playback ticker (-1.0 seeds directly from current scrubbed frame)
     LaunchedEffect(uiState.isPlaying, uiState.playbackRate, uiState.config.previewRenderQuality) {
         if (!uiState.isPlaying) return@LaunchedEffect
-        val frameStepMs = if (uiState.config.previewRenderQuality >= 2) 8L else 16L
+        // Advance once per display frame (vsync), so playback is smooth at 60, 90 or 120 Hz instead of
+        // drifting against a fixed 8/16 ms timer.
         var carryCursor = -1.0
-        var prevNs = SystemClock.elapsedRealtimeNanos()
+        var prevNs = -1L
         while (uiState.isPlaying) {
-            delay(frameStepMs)
-            val nowNs = SystemClock.elapsedRealtimeNanos()
+            val nowNs = androidx.compose.runtime.withFrameNanos { it }
+            if (prevNs < 0) {
+                prevNs = nowNs
+                continue
+            }
             val dtSec = ((nowNs - prevNs).coerceIn(1_000_000L, 120_000_000L)) / 1_000_000_000.0
             prevNs = nowNs
             carryCursor = viewModel.advancePlaybackByDeltaSeconds(dtSec, carryCursor)

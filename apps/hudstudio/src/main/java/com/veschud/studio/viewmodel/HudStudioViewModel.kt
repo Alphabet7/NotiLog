@@ -34,6 +34,9 @@ import com.veschud.studio.update.InstallLaunchResult
 import com.veschud.studio.update.RemoteVersionInfo
 import com.veschud.studio.update.UpdateNotificationManager
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -146,6 +149,22 @@ class HudStudioViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch {
             ExportForegroundService.cancelRequested.collect {
                 cancelActiveExport()
+            }
+        }
+
+        // A render started by an earlier screen instance may still be running (it outlives the screen):
+        // show that, and pick up its result when it lands.
+        if (RenderHost.job?.isActive == true) {
+            _uiState.update {
+                it.copy(exportState = ExportProgressState(isExporting = true, progressPct = 0, statusMessage = "Rendering in the background — progress is in the notification"))
+            }
+        }
+        viewModelScope.launch {
+            RenderHost.finished.collect {
+                if (queueProcessorJob == null || queueProcessorJob?.isActive != true) {
+                    val history = ProjectStorageEngine.loadExportHistory(getApplication())
+                    _uiState.update { s -> s.copy(exportedFiles = history, exportState = ExportProgressState()) }
+                }
             }
         }
 
@@ -1050,7 +1069,9 @@ class HudStudioViewModel(application: Application) : AndroidViewModel(applicatio
 
     private fun ensureQueueProcessorRunning() {
         if (queueProcessorJob?.isActive == true) return
-        queueProcessorJob = viewModelScope.launch {
+        // Runs in a process-wide scope, not viewModelScope: the foreground service keeps the process alive,
+        // so closing or backing out of the app no longer kills a render half way.
+        queueProcessorJob = RenderHost.scope.launch {
             val app = getApplication<Application>()
             try {
                 while (true) {
@@ -1119,7 +1140,38 @@ class HudStudioViewModel(application: Application) : AndroidViewModel(applicatio
                             )
                         }
 
-                        val updatedHistory = ProjectStorageEngine.recordExportHistoryItem(app, exportedItem)
+                        var updatedHistory = ProjectStorageEngine.recordExportHistoryItem(app, exportedItem)
+
+                        // Matching alpha matte (same frames, same timing) so the overlay keys cleanly in an editor.
+                        val jobFmt = ExportFormat.fromId(nextJob.configSnapshot.exportFormatId)
+                        if (jobFmt.isVideo && nextJob.configSnapshot.exportAlphaMatte) {
+                            updateQueueJob(nextJob.id) { it.copy(progressPct = 0) }
+                            val matteItem = withContext(Dispatchers.Default) {
+                                HudExportEngine.executeExport(
+                                    context = app,
+                                    frames = st.frames,
+                                    currentFrameIndex = syncedIdx,
+                                    inTime = nextJob.inTime,
+                                    outTime = nextJob.outTime,
+                                    quick2SecSample = nextJob.quick2SecSample,
+                                    config = nextJob.configSnapshot,
+                                    stats = st.stats,
+                                    matte = true,
+                                    onProgress = { prog ->
+                                        val labelled = prog.copy(statusMessage = "Alpha matte: ${prog.statusMessage}")
+                                        _uiState.update { s -> s.copy(exportState = labelled) }
+                                        updateQueueJob(nextJob.id) { j -> j.copy(progressPct = prog.progressPct) }
+                                        ExportForegroundService.updateProgressThrottled(
+                                            context = app,
+                                            title = "${nextJob.title} (matte)",
+                                            progressState = labelled,
+                                            queueRemaining = _uiState.value.exportQueue.count { it.status == ExportJobStatus.PENDING }
+                                        )
+                                    }
+                                )
+                            }
+                            updatedHistory = ProjectStorageEngine.recordExportHistoryItem(app, matteItem)
+                        }
                         updateQueueJob(nextJob.id) {
                             it.copy(
                                 status = ExportJobStatus.COMPLETED,
@@ -1185,8 +1237,10 @@ class HudStudioViewModel(application: Application) : AndroidViewModel(applicatio
             } finally {
                 ExportForegroundService.stopService(app)
                 refreshStoragePreflight()
+                RenderHost.finished.tryEmit(Unit)
             }
         }
+        RenderHost.job = queueProcessorJob
         currentRenderExecutionJob = queueProcessorJob
     }
 
@@ -1198,6 +1252,7 @@ class HudStudioViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun cancelActiveExport() {
         queueProcessorJob?.cancel()
+        RenderHost.job?.cancel()
         queueProcessorJob = null
         currentRenderExecutionJob = null
         _uiState.update { st ->
@@ -1459,8 +1514,19 @@ class HudStudioViewModel(application: Application) : AndroidViewModel(applicatio
 
     override fun onCleared() {
         flushAutoSaveNow()
-        queueProcessorJob?.cancel()
-        ExportForegroundService.stopService(getApplication())
+        // Deliberately NOT cancelling the render: it lives in RenderHost and stops its own service when done.
         super.onCleared()
+    }
+}
+
+/** Process-wide home for the export queue so renders survive the screen/ViewModel being destroyed. */
+object RenderHost {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    @Volatile var job: Job? = null
+    val finished = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+
+    init {
+        // The notification's Cancel button must work even when no screen is open.
+        scope.launch { ExportForegroundService.cancelRequested.collect { job?.cancel() } }
     }
 }

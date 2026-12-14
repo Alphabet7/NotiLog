@@ -1,5 +1,10 @@
 package com.veschud.studio.engine
 
+/** Shown instead of a number when the log has no such channel. */
+private const val NO_DATA = "—"
+
+import com.veschud.studio.model.ChannelAvailability
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -24,6 +29,10 @@ data class IntSize2D(val width: Int, val height: Int)
 data class IntRect2D(val x: Int, val y: Int, val width: Int, val height: Int)
 
 class HudCanvasRenderer(@Suppress("UNUSED_PARAMETER") context: Context? = null) {
+    /** Channels the current log really contains (set per frame from stats); missing ones render as NO_DATA. */
+    private var avail = ChannelAvailability(true, true, true, true, true, true, true, true, true)
+    private var speedKnown = true
+
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -223,6 +232,8 @@ class HudCanvasRenderer(@Suppress("UNUSED_PARAMETER") context: Context? = null) 
         forceHighQuality: Boolean = false
     ) {
         applyPaintQualityFlags(config, forceHighQuality)
+        avail = stats.channelAvailability
+        speedKnown = avail.hasSpeed || (config.speedOverrideEnabled && avail.hasErpm)
 
         val th = config.activeHudTheme()
         val pw = panelSize.width.toFloat()
@@ -256,8 +267,8 @@ class HudCanvasRenderer(@Suppress("UNUSED_PARAMETER") context: Context? = null) 
         val shownBatA = if (config.animateNumbers) fd.calmCurrentIn else fd.currentIn
         val shownPhaA = if (config.animateNumbers) fd.calmCurrentMotor else fd.currentMotor
 
-        val spdText = String.format(Locale.US, "%.0f", shownSpeed)
-        val powText = if (config.powerUnit == "W") {
+        val spdText = if (speedKnown) String.format(Locale.US, "%.0f", shownSpeed) else NO_DATA
+        val powText = if (!(avail.hasVoltage && avail.hasCurrentIn)) NO_DATA else if (config.powerUnit == "W") {
             String.format(Locale.US, "%.0f", shownPower)
         } else {
             String.format(Locale.US, "%.1f", shownPower)
@@ -687,7 +698,8 @@ class HudCanvasRenderer(@Suppress("UNUSED_PARAMETER") context: Context? = null) 
 
         drawCrispHudText(canvas, badgeText, badgeSize, false, chipText, x + badgeW * 0.5f, y + 4.5f, Paint.Align.CENTER, true, config)
 
-        val ampStr = String.format(Locale.US, "%.0f", shownAmps)
+        val channelKnown = if (badgeText == "BAT") avail.hasCurrentIn else avail.hasCurrentMotor
+        val ampStr = if (channelKnown) String.format(Locale.US, "%.0f", shownAmps) else NO_DATA
         drawAppleTabularNumber(
             canvas,
             ampStr,
@@ -735,8 +747,8 @@ class HudCanvasRenderer(@Suppress("UNUSED_PARAMETER") context: Context? = null) 
         }
         val shownVolt = if (config.animateNumbers) fd.calmInputVoltage else fd.inputVoltage
         val shownSag = if (config.animateNumbers) fd.calmVoltageSag else fd.voltageSag
-        val voltStr = String.format(Locale.US, "%.1f", shownVolt)
-        val sagStr = String.format(Locale.US, "-%.1fV SAG", shownSag)
+        val voltStr = if (avail.hasVoltage) String.format(Locale.US, "%.1f", shownVolt) else NO_DATA
+        val sagStr = if (avail.hasVoltage) String.format(Locale.US, "-%.1fV SAG", shownSag) else ""
 
         val barX: Float
         val barY: Float
@@ -798,13 +810,13 @@ class HudCanvasRenderer(@Suppress("UNUSED_PARAMETER") context: Context? = null) 
         val tMot = if (config.animateNumbers) fd.calmTempMotor else fd.tempMotor
         val pDuty = if (config.animateNumbers) fd.calmDutyPct else fd.dutyPct
         val vals = statusVals
-        vals[0] = String.format(Locale.US, "%.0f°", tMos)
-        vals[1] = String.format(Locale.US, "%.0f°", tMot)
-        vals[2] = String.format(Locale.US, "%.0f%%", pDuty)
+        vals[0] = if (avail.hasTempMosfet) String.format(Locale.US, "%.0f°", tMos) else NO_DATA
+        vals[1] = if (avail.hasTempMotor) String.format(Locale.US, "%.0f°", tMot) else NO_DATA
+        vals[2] = if (avail.hasDuty) String.format(Locale.US, "%.0f%%", pDuty) else NO_DATA
         val warns = statusWarns
-        warns[0] = fd.tempMosfet >= config.mosTempWarn
-        warns[1] = fd.tempMotor >= config.motTempWarn
-        warns[2] = fd.dutyPct >= config.dutyWarn
+        warns[0] = avail.hasTempMosfet && fd.tempMosfet >= config.mosTempWarn
+        warns[1] = avail.hasTempMotor && fd.tempMotor >= config.motTempWarn
+        warns[2] = avail.hasDuty && fd.dutyPct >= config.dutyWarn
 
         val gap = 8f
         val pw = (w - gap * 2f) / 3f
