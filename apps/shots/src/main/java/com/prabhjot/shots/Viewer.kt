@@ -2,6 +2,7 @@
 
 package com.prabhjot.shots
 
+import com.prabhjot.core.ui.SmoothBottomSheet
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -64,7 +65,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -281,7 +281,7 @@ fun Viewer(
     }
 
     if (showInfo && current != null) {
-        ModalBottomSheet(onDismissRequest = { showInfo = false }) {
+        SmoothBottomSheet(onDismissRequest = { showInfo = false }) {
             InfoSheet(current, vm)
         }
     }

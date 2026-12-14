@@ -1,5 +1,6 @@
 package com.cobralink.app.ui
 
+import com.prabhjot.core.ui.SmoothBottomSheet
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -65,7 +66,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -462,7 +462,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
     val activeEdit = editingSetting
     if (activeEdit != null) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
+        SmoothBottomSheet(
             onDismissRequest = { editingSetting = null },
             sheetState = sheetState,
             containerColor = CobraColors.Surface
@@ -512,7 +512,7 @@ fun SettingsScreen(viewModel: CobraLinkViewModel) {
                 }
             }
         }
-        ModalBottomSheet(
+        SmoothBottomSheet(
             onDismissRequest = { showProfilesSheet = false },
             sheetState = sheetState,
             containerColor = CobraColors.Surface
