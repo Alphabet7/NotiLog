@@ -581,6 +581,22 @@ fun PitToolsLaunchCard(
                 onClick = { onOpenTool(3) }
             )
         }
+        // Pack log: full width, and it says when a pack has sat full or flat too long.
+        val context = LocalContext.current
+        val packsVersion by PackStore.version.collectAsState()
+        val packs = remember(packsVersion) { PackStore.load(context) }
+        val needCare = packs.count { PackStore.attention(it) != null }
+        PitToolPill(
+            label = when {
+                packs.isEmpty() -> "Battery pack log"
+                needCare > 0 -> "Packs · $needCare need attention"
+                else -> "Packs · ${packs.size} tracked"
+            },
+            icon = Icons.Default.BatteryChargingFull,
+            accent = if (needCare > 0) CobraColors.Amber else CobraColors.InfoBlue,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onOpenTool(4) }
+        )
     }
 }
 
@@ -624,8 +640,10 @@ fun PitToolsSheetContent(
     initialTab: Int,
     onDismiss: () -> Unit
 ) {
-    var activeTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
-    val tabLabels = listOf("Speed", "LiPo", "Charge", "Codes")
+    var activeTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
+    // Back first returns to the tab the sheet opened on, then closes the sheet.
+    androidx.activity.compose.BackHandler(enabled = activeTab != initialTab.coerceIn(0, 4)) { activeTab = initialTab.coerceIn(0, 4) }
+    val tabLabels = listOf("Speed", "LiPo", "Charge", "Codes", "Packs")
     val view = LocalView.current
 
     Column(
@@ -715,7 +733,8 @@ fun PitToolsSheetContent(
                 0 -> GearingSpeedCalculatorPanel()
                 1 -> LipoCalculatorPanel()
                 2 -> ChargeAndRuntimePanel()
-                else -> CastleBeepLedReferencePanel()
+                3 -> CastleBeepLedReferencePanel()
+                else -> PackLogPanel()
             }
         }
     }

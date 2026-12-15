@@ -331,6 +331,26 @@ class TelemetryEngineTest {
     }
 
     @Test
+    fun testTripDistanceAndEnergyMatchAverages() {
+        val csvFile = File("src/main/assets/vesc_72v_pull_test.csv")
+        val parsed = TelemetryEngine.parseVescCsvLines(csvFile.readLines(), "vesc_72v_pull_test.csv")
+        val cfg = HudStudioConfig()
+        val res = TelemetryEngine.rebuildInterpolatedTimeline(parsed, cfg, 0.0, parsed.logDuration)
+        val report = TelemetryEngine.computeAnalysisReport(parsed, res.frames, cfg)
+        val frames = res.frames.filter { !it.telemetryOutOfRange }
+        val span = frames.last().t - frames.first().t
+        val expectedKm = frames.map { it.speedKmh }.average() * span / 3600.0
+        val dist = report.metrics.first { it.key == "trip_distance" }
+        val km = dist.formattedValue.substringBefore(' ').toDouble()
+        assertEquals("distance ≈ average speed × time", expectedKm, km, expectedKm * 0.05 + 0.01)
+        assertTrue(dist.formattedValue.endsWith(" km"))
+        val eff = report.metrics.first { it.key == "efficiency" }
+        assertTrue("efficiency in Wh/km: ${eff.formattedValue}", eff.formattedValue.endsWith(" Wh/km"))
+        val mph = TelemetryEngine.computeAnalysisReport(parsed, res.frames, cfg.copy(speedUnit = "mph"))
+        assertTrue(mph.metrics.first { it.key == "trip_distance" }.formattedValue.endsWith(" mi"))
+    }
+
+    @Test
     fun testAnalysisReportFormatsPowerInWattsByDefault() {
         val csvFile = File("src/main/assets/vesc_72v_pull_test.csv")
         val parsed = TelemetryEngine.parseVescCsvLines(csvFile.readLines(), "vesc_72v_pull_test.csv")

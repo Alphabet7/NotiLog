@@ -134,6 +134,31 @@ fun StyleAlphaPanel(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                // Trip: how far, how much battery, and what that costs per km/mi.
+                val tripMetric = { k: String -> analysisReport.metrics.firstOrNull { it.key == k }?.formattedValue ?: "—" }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AnalysisPeakStatTile(
+                        label = "Distance",
+                        value = tripMetric("trip_distance"),
+                        valueColor = colors.textMain,
+                        modifier = Modifier.weight(1f)
+                    )
+                    AnalysisPeakStatTile(
+                        label = "Energy",
+                        value = tripMetric("energy_used"),
+                        valueColor = colors.textMain,
+                        modifier = Modifier.weight(1f)
+                    )
+                    AnalysisPeakStatTile(
+                        label = "Efficiency",
+                        value = tripMetric("efficiency"),
+                        valueColor = colors.good,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
                 if (analysisReport.metrics.isNotEmpty()) {
                     OutlinedButton(
@@ -146,9 +171,9 @@ fun StyleAlphaPanel(
                     ) {
                         Text(
                             text = if (showAllBreakdowns) {
-                                "Hide Detailed Breakdown"
+                                "Hide all stats"
                             } else {
-                                "View All ${analysisReport.metrics.size} Peak Breakdowns"
+                                "Show all ${analysisReport.metrics.size} stats"
                             },
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,

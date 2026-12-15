@@ -160,6 +160,15 @@ start $P; sleep 3
 if need "Settings" cobralink; then sleep 2; check $P "CobraLink Settings tab opens" "Read settings again"; back; check $P "CobraLink Settings -> Connect" "PIN"; fi
 if need "Curves" cobralink; then sleep 2; back; check $P "CobraLink Curves -> Connect" "PIN"; fi
 if need "Console" cobralink; then sleep 2; back; check $P "CobraLink Console -> Connect" "PIN"; fi
+# Pack log (pit tools sheet, Packs tab): add form -> back closes it; Speed tab -> back returns to Packs; back closes sheet
+adb shell input swipe 540 1900 540 500 300; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 1
+if need "Battery pack log" cobralink-packs; then
+  sleep 2; check $P "CobraLink pack log opens" "Add pack"
+  if need "Add pack" cobralink-add; then sleep 1; hide_kb; check $P "CobraLink add-pack form opens" "New pack"; back; check $P "CobraLink add-pack form -> pack log" "Add pack"; fi
+  if need "Speed" cobralink-speed; then sleep 1; back; check $P "CobraLink pit tools Speed tab -> Packs" "Add pack"; fi
+  back; check $P "CobraLink pack log sheet -> Connect" "Pit tools"
+  adb exec-out screencap -p > failshots/cobralink-packs-closed.png
+fi
 if adb logcat -d -b crash | grep -q "com.prabhjot.cobralink"; then echo "::error::FAIL: CobraLink crashed"; crashlog; fail=1; else echo "PASS: no CobraLink crash"; fi
 
 # --- VESC HUD Studio: Tune / Export tabs go back to Style

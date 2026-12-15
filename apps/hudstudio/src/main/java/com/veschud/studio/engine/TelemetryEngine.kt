@@ -490,6 +490,24 @@ object TelemetryEngine {
             else -> MetricProvenance.UNAVAILABLE
         }
 
+        // Trip & energy: integrate speed and electrical power over time (frames are evenly spaced, but use
+        // real time deltas so gaps and trims stay honest). Regen (negative power) is tracked separately.
+        var distKm = 0.0; var whUsed = 0.0; var whRegen = 0.0; var movingSec = 0.0
+        for (i in 1 until activeFrames.size) {
+            val a = activeFrames[i - 1]; val b = activeFrames[i]
+            val dt = (b.t - a.t)
+            if (dt <= 0.0 || dt > 2.0) continue
+            val v = (a.speedKmh + b.speedKmh) / 2.0
+            distKm += v * dt / 3600.0
+            if (v > 1.5) movingSec += dt
+            val w = (a.watts + b.watts) / 2.0
+            if (w >= 0) whUsed += w * dt / 3600.0 else whRegen += -w * dt / 3600.0
+        }
+        val distShown = distKm * speedFactor
+        val distUnit = if (useMph) "mi" else "km"
+        val hasPower = avail.hasVoltage && avail.hasCurrentIn
+        val netWh = whUsed - whRegen
+
         val metrics = mutableListOf<AnalysisMetricEntry>()
 
         metrics.add(
@@ -510,6 +528,39 @@ object TelemetryEngine {
                 formattedValue = if (hasSpeedSource) String.format(Locale.US, "%.1f %s", avgSpd, config.speedUnit) else "N/A",
                 provenance = if (hasSpeedSource) MetricProvenance.CALCULATED else MetricProvenance.UNAVAILABLE,
                 secondaryNote = if (movingCount > 0) String.format(Locale.US, "Moving avg: %.1f %s", movingAvgSpd, config.speedUnit) else ""
+            )
+        )
+        metrics.add(
+            AnalysisMetricEntry(
+                key = "trip_distance",
+                label = "Distance",
+                formattedValue = if (hasSpeedSource) String.format(Locale.US, if (distShown < 10) "%.2f %s" else "%.1f %s", distShown, distUnit) else "N/A",
+                provenance = if (hasSpeedSource) MetricProvenance.CALCULATED else MetricProvenance.UNAVAILABLE,
+                secondaryNote = if (hasSpeedSource) String.format(Locale.US, "Moving for %d:%02d", (movingSec / 60).toInt(), (movingSec % 60).toInt()) else "Needs a speed or ERPM channel"
+            )
+        )
+        metrics.add(
+            AnalysisMetricEntry(
+                key = "energy_used",
+                label = "Energy Used",
+                formattedValue = if (hasPower) String.format(Locale.US, "%.1f Wh", netWh) else "N/A",
+                provenance = if (hasPower) MetricProvenance.CALCULATED else MetricProvenance.UNAVAILABLE,
+                secondaryNote = when {
+                    !hasPower -> "Needs voltage and battery current"
+                    whRegen > 0.05 -> String.format(Locale.US, "%.1f Wh out · %.1f Wh back from regen", whUsed, whRegen)
+                    else -> "Battery voltage × current over time"
+                }
+            )
+        )
+        metrics.add(
+            AnalysisMetricEntry(
+                key = "efficiency",
+                label = "Efficiency",
+                formattedValue = if (hasPower && hasSpeedSource && distShown > 0.05) String.format(Locale.US, "%.1f Wh/%s", netWh / distShown, distUnit) else "N/A",
+                provenance = if (hasPower && hasSpeedSource && distShown > 0.05) MetricProvenance.CALCULATED else MetricProvenance.UNAVAILABLE,
+                secondaryNote = if (hasPower && hasSpeedSource && distShown > 0.05 && netWh > 0.5)
+                    String.format(Locale.US, "At this rate a 1 kWh pack goes ~%.0f %s", 1000.0 / (netWh / distShown), distUnit)
+                else "Needs distance and energy"
             )
         )
         metrics.add(
