@@ -209,6 +209,9 @@ class Store private constructor(private val context: Context) {
     fun alertSent(key: String): Boolean = prefs.getBoolean("alert:$key", false)
     fun markAlertSent(key: String) = prefs.edit().putBoolean("alert:$key", true).apply()
 
+    fun lastReset(account: String, kind: String): Long = prefs.getLong("reset:$account|$kind", 0L)
+    fun markReset(account: String, kind: String) = prefs.edit().putLong("reset:$account|$kind", System.currentTimeMillis()).apply()
+
     companion object {
         @Volatile private var instance: Store? = null
         fun get(context: Context): Store = instance ?: synchronized(this) {

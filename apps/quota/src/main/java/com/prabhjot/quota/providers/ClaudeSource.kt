@@ -174,9 +174,19 @@ object ClaudeSource : UsageSource {
                 val e = arr.optJSONObject(i) ?: continue
                 val model = e.optJSONObject("scope")?.optJSONObject("model")?.optString("display_name").orEmpty()
                 val pct = if (e.has("percent") && !e.isNull("percent")) e.optDouble("percent") else continue
-                val title = if (model.isNotBlank()) "Weekly · $model" else prettyKey(e.optString("kind", "limit"))
+                val reset = parseIso(e.optString("resets_at"))
+                // The list repeats the session and weekly limits already read above (as "session", "weekly"...).
+                // Only keep entries that are genuinely new: a named model, or a limit with a different reset time.
+                if (model.isBlank() && meters.any { m -> sameMoment(m.resetsAt, reset) }) continue
+                val kind = e.optString("kind", "limit").lowercase()
+                val window = if (kind.contains("session") || kind.contains("five") || kind.contains("hour")) 300 else 10_080
+                val title = when {
+                    model.isNotBlank() -> "Weekly · $model"
+                    window == 300 -> "Current session"
+                    else -> prettyKey(kind)
+                }
                 if (meters.any { it.title == title }) continue
-                meters += Meter(title, pct, parseIso(e.optString("resets_at")), 10_080)
+                meters += Meter(title, pct, reset, window)
             }
         }
         var note: String? = null
@@ -195,6 +205,8 @@ object ClaudeSource : UsageSource {
         val order = listOf("Current session", "Weekly · all models")
         return meters.sortedWith(compareBy<Meter>({ order.indexOf(it.title).let { i -> if (i < 0) 99 else i } }, { it.title })) to note
     }
+
+    private fun sameMoment(a: Long?, b: Long?) = a != null && b != null && kotlin.math.abs(a - b) < 5 * 60_000
 
     private fun planName(p: JSONObject): String? {
         val acct = p.optJSONObject("account") ?: JSONObject()

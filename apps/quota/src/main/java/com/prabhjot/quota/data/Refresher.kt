@@ -120,35 +120,52 @@ object Refresher {
 
     private const val CHANNEL = "limits"
 
+    /**
+     * One notification per account and limit type (session / weekly / ...), updated in place:
+     * "at 92%" is later replaced by "has reset", so the shade never piles up.
+     * Keyed by the limit's window, not its title, so the same limit reported twice only alerts once.
+     */
     private fun alert(context: Context, store: Store, settings: Settings) {
         val canNotify = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         if (!canNotify) return
         ensureChannel(context)
+        val now = System.currentTimeMillis()
         for (acct in store.accounts.value) {
             val snap = store.snapshots.value[acct.id] ?: continue
             if (snap.error != null) continue
-            for (m in snap.meters) {
-                if (m.usedPercent < settings.alertAt) continue
-                val key = "${acct.id}|${m.title}|${(m.resetsAt ?: 0L) / 600_000}"
+            // Fullest meter per limit type.
+            val byKind = snap.meters
+                .filter { it.usedPercent >= settings.alertAt }
+                .groupBy { kindOf(it) }
+                .mapValues { (_, ms) -> ms.maxBy { it.usedPercent } }
+            for ((kind, m) in byKind) {
+                val at = m.resetsAt
+                // Stale reading (window already over) or just after a reset: the numbers aren't current yet.
+                if (at != null && at <= now) continue
+                if (now - store.lastReset(acct.id, kind) < 20 * 60_000) continue
+                // Same window = same reset hour. Survives the few seconds of jitter in reset times.
+                val key = "${acct.id}|$kind|${at?.let { Math.round(it / 3_600_000.0) } ?: "none"}"
                 if (store.alertSent(key)) continue
                 store.markAlertSent(key)
+                val id = "${acct.id}|$kind".hashCode()
                 if (settings.alerts) {
-                    val reset = m.resetsAt?.let { " · resets ${Format.resetIn(it)}" }.orEmpty()
-                    notify(context, key.hashCode(), "${acct.provider.title}: ${m.title} at ${m.usedPercent.toInt()}%", "${acct.displayName}$reset")
+                    val reset = at?.let { " · resets ${Format.resetIn(it)}" }.orEmpty()
+                    notify(context, id, acct.id, "${acct.provider.title}: ${m.title} at ${m.usedPercent.toInt()}%", "${acct.displayName}$reset")
                 }
-                // Tell them when it's usable again.
-                val at = m.resetsAt
-                if (settings.resetAlerts && at != null && at > System.currentTimeMillis()) {
+                if (settings.resetAlerts && at != null) {
                     WorkManager.getInstance(context).enqueueUniqueWork(
-                        "reset:$key",
+                        "reset:${acct.id}|$kind",
                         ExistingWorkPolicy.REPLACE,
                         OneTimeWorkRequestBuilder<ResetWorker>()
-                            .setInitialDelay(at - System.currentTimeMillis() + 30_000, TimeUnit.MILLISECONDS)
+                            .setInitialDelay(at - now + 30_000, TimeUnit.MILLISECONDS)
                             .setInputData(
                                 androidx.work.workDataOf(
+                                    "v" to 2,
+                                    "account" to acct.id,
+                                    "kind" to kind,
                                     "title" to "${acct.provider.title}: ${m.title} has reset",
                                     "text" to "${acct.displayName} · full limit available again",
-                                    "id" to "reset:$key".hashCode(),
+                                    "id" to id,
                                 ),
                             )
                             .build(),
@@ -158,12 +175,21 @@ object Refresher {
         }
     }
 
+    /** Limits of the same length are the same limit for alerting purposes. */
+    fun kindOf(m: Meter): String = when (val w = m.windowMinutes) {
+        null -> "t:" + m.title
+        in 1..720 -> "session"
+        in 721..2_000 -> "day"
+        in 9_000..11_000 -> if (m.primary) "week" else "week:" + m.title
+        else -> "w$w"
+    }
+
     private fun ensureChannel(context: Context) {
         context.getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel(CHANNEL, "Limit alerts", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
-    fun notify(context: Context, id: Int, title: String, text: String) {
+    fun notify(context: Context, id: Int, group: String, title: String, text: String) {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         ensureChannel(context)
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
@@ -172,6 +198,8 @@ object Refresher {
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(open)
+            .setGroup("quota:$group")
+            .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .build()
         NotificationManagerCompat.from(context).notify(id, n)
@@ -212,9 +240,14 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 /** Fires when a limit that was nearly used up resets, then refreshes so the widget shows it. */
 class ResetWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
+        // Jobs queued by older versions used per-title keys and duplicated; drop them.
+        if (inputData.getInt("v", 1) < 2) return Result.success()
+        val account = inputData.getString("account").orEmpty()
+        Store.get(applicationContext).markReset(account, inputData.getString("kind").orEmpty())
         Refresher.notify(
             applicationContext,
             inputData.getInt("id", 1),
+            account,
             inputData.getString("title") ?: "A limit has reset",
             inputData.getString("text") ?: "",
         )
