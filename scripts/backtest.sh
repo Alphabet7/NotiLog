@@ -164,7 +164,7 @@ if need "Console" cobralink; then sleep 2; back; check $P "CobraLink Console -> 
 adb shell input swipe 540 1900 540 500 300; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 1
 if need "Battery pack log" cobralink-packs; then
   sleep 2; check $P "CobraLink pack log opens" "Add pack"
-  if need "Add pack" cobralink-add; then sleep 1; hide_kb; check $P "CobraLink add-pack form opens" "New pack"; back; check $P "CobraLink add-pack form -> pack log" "Add pack"; fi
+  if need "Add pack" cobralink-add; then sleep 1; check $P "CobraLink add-pack form opens" "New pack"; back; check $P "CobraLink add-pack form -> pack log" "Add pack"; fi
   if need "Speed" cobralink-speed; then sleep 1; back; check $P "CobraLink pit tools Speed tab -> Packs" "Add pack"; fi
   back; check $P "CobraLink pack log sheet -> Connect" "Pit tools"
   adb exec-out screencap -p > failshots/cobralink-packs-closed.png
