@@ -12,7 +12,11 @@ import java.util.UUID
 class Fetched(val snapshot: Snapshot, val updatedAccount: Account? = null)
 
 interface UsageSource {
-    suspend fun fetch(account: Account): Fetched
+    /**
+     * [onAuth] is called the moment tokens are renewed, before anything else can fail: the providers
+     * rotate refresh tokens (the old one stops working), so losing the new one means signing in again.
+     */
+    suspend fun fetch(account: Account, onAuth: (JSONObject) -> Unit): Fetched
 }
 
 /**
@@ -88,17 +92,17 @@ object ChatGptSource : UsageSource {
             JSONObject().put("client_id", CLIENT_ID).put("grant_type", "refresh_token")
                 .put("refresh_token", rt).put("scope", "openid profile email"),
         )
-        if (r.code in 400..401) throw SignInExpired("ChatGPT signed you out. Sign in again.")
+        if (r.code in 400..401 && listOf("invalid_grant", "refresh_token_expired", "refresh_token_reused", "refresh_token_invalidated").any { r.body.contains(it) }) throw SignInExpired("ChatGPT signed you out. Sign in again.")
         if (!r.ok) error(r.describe("ChatGPT"))
         return tokens(r.json(), auth)
     }
 
-    override suspend fun fetch(account: Account): Fetched {
+    override suspend fun fetch(account: Account, onAuth: (JSONObject) -> Unit): Fetched {
         var auth = account.auth
-        if (System.currentTimeMillis() > auth.optLong("expires") - 60_000) auth = refresh(auth)
+        if (System.currentTimeMillis() > auth.optLong("expires") - 60_000) auth = refresh(auth).also(onAuth)
         var r = usage(auth)
         if (r.code == 401) {
-            auth = refresh(auth)
+            auth = refresh(auth).also(onAuth)
             r = usage(auth)
         }
         if (r.code == 401) throw SignInExpired("ChatGPT signed you out. Sign in again.")

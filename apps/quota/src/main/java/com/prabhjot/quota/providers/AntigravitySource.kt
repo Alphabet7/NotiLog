@@ -104,13 +104,13 @@ class AntigravitySource(private val clientId: String, private val clientSecret: 
         mapOf("Authorization" to "Bearer ${auth.getString("access")}", "User-Agent" to UA, "Accept" to "application/json"),
     )
 
-    override suspend fun fetch(account: Account): Fetched {
+    override suspend fun fetch(account: Account, onAuth: (JSONObject) -> Unit): Fetched {
         var auth = account.auth
-        if (System.currentTimeMillis() > auth.optLong("expires") - 60_000) auth = refresh(auth)
+        if (System.currentTimeMillis() > auth.optLong("expires") - 60_000) auth = refresh(auth).also(onAuth)
 
         var load = call(auth, "$BASE:loadCodeAssist", JSONObject().put("metadata", METADATA))
         if (load.code == 401) {
-            auth = refresh(auth)
+            auth = refresh(auth).also(onAuth)
             load = call(auth, "$BASE:loadCodeAssist", JSONObject().put("metadata", METADATA))
         }
         if (load.code == 401) throw SignInExpired("Google signed you out. Sign in again.")

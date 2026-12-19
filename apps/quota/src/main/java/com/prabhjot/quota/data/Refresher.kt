@@ -82,7 +82,10 @@ object Refresher {
     private suspend fun refreshOne(store: Store, acct: Account, settings: Settings) {
         val previous = store.snapshots.value[acct.id]
         try {
-            val result = sourceFor(acct.provider, settings).fetch(acct)
+            val result = sourceFor(acct.provider, settings).fetch(acct) { fresh ->
+                // Save renewed tokens immediately, even if the usage call after it fails.
+                store.accounts.value.firstOrNull { it.id == acct.id }?.let { store.upsertAccount(it.copy(auth = fresh)) }
+            }
             result.updatedAccount?.let { updated ->
                 // Re-read so a rename made meanwhile isn't lost.
                 val current = store.accounts.value.firstOrNull { it.id == acct.id } ?: return

@@ -121,7 +121,7 @@ class QuotaViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 // Check the cookie works before keeping it.
                 val draft = GeminiAppSource.newAccount(cookie, email)
-                val result = withContext(Dispatchers.IO) { GeminiAppSource.fetch(draft) }
+                val result = withContext(Dispatchers.IO) { GeminiAppSource.fetch(draft) {} }
                 val saved = save(result.updatedAccount ?: draft, refreshNow = false, replaceId = replaceId)
                 store.putSnapshot(result.snapshot.copy(accountId = saved.id))
                 runCatching { QuotaWidget().updateAll(getApplication<Application>()) }

@@ -55,6 +55,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.runtime.snapshotFlow
@@ -88,6 +89,7 @@ import com.prabhjot.quota.data.Format
 import com.prabhjot.quota.data.Row as QRow
 import com.prabhjot.quota.data.rows
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, onReSignIn: (QRow) -> Unit) {
@@ -115,6 +117,7 @@ fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, on
     }
     val list = rows(accounts, snapshots)
     val listState = rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val expanded = rememberSaveable(saver = listSaver()) { mutableListOf<String>().toMutableStateList() }
     var renaming by remember { mutableStateOf<QRow?>(null) }
     var removing by remember { mutableStateOf<QRow?>(null) }
@@ -160,8 +163,21 @@ fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, on
                 if (list.isEmpty()) {
                     item("empty") { EmptyState(onAdd) }
                 } else {
-                    item("overview") { Overview(list) }
-                    if (list.size > 1) item("rings") { RingsRow(list) }
+                    item("glance") {
+                        GlanceBoard(list, now) { i ->
+                            // Jump to that account's full card and open it.
+                            val id = list[i].account.id
+                            if (id !in expanded) expanded.add(id)
+                            scope.launch { listState.animateScrollToItem(4 + i) }
+                        }
+                    }
+                    item("details") {
+                        Text(
+                            "Details",
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.padding(start = 6.dp, top = 8.dp),
+                        )
+                    }
                     itemsIndexed(list, key = { _, r -> r.account.id }) { i, row ->
                         AccountCard(
                             row = row,
@@ -482,5 +498,93 @@ private fun RingsRow(list: List<QRow>) {
                 }
             }
         }
+    }
+}
+
+/**
+ * The quick-glance banner: every account on one line with its session and weekly bars and when each
+ * resets. Tap a line to jump to that account's full card below.
+ */
+@Composable
+private fun GlanceBoard(list: List<QRow>, now: Long, onOpen: (Int) -> Unit) {
+    val withData = list.filter { it.headroom != null }
+    val best = withData.maxByOrNull { it.headroom!! }
+    val hx = haptics()
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+    ) {
+        Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Text("At a glance", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
+                Text("Session", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.width(76.dp))
+                Text("Week", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.width(76.dp))
+            }
+            if (best != null) {
+                Text(
+                    "Most room: ${best.account.provider.title} (${best.account.displayName.substringBefore('@')}) · ${Format.percent(best.headroom!!)} left",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            list.forEachIndexed { i, row ->
+                val meters = row.snapshot?.meters.orEmpty()
+                val session = meters.filter { (it.windowMinutes ?: 0) in 1..720 }.maxByOrNull { it.usedPercent }
+                val week = meters.filter { (it.windowMinutes ?: 0) >= 1440 && it.primary }.maxByOrNull { it.usedPercent }
+                    ?: meters.filter { (it.windowMinutes ?: 0) >= 1440 }.maxByOrNull { it.usedPercent }
+                // Accounts with neither (e.g. per-model quotas) show their fullest limit in the first column.
+                val first = session ?: if (week == null) row.snapshot?.tightest else null
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { hx.tap(); onOpen(i) }
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ProviderBadge(row.account.provider, 30.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(row.account.provider.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1)
+                        Text(
+                            when (row.status) {
+                                QRow.Status.SIGN_IN -> "Sign in again"
+                                QRow.Status.ERROR -> "Couldn't refresh"
+                                QRow.Status.WAITING -> "Loading…"
+                                QRow.Status.OK -> row.account.displayName.substringBefore('@')
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (row.status == QRow.Status.SIGN_IN || row.status == QRow.Status.ERROR) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    MiniMeter(first, row, now, i * 2)
+                    MiniMeter(week, row, now, i * 2 + 1)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniMeter(m: com.prabhjot.quota.data.Meter?, row: QRow, now: Long, index: Int) {
+    Column(Modifier.width(76.dp).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        if (m == null) {
+            Text("—", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.5f))
+            return@Column
+        }
+        val fill = animatedFill((m.usedPercent / 100).toFloat(), index)
+        val color = meterColor(row.account.provider, m.usedPercent)
+        Text(
+            "${(fill * 100).roundToInt()}%" + (m.resetsAt?.let { " · ${Format.resetShort(it, now).substringBefore(' ')}" } ?: ""),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+        )
+        MeterBar(fill, color, height = 6.dp)
     }
 }

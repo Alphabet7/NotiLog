@@ -26,7 +26,7 @@ object GeminiAppSource : UsageSource {
     fun newAccount(cookie: String, email: String): Account =
         Account(UUID.randomUUID().toString(), Provider.GEMINI, email, auth = JSONObject().put("cookie", cookie))
 
-    override suspend fun fetch(account: Account): Fetched {
+    override suspend fun fetch(account: Account, onAuth: (JSONObject) -> Unit): Fetched {
         var cookie = account.auth.optString("cookie")
         if (cookie.isBlank()) throw SignInExpired("Sign in to Gemini again.")
         val known = account.auth.optString("prefix", "")

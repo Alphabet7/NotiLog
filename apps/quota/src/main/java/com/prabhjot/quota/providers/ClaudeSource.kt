@@ -24,6 +24,7 @@ object ClaudeSource : UsageSource {
     private const val USAGE = "https://api.anthropic.com/api/oauth/usage"
     private const val PROFILE = "https://api.anthropic.com/api/oauth/profile"
     private const val UA = "claude-code/2.1.0"
+    private const val UA_CLI = "claude-cli/2.1.0 (external, cli)"
 
     // ---- sign-in: automatic (browser redirects back to the phone) -------------------------------
 
@@ -97,12 +98,12 @@ object ClaudeSource : UsageSource {
 
     // ---- usage ----------------------------------------------------------------------------------
 
-    override suspend fun fetch(account: Account): Fetched {
+    override suspend fun fetch(account: Account, onAuth: (JSONObject) -> Unit): Fetched {
         var auth = account.auth
-        if (System.currentTimeMillis() > auth.optLong("expires") - 60_000) auth = refresh(auth)
+        if (System.currentTimeMillis() > auth.optLong("expires") - 60_000) auth = refresh(auth).also(onAuth)
         var r = usage(auth.getString("access"))
         if (r.code == 401) {
-            auth = refresh(auth)
+            auth = refresh(auth).also(onAuth)
             r = usage(auth.getString("access"))
         }
         if (r.code == 401) throw SignInExpired("Claude signed you out. Sign in again.")
@@ -113,15 +114,19 @@ object ClaudeSource : UsageSource {
         return Fetched(Snapshot(account.id, System.currentTimeMillis(), meters, plan, note), updated)
     }
 
-    private suspend fun usage(token: String) = Http.get(
-        USAGE,
-        mapOf(
+    private suspend fun usage(token: String): HttpResult {
+        fun headers(ua: String) = mapOf(
             "Authorization" to "Bearer $token",
             "anthropic-beta" to "oauth-2025-04-20",
             "Accept" to "application/json",
-            "User-Agent" to UA,
-        ),
-    )
+            "Content-Type" to "application/json",
+            "User-Agent" to ua,
+        )
+        // Same request Claude Code makes today; older plain form as a fallback.
+        val r = Http.get(USAGE, headers(UA_CLI))
+        if (r.code == 400 || (r.code == 403 && !r.body.contains("user:profile"))) return Http.get(USAGE, headers(UA))
+        return r
+    }
 
     private suspend fun profile(token: String): JSONObject {
         val r = Http.get(PROFILE, mapOf("Authorization" to "Bearer $token", "anthropic-beta" to "oauth-2025-04-20", "User-Agent" to UA))
@@ -135,10 +140,12 @@ object ClaudeSource : UsageSource {
             val r = Http.postForm(url, mapOf("grant_type" to "refresh_token", "refresh_token" to rt, "client_id" to CLIENT_ID))
             if (r.ok) return tokens(r.json(), auth)
             last = r
-            if (r.code == 400 || r.code == 401) break
+            if (r.body.contains("invalid_grant")) break
         }
-        if (last != null && (last.code == 400 || last.code == 401)) throw SignInExpired("Claude signed you out. Sign in again.")
-        error(last?.describe("Claude") ?: "Couldn't refresh the Claude sign-in.")
+        // Only a rejected refresh token means signed out. Anything else (rate limit, outage, a bad
+        // request) is temporary: keep the sign-in and try again next refresh.
+        if (last != null && last.body.contains("invalid_grant")) throw SignInExpired("Claude signed you out. Sign in again.")
+        error(last?.describe("Claude sign-in refresh") ?: "Couldn't refresh the Claude sign-in.")
     }
 
     private val names = mapOf(
