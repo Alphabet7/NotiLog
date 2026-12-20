@@ -16,6 +16,8 @@ data class WidgetConfig(
     /** Overview: accounts to include, in this order; empty = all. Single: the one account. */
     val accountIds: List<String> = emptyList(),
     val mode: Mode = Mode.BOTH,
+    /** Background opacity 0..100. Launchers don't let apps blur behind a widget, so this is the "glass" control. */
+    val opacity: Int = 100,
 ) {
     enum class Mode(val title: String) { BOTH("Both"), SESSION("Session"), WEEK("Weekly") }
 }
@@ -29,6 +31,7 @@ object WidgetPrefs {
         return WidgetConfig(
             accountIds = p.getString("w$appWidgetId.ids", "").orEmpty().split(',').filter { it.isNotBlank() },
             mode = runCatching { WidgetConfig.Mode.valueOf(p.getString("w$appWidgetId.mode", "BOTH")!!) }.getOrDefault(WidgetConfig.Mode.BOTH),
+            opacity = p.getInt("w$appWidgetId.opacity", 100),
         )
     }
 
@@ -36,12 +39,13 @@ object WidgetPrefs {
         prefs(c).edit()
             .putString("w$appWidgetId.ids", cfg.accountIds.joinToString(","))
             .putString("w$appWidgetId.mode", cfg.mode.name)
+            .putInt("w$appWidgetId.opacity", cfg.opacity)
             .apply()
     }
 
     fun remove(c: Context, ids: IntArray) {
         val e = prefs(c).edit()
-        ids.forEach { e.remove("w$it.ids").remove("w$it.mode") }
+        ids.forEach { e.remove("w$it.ids").remove("w$it.mode").remove("w$it.opacity") }
         e.apply()
     }
 }

@@ -20,7 +20,7 @@ internal val AccountSizes = setOf(
 
 /** "One account": a single service/account, set up when the widget is added (long-press > settings to change). */
 class AccountWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(AccountSizes)
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(-1)
@@ -32,8 +32,9 @@ class AccountWidget : GlanceAppWidget() {
             ?: if (cfg == null) all.filter { it.headroom != null }.minByOrNull { it.headroom!! } ?: all.firstOrNull() else null
         val style = store.settings.value.themeStyle
         val mode = cfg?.mode ?: WidgetConfig.Mode.BOTH
+        val bg = widgetBackground(context, style, cfg?.opacity ?: 100)
         provideContent {
-            WidgetTheme(style) { AccountContent(row, mode, System.currentTimeMillis(), appWidgetId, all) }
+            WidgetTheme(style) { AccountContent(row, mode, System.currentTimeMillis(), appWidgetId, all, bg) }
         }
     }
 }

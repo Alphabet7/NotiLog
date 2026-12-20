@@ -27,6 +27,7 @@ private val BrandColors = ColorProviders(light = BrandLight, dark = BrandDark)
 /** App theme for widgets: Claude × Perplexity colours, or the wallpaper's Material You colours. */
 @Composable
 fun WidgetTheme(style: ThemeStyle, content: @Composable () -> Unit) {
+    // (Background colour with the widget's own opacity is set in Root via LocalWidgetBackground.)
     if (style == ThemeStyle.BRAND) GlanceTheme(colors = BrandColors, content = content) else GlanceTheme(content = content)
 }
 
@@ -39,6 +40,21 @@ internal val OverviewSizes = setOf(
     DpSize(250.dp, 150.dp), DpSize(250.dp, 220.dp), DpSize(250.dp, 300.dp), DpSize(250.dp, 400.dp),
 )
 
+/**
+ * The widget's background at its chosen opacity, for light and dark mode. Same colours the theme
+ * would use (brand teal/ivory, or the wallpaper's Material You tone), just see-through.
+ */
+fun widgetBackground(context: Context, style: ThemeStyle, opacity: Int): androidx.glance.unit.ColorProvider {
+    val a = (opacity.coerceIn(0, 100) / 100f)
+    val (day, night) = if (style == ThemeStyle.BRAND) {
+        BrandLight.secondaryContainer to BrandDark.secondaryContainer
+    } else {
+        androidx.compose.ui.graphics.Color(context.getColor(android.R.color.system_accent2_100)) to
+            androidx.compose.ui.graphics.Color(context.getColor(android.R.color.system_neutral2_800))
+    }
+    return androidx.glance.color.ColorProvider(day = day.copy(alpha = day.alpha * a), night = night.copy(alpha = night.alpha * a))
+}
+
 /** Accounts a widget shows, in the app's order: all of them unless the widget picked some. */
 internal fun widgetRows(context: Context, cfg: WidgetConfig?): List<Row> {
     val store = Store.get(context)
@@ -49,15 +65,17 @@ internal fun widgetRows(context: Context, cfg: WidgetConfig?): List<Row> {
 
 /** "AI usage": every account (or a chosen few), in whatever size the widget is. */
 class QuotaWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(OverviewSizes)
+    // Exact: lay out for the widget's real size (every resize re-lays it out), not the nearest preset.
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(-1)
         val cfg = WidgetPrefs.get(context, appWidgetId)
         val list = widgetRows(context, cfg)
         val style = Store.get(context).settings.value.themeStyle
+        val bg = widgetBackground(context, style, cfg?.opacity ?: 100)
         provideContent {
-            WidgetTheme(style) { OverviewContent(list, System.currentTimeMillis()) }
+            WidgetTheme(style) { OverviewContent(list, System.currentTimeMillis(), bg) }
         }
     }
 }

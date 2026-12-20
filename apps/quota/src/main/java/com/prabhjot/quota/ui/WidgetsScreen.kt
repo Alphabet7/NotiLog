@@ -88,7 +88,8 @@ fun WidgetsScreen(onBack: () -> Unit) {
                     item("$kind-$label") {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            WidgetPreview(kind, WidgetConfig(), size, Modifier.padding(top = 4.dp))
+                            // The widest one also shows the see-through "Glass" background.
+                            WidgetPreview(kind, WidgetConfig(opacity = if (label == "5×2") 45 else 100), size, Modifier.padding(top = 4.dp))
                         }
                     }
                 }

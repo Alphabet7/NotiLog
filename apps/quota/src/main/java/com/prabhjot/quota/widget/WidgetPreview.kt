@@ -41,6 +41,7 @@ val PreviewSizes = listOf(
     "4×1" to DpSize(350.dp, 96.dp),
     "4×2" to DpSize(350.dp, 200.dp),
     "4×3" to DpSize(350.dp, 300.dp),
+    "5×2" to DpSize(376.dp, 190.dp),
 )
 
 /** Picks the breakpoint Glance would use for a real widget of [size]. */
@@ -63,22 +64,23 @@ fun WidgetPreview(kind: WidgetKind, cfg: WidgetConfig, size: DpSize, modifier: M
     var views by remember { mutableStateOf<RemoteViews?>(null) }
     LaunchedEffect(kind, cfg, size, accounts, snapshots, settings.themeStyle, settings.hideEmails) {
         val all = rows(accounts, snapshots)
-        val bp = breakpoint(if (kind == WidgetKind.OVERVIEW) OverviewSizes else AccountSizes, size)
+        val bp = size // widgets lay out for their exact size
+        val bg = widgetBackground(context, settings.themeStyle, cfg.opacity)
         views = runCatching {
             GlanceRemoteViews().compose(context, bp) {
                 WidgetTheme(settings.themeStyle) {
                     when (kind) {
-                        WidgetKind.OVERVIEW -> OverviewContent(widgetRows(context, cfg), System.currentTimeMillis())
+                        WidgetKind.OVERVIEW -> OverviewContent(widgetRows(context, cfg), System.currentTimeMillis(), bg)
                         WidgetKind.ACCOUNT -> AccountContent(
                             all.firstOrNull { it.account.id == cfg.accountIds.firstOrNull() } ?: all.firstOrNull(),
-                            cfg.mode, System.currentTimeMillis(), -1, all,
+                            cfg.mode, System.currentTimeMillis(), -1, all, bg,
                         )
                     }
                 }
             }.remoteViews
         }.getOrNull()
     }
-    val back = if (wallpaper) Brush.linearGradient(listOf(Color(0xFF3B5B6E), Color(0xFF8A6A5C))) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+    val back = if (wallpaper) Brush.linearGradient(listOf(Color(0xFF2F5D3A), Color(0xFF6C8F4E), Color(0xFF1E3A26), Color(0xFF8A6A5C))) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
     Box(modifier.clip(RoundedCornerShape(20.dp)).background(back).padding(if (wallpaper) 12.dp else 0.dp)) {
         AndroidView(
             modifier = Modifier.size(size),

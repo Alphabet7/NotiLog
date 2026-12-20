@@ -133,7 +133,8 @@ class WidgetConfigActivity : ComponentActivity() {
             this, kind.ordinal,
             Intent(this, PinnedReceiver::class.java)
                 .putExtra("ids", cfg.accountIds.joinToString(","))
-                .putExtra("mode", cfg.mode.name),
+                .putExtra("mode", cfg.mode.name)
+                .putExtra("opacity", cfg.opacity),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
         if (mgr.isRequestPinAppWidgetSupported) mgr.requestPinAppWidget(provider, null, callback)
@@ -151,6 +152,7 @@ class PinnedReceiver : BroadcastReceiver() {
             WidgetConfig(
                 intent.getStringExtra("ids").orEmpty().split(',').filter { it.isNotBlank() },
                 runCatching { WidgetConfig.Mode.valueOf(intent.getStringExtra("mode")!!) }.getOrDefault(WidgetConfig.Mode.BOTH),
+                intent.getIntExtra("opacity", 100),
             ),
         )
         val pending = goAsync()
@@ -176,6 +178,7 @@ private fun ConfigScreen(kind: WidgetKind, start: WidgetConfig, pinning: Boolean
     }
     var single by rememberSaveable { mutableStateOf(start.accountIds.firstOrNull() ?: all.minByOrNull { it.headroom ?: 101.0 }?.account?.id) }
     var mode by rememberSaveable { mutableStateOf(start.mode) }
+    var opacity by rememberSaveable { mutableStateOf(start.opacity) }
     var previewSize by rememberSaveable { mutableStateOf(if (kind == WidgetKind.ACCOUNT) "2×2" else "4×2") }
 
     val cfg = when (kind) {
@@ -183,8 +186,9 @@ private fun ConfigScreen(kind: WidgetKind, start: WidgetConfig, pinning: Boolean
             // All ticked = "all", so accounts added later show up automatically.
             if (checked.size == accounts.size) emptyList() else accounts.map { it.id }.filter { it in checked },
             mode,
+            opacity,
         )
-        WidgetKind.ACCOUNT -> WidgetConfig(listOfNotNull(single), mode)
+        WidgetKind.ACCOUNT -> WidgetConfig(listOfNotNull(single), mode, opacity)
     }
 
     // Back: scroll to top first, then leave without saving.
@@ -228,6 +232,24 @@ private fun ConfigScreen(kind: WidgetKind, start: WidgetConfig, pinning: Boolean
             }
             Text(
                 "Preview only: on the home screen, drag the widget's edges to resize it. Every size has its own layout.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Text("Background", style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Solid" to 100, "Frosted" to 75, "Glass" to 45, "Clear" to 0).forEach { (label, v) ->
+                    FilterChip(selected = opacity == v, onClick = { hx.segment(); opacity = v }, label = { Text(label) })
+                }
+            }
+            androidx.compose.material3.Slider(
+                value = opacity.toFloat(),
+                onValueChange = { v -> if (v.toInt() / 10 != opacity / 10) hx.tick(); opacity = v.toInt() },
+                valueRange = 0f..100f,
+            )
+            Text(
+                "Opacity $opacity%. Android launchers don't let apps blur what's behind a widget, so \"Frosted\" and \"Glass\" " +
+                    "let the wallpaper show through instead. On a busy wallpaper, Frosted keeps the numbers easiest to read.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
