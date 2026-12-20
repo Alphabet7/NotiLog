@@ -352,7 +352,7 @@ fun AccountContent(row: QRow?, mode: WidgetConfig.Mode, now: Long, appWidgetId: 
     val size = LocalSize.current
     val context = LocalContext.current
     if (row == null) {
-        Root(actionStartActivity(configIntent(context, appWidgetId))) {
+        Root(androidx.glance.appwidget.action.actionStartActivity(configIntent(context, appWidgetId))) {
             Column(GlanceModifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 T("Quota", 14.sp, serif = true, align = TextAlign.Center)
                 Muted("Tap to pick an account", align = TextAlign.Center)
