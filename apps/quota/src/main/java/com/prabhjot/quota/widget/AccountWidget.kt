@@ -1,6 +1,10 @@
 package com.prabhjot.quota.widget
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -24,17 +28,25 @@ class AccountWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = runCatching { GlanceAppWidgetManager(context).getAppWidgetId(id) }.getOrDefault(-1)
-        val cfg = WidgetPrefs.get(context, appWidgetId)
         val store = Store.get(context)
-        val all = rows(store.accounts.value, store.snapshots.value)
-        // No setting yet (e.g. pinned before choosing): the account with the least room left.
-        val row = cfg?.accountIds?.firstOrNull()?.let { want -> all.firstOrNull { it.account.id == want } }
-            ?: if (cfg == null) all.filter { it.headroom != null }.minByOrNull { it.headroom!! } ?: all.firstOrNull() else null
-        val style = store.settings.value.themeStyle
-        val mode = cfg?.mode ?: WidgetConfig.Mode.BOTH
-        val bg = widgetBackground(context, style, cfg?.opacity ?: 100)
         provideContent {
-            WidgetTheme(style) { androidx.compose.runtime.CompositionLocalProvider(LocalSeeThrough provides ((cfg?.opacity ?: 100) < 70)) { AccountContent(row, mode, System.currentTimeMillis(), appWidgetId, all, bg) } }
+            // Live: settings, theme and data are followed inside the composition (see QuotaWidget).
+            val accounts by store.accounts.collectAsState()
+            val snapshots by store.snapshots.collectAsState()
+            val settings by store.settings.collectAsState()
+            val version by WidgetPrefs.changes.collectAsState()
+            val cfg = remember(version) { WidgetPrefs.get(context, appWidgetId) }
+            val all = rows(accounts, snapshots)
+            // No setting yet (e.g. pinned before choosing): the account with the least room left.
+            val row = cfg?.accountIds?.firstOrNull()?.let { want -> all.firstOrNull { it.account.id == want } }
+                ?: if (cfg == null) all.filter { it.headroom != null }.minByOrNull { it.headroom!! } ?: all.firstOrNull() else null
+            val opacity = cfg?.opacity ?: 100
+            val bg = widgetBackground(context, settings.themeStyle, opacity)
+            WidgetTheme(settings.themeStyle) {
+                CompositionLocalProvider(LocalSeeThrough provides (opacity < 70)) {
+                    AccountContent(row, cfg?.mode ?: WidgetConfig.Mode.BOTH, System.currentTimeMillis(), appWidgetId, all, bg)
+                }
+            }
         }
     }
 }

@@ -25,6 +25,9 @@ data class WidgetConfig(
 object WidgetPrefs {
     private fun prefs(c: Context) = c.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
+    /** Bumped on every save so running widgets re-read their settings. */
+    val changes = kotlinx.coroutines.flow.MutableStateFlow(0)
+
     fun get(c: Context, appWidgetId: Int): WidgetConfig? {
         val p = prefs(c)
         if (!p.contains("w$appWidgetId.ids")) return null
@@ -40,7 +43,8 @@ object WidgetPrefs {
             .putString("w$appWidgetId.ids", cfg.accountIds.joinToString(","))
             .putString("w$appWidgetId.mode", cfg.mode.name)
             .putInt("w$appWidgetId.opacity", cfg.opacity)
-            .apply()
+            .commit()
+        changes.value++
     }
 
     fun remove(c: Context, ids: IntArray) {

@@ -97,6 +97,7 @@ for mode in yes no; do
 done
 adb shell am start -n $Q/.widget.WidgetConfigActivity --es kind ACCOUNT >/dev/null; sleep 5
 shot quota-w-config
+ui tap "Glass" && sleep 3 && shot quota-w-config-glass
 adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 2; shot quota-w-config-2
 adb shell am force-stop $Q
 
