@@ -34,7 +34,7 @@ class AccountWidget : GlanceAppWidget() {
         val mode = cfg?.mode ?: WidgetConfig.Mode.BOTH
         val bg = widgetBackground(context, style, cfg?.opacity ?: 100)
         provideContent {
-            WidgetTheme(style) { AccountContent(row, mode, System.currentTimeMillis(), appWidgetId, all, bg) }
+            WidgetTheme(style) { androidx.compose.runtime.CompositionLocalProvider(LocalSeeThrough provides ((cfg?.opacity ?: 100) < 70)) { AccountContent(row, mode, System.currentTimeMillis(), appWidgetId, all, bg) } }
         }
     }
 }

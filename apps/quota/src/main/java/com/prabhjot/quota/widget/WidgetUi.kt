@@ -97,9 +97,12 @@ private fun T(
     ),
 )
 
+/** True when the background is see-through: secondary text then uses the full-contrast colour. */
+val LocalSeeThrough = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 @Composable
 private fun Muted(text: String, size: TextUnit = 10.sp, modifier: GlanceModifier = GlanceModifier, align: TextAlign = TextAlign.Start) =
-    T(text, size, GlanceTheme.colors.onSurfaceVariant, modifier = modifier, align = align)
+    T(text, size, if (LocalSeeThrough.current) GlanceTheme.colors.onSurface else GlanceTheme.colors.onSurfaceVariant, modifier = modifier, align = align)
 
 @Composable
 private fun Bar(m: Meter?, row: QRow, modifier: GlanceModifier = GlanceModifier.fillMaxWidth(), height: Dp = 5.dp) {
@@ -224,24 +227,27 @@ private fun RingStrip(all: List<QRow>, w: Dp, h: Dp) {
 /** Rings in a grid (2×2, 2×3). */
 @Composable
 private fun RingGrid(all: List<QRow>, w: Dp, h: Dp) {
-    val cols = 2
-    val cellW = (w.value - 12) / cols
-    var ring = (cellW - 14).coerceAtMost(68f)
-    var rowsFit = ((h.value - 8) / (ring + 20)).toInt()
-    if (rowsFit * cols < all.size) { // shrink a little before hiding anyone
-        val tighter = ((h.value - 8) / ((all.size + cols - 1) / cols) - 20).coerceAtLeast(40f)
-        if (tighter < ring) { ring = tighter; rowsFit = ((h.value - 8) / (ring + 20)).toInt() }
+    // Try 2 and 3 columns; use whichever shows everyone with the biggest rings (label + gap = 24dp per row).
+    val labelH = 24f
+    fun ringFor(cols: Int, count: Int): Float {
+        val rowsN = (count + cols - 1) / cols
+        return minOf((w.value - 16) / cols - 10, (h.value - 16) / rowsN - labelH, 68f)
     }
-    val shown = pick(all, (rowsFit * cols).coerceAtLeast(1))
+    val cols = listOf(2, 3).maxBy { ringFor(it, all.size) }
+    var ring = ringFor(cols, all.size)
+    var fit = all.size
+    while (ring < 38f && fit > 2) { fit--; ring = ringFor(cols, fit) } // too small to read: hide the roomiest
+    val cellW = (w.value - 16) / cols
+    val shown = pick(all, fit)
     val cells: List<QRow?> = shown.rows + if (shown.hidden > 0) listOf(null) else emptyList()
-    Column(GlanceModifier.fillMaxSize().padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(GlanceModifier.fillMaxSize().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
         cells.chunked(cols).forEach { line ->
             Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 line.forEach { row ->
                     Column(GlanceModifier.width(cellW.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (row == null) {
                             Box(GlanceModifier.size(ring.dp), contentAlignment = Alignment.Center) { T("+${shown.hidden}", 16.sp, GlanceTheme.colors.onSurfaceVariant, bold = true) }
-                            Spacer(GlanceModifier.height(14.dp))
+                            Spacer(GlanceModifier.height(16.dp))
                         } else {
                             RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, ring.dp, row.session ?: row.snapshot?.tightest)
                             Spacer(GlanceModifier.height(2.dp))
@@ -259,16 +265,18 @@ private fun RingGrid(all: List<QRow>, w: Dp, h: Dp) {
 private fun OverviewList(all: List<QRow>, w: Dp, h: Dp, now: Long) {
     val padH = 16f
     val padV = 12f
-    val header = h >= 170.dp
-    val headerH = if (header) 32f else 0f
     val labelsH = 16f
-    val avail = h.value - 2 * padV - headerH - labelsH
-    val maxRows = (avail / 30f).toInt().coerceIn(1, 7)
+    val body = h.value - 2 * padV - labelsH
+    // The title row only appears when every account still gets a comfortable row under it.
+    val header = h >= 170.dp && (body - 32f) / all.size.coerceAtMost(7) >= 34f
+    val headerH = if (header) 32f else 0f
+    val avail = body - headerH
+    val maxRows = (avail / 28f).toInt().coerceIn(1, 7)
     val shown = pick(all, maxRows)
     val n = shown.rows.size + if (shown.hidden > 0) 1 else 0
     // Rows share the height evenly, so nothing bunches at the top.
-    val rowH = (avail / n.coerceAtLeast(1)).coerceIn(30f, 58f)
-    val big = rowH >= 46
+    val rowH = (avail / n.coerceAtLeast(1)).coerceIn(28f, 58f)
+    val big = rowH >= 42
     // Name column gets what's left after two limit columns.
     val nameMin = if (big) 104f else 92f
     val block = ((w.value - 2 * padH - 16 - nameMin) / 2).coerceIn(64f, 130f)
@@ -415,17 +423,18 @@ private fun AccountTiny(row: QRow, outer: Meter?, inner: Meter?, h: Dp, all: Lis
 /** 2×1: ring on the left, both limits spelled out on the right. */
 @Composable
 private fun AccountSmallWide(row: QRow, outer: Meter?, inner: Meter?, h: Dp, now: Long, all: List<QRow>) {
-    val ring = (h.value - 14).coerceAtMost(76f).dp
-    Row(GlanceModifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    val ring = (h.value - 24).coerceIn(40f, 60f).dp
+    Row(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         RingWithNumber(row, outer, inner, ring, outer)
         Spacer(GlanceModifier.width(12.dp))
         Column(GlanceModifier.defaultWeight()) {
-            T(nameFor(row, all), 12.sp, accent(row), bold = true)
+            T(shortLabel(row, all), 12.sp, accent(row), bold = true)
             if (!StatusLine(row)) {
                 listOfNotNull(outer, inner).forEach { m ->
                     Row(verticalAlignment = Alignment.Bottom) {
+                        Muted("${captionFor(m) ?: ""} ", 10.sp)
                         T(pct(m), 13.sp, bold = true)
-                        Muted(" ${captionFor(m) ?: ""}${resetTiny(m, now)?.let { " · $it" } ?: ""}")
+                        resetTiny(m, now)?.let { Muted(" $it", 10.sp) }
                     }
                 }
             }
@@ -482,9 +491,10 @@ private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, h: Dp, now: Long, al
             WidgetConfig.Mode.WEEK -> listOfNotNull(row.week ?: row.snapshot?.tightest)
         }
     }
-    val itemH = 34f
-    val fit = ((h.value - 16 - 40) / itemH).toInt().coerceIn(1, 7)
+    val avail = h.value - 24 - 40
+    val fit = (avail / 34f).toInt().coerceIn(1, 7)
     val shown = meters.take(fit)
+    val itemH = (avail / shown.size.coerceAtLeast(1)).coerceIn(34f, 46f)
     Column(GlanceModifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(GlanceModifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
             RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, 36.dp, row.session ?: row.snapshot?.tightest)

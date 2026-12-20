@@ -75,7 +75,7 @@ class QuotaWidget : GlanceAppWidget() {
         val style = Store.get(context).settings.value.themeStyle
         val bg = widgetBackground(context, style, cfg?.opacity ?: 100)
         provideContent {
-            WidgetTheme(style) { OverviewContent(list, System.currentTimeMillis(), bg) }
+            WidgetTheme(style) { androidx.compose.runtime.CompositionLocalProvider(LocalSeeThrough provides ((cfg?.opacity ?: 100) < 70)) { OverviewContent(list, System.currentTimeMillis(), bg) } }
         }
     }
 }

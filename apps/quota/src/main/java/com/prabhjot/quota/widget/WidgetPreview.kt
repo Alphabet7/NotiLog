@@ -69,6 +69,7 @@ fun WidgetPreview(kind: WidgetKind, cfg: WidgetConfig, size: DpSize, modifier: M
         views = runCatching {
             GlanceRemoteViews().compose(context, bp) {
                 WidgetTheme(settings.themeStyle) {
+                  androidx.compose.runtime.CompositionLocalProvider(LocalSeeThrough provides (cfg.opacity < 70)) {
                     when (kind) {
                         WidgetKind.OVERVIEW -> OverviewContent(widgetRows(context, cfg), System.currentTimeMillis(), bg)
                         WidgetKind.ACCOUNT -> AccountContent(
@@ -76,6 +77,7 @@ fun WidgetPreview(kind: WidgetKind, cfg: WidgetConfig, size: DpSize, modifier: M
                             cfg.mode, System.currentTimeMillis(), -1, all, bg,
                         )
                     }
+                  }
                 }
             }.remoteViews
         }.getOrNull()
