@@ -17,7 +17,7 @@ import com.prabhjot.quota.providers.ChatGptSource
 import com.prabhjot.quota.providers.ClaudeSource
 import com.prabhjot.quota.providers.GeminiAppSource
 import androidx.glance.appwidget.updateAll
-import com.prabhjot.quota.widget.QuotaWidget
+import com.prabhjot.quota.widget.updateAllWidgets
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -124,7 +124,7 @@ class QuotaViewModel(app: Application) : AndroidViewModel(app) {
                 val result = withContext(Dispatchers.IO) { GeminiAppSource.fetch(draft) {} }
                 val saved = save(result.updatedAccount ?: draft, refreshNow = false, replaceId = replaceId)
                 store.putSnapshot(result.snapshot.copy(accountId = saved.id))
-                runCatching { QuotaWidget().updateAll(getApplication<Application>()) }
+                updateAllWidgets(getApplication<Application>())
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 _signIn.value = SignInState.Failed(Provider.GEMINI, e.message ?: "Couldn't read Gemini usage with that sign-in")
@@ -160,7 +160,10 @@ class QuotaViewModel(app: Application) : AndroidViewModel(app) {
         accounts.value.firstOrNull { it.id == id }?.let { store.upsertAccount(it.copy(label = label.trim())) }
     }
 
-    fun remove(id: String) = store.removeAccount(id)
+    fun remove(id: String) {
+        store.removeAccount(id)
+        viewModelScope.launch { updateAllWidgets(getApplication<Application>()) }
+    }
     fun move(id: String, delta: Int) = store.moveAccount(id, delta)
 
     fun updateSettings(transform: (Settings) -> Settings) {
@@ -169,7 +172,7 @@ class QuotaViewModel(app: Application) : AndroidViewModel(app) {
         val after = settings.value
         if (before.refreshMinutes != after.refreshMinutes) Refresher.schedule(getApplication<Application>(), after.refreshMinutes, replace = true)
         if (before.themeStyle != after.themeStyle || before.showApiCosts != after.showApiCosts || before.hideEmails != after.hideEmails) {
-            viewModelScope.launch { runCatching { QuotaWidget().updateAll(getApplication<Application>()) } }
+            viewModelScope.launch { updateAllWidgets(getApplication<Application>()) }
         }
         if (!before.showApiCosts && after.showApiCosts) refresh()
     }

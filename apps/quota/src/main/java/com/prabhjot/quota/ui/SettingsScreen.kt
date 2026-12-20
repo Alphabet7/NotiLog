@@ -63,7 +63,7 @@ import com.prabhjot.core.ui.keepVisibleWhenFocused
 import com.prabhjot.quota.data.ThemeStyle
 
 @Composable
-fun SettingsScreen(vm: QuotaViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: QuotaViewModel, onBack: () -> Unit, onWidgets: () -> Unit = {}) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val scroll = rememberScrollState()
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -113,6 +113,15 @@ fun SettingsScreen(vm: QuotaViewModel, onBack: () -> Unit) {
             Modifier.fillMaxSize().padding(inner).imePadding().verticalScroll(scroll).padding(horizontal = 16.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Section("Widgets") {
+                Text(
+                    "See every widget at every size and add them to your home screen.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                androidx.compose.material3.FilledTonalButton(onClick = { hx.tap(); onWidgets() }) { Text("Home-screen widgets") }
+            }
+
             Section("Look") {
                 Text("Style", style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {

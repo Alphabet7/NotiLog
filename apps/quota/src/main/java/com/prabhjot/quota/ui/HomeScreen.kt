@@ -92,7 +92,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, onReSignIn: (QRow) -> Unit) {
+fun HomeScreen(
+    vm: QuotaViewModel,
+    onSettings: () -> Unit,
+    onAdd: () -> Unit,
+    onReSignIn: (QRow) -> Unit,
+    focusAccount: String? = null,
+    onFocusHandled: () -> Unit = {},
+) {
     val accounts by vm.accounts.collectAsStateWithLifecycle()
     val snapshots by vm.snapshots.collectAsStateWithLifecycle()
     val costs by vm.costs.collectAsStateWithLifecycle()
@@ -119,6 +126,15 @@ fun HomeScreen(vm: QuotaViewModel, onSettings: () -> Unit, onAdd: () -> Unit, on
     val listState = rememberLazyListState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val expanded = rememberSaveable(saver = listSaver()) { mutableListOf<String>().toMutableStateList() }
+    // Opened from a one-account widget: open that account's card and bring it into view.
+    LaunchedEffect(focusAccount, list.size) {
+        val i = list.indexOfFirst { it.account.id == focusAccount }
+        if (focusAccount != null && i >= 0) {
+            if (focusAccount !in expanded) expanded.add(focusAccount)
+            listState.animateScrollToItem(4 + i)
+            onFocusHandled()
+        }
+    }
     var renaming by remember { mutableStateOf<QRow?>(null) }
     var removing by remember { mutableStateOf<QRow?>(null) }
 

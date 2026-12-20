@@ -19,6 +19,21 @@ data class Row(
             return picked.distinct()
         }
 
+    /** The ~5-hour limit (fullest one if several). */
+    val session: Meter?
+        get() = snapshot?.meters.orEmpty().filter { (it.windowMinutes ?: 0) in 1..720 }.maxByOrNull { it.usedPercent }
+
+    /** The weekly limit: the plan-wide one if marked, else the fullest weekly-length one. */
+    val week: Meter?
+        get() {
+            val m = snapshot?.meters.orEmpty().filter { (it.windowMinutes ?: 0) >= 1440 }
+            return m.filter { it.primary }.maxByOrNull { it.usedPercent } ?: m.maxByOrNull { it.usedPercent }
+        }
+
+    /** A short name that tells two accounts of one service apart: label, or the part before @. */
+    val shortName: String
+        get() = account.label.ifBlank { account.displayName.substringBefore('@') }
+
     /** How much room is left right now: limited by whichever limit is fullest. */
     val headroom: Double? get() = snapshot?.tightest?.leftPercent
 

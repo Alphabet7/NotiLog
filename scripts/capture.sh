@@ -83,7 +83,21 @@ adb shell cmd uimode night yes; sleep 2
 adb shell am start -n $Q/.MainActivity >/dev/null; sleep 6
 shot quota-7-home-dark
 adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 2; shot quota-8-dark-scrolled
-adb shell cmd uimode night no
+adb shell am force-stop $Q
+# Widgets page: every widget at every size, rendered from the real widget code (dark, then light).
+for mode in yes no; do
+  adb shell cmd uimode night $mode; sleep 2
+  tag=$([ $mode = yes ] && echo dark || echo light)
+  adb shell am start -n $Q/.MainActivity --es screen widgets >/dev/null; sleep 6
+  for i in 1 2 3 4 5 6 7; do
+    shot quota-w-$tag-$i
+    adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*20/100)) 500; sleep 2
+  done
+  adb shell am force-stop $Q
+done
+adb shell am start -n $Q/.widget.WidgetConfigActivity --es kind ACCOUNT >/dev/null; sleep 5
+shot quota-w-config
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 2; shot quota-w-config-2
 adb shell am force-stop $Q
 
 # CobraLink + HUD Studio: every tab, light and dark (layout/design review without a phone).

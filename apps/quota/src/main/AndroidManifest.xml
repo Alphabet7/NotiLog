@@ -34,6 +34,34 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:label="Widget settings"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".widget.PinnedReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".widget.AccountWidgetReceiver"
+            android:exported="true"
+            android:label="@string/account_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/account_widget_info" />
+        </receiver>
+
         <receiver
             android:name=".widget.QuotaWidgetReceiver"
             android:exported="true"

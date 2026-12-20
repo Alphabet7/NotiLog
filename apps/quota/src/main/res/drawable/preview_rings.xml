@@ -1,0 +1,10 @@
+<!-- Outer ring = session (62%), inner ring = week (38%) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="96" android:viewportHeight="96">
+    <path android:strokeColor="#38D97757" android:strokeWidth="10" android:pathData="M48,6a42,42 0 1 1 0,84a42,42 0 1 1 0,-84" />
+    <path android:strokeColor="#FFD97757" android:strokeWidth="10" android:strokeLineCap="round"
+        android:pathData="M48,6 A42,42 0 1 1 15.5,74.6" />
+    <path android:strokeColor="#38D97757" android:strokeWidth="10" android:pathData="M48,20a28,28 0 1 1 0,56a28,28 0 1 1 0,-56" />
+    <path android:strokeColor="#FFD97757" android:strokeWidth="10" android:strokeLineCap="round"
+        android:pathData="M48,20 A28,28 0 0 1 66.6,68.9" />
+</vector>

@@ -80,6 +80,10 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   (gemini.google.com session cookies captured in an in-app WebView → GraphQL UsagePageQuery), Antigravity (Antigravity
   desktop Google OAuth client, port 51121 → cloudcode-pa retrieveUserQuotaSummary / fetchAvailableModels). Optional API
   spend (Anthropic/OpenAI Admin APIs, off by default). Tokens/cookies/keys encrypted with an Android Keystore AES key.
-  WorkManager refresh (15m–2h), limit alerts, Glance widget (small = least headroom, wide/tall = all accounts).
+  WorkManager refresh (15m–2h), limit alerts. Widgets (`widget/`): "AI usage" (all/chosen accounts) and "One account",
+  each with a layout per Pixel cell size (Glance SizeMode.Responsive breakpoints; rings drawn as bitmaps, outer = 5-hour,
+  inner = week); per-widget settings (`WidgetPrefs` by appWidgetId) in `WidgetConfigActivity`, which shows a live preview
+  rendered with GlanceRemoteViews and can pin widgets. In-app "Home-screen widgets" page renders every size (CI screenshots
+  `quota-w-*`, open with `--es screen widgets`).
   Theme "Claude × Perplexity" (ivory/clay + teal, serif headings) or Material You. Endpoint reference: steipete/CodexBar.
   `--ez demo true` on an emulator seeds sample accounts for CI screenshots.

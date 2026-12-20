@@ -27,7 +27,7 @@ import com.prabhjot.quota.providers.ChatGptSource
 import com.prabhjot.quota.providers.ClaudeSource
 import com.prabhjot.quota.providers.GeminiAppSource
 import com.prabhjot.quota.providers.UsageSource
-import com.prabhjot.quota.widget.QuotaWidget
+import com.prabhjot.quota.widget.updateAllWidgets
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -76,7 +76,7 @@ object Refresher {
                 _busy.value = false
             }
         }
-        runCatching { QuotaWidget().updateAll(context) }
+        updateAllWidgets(context)
     }
 
     private suspend fun refreshOne(store: Store, acct: Account, settings: Settings) {

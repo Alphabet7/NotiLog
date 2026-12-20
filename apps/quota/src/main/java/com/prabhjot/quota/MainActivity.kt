@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -49,16 +50,22 @@ class MainActivity : ComponentActivity() {
     /** Set by launcher shortcuts ("add", "refresh"); consumed once by the UI. */
     private val shortcut = mutableStateOf<String?>(null)
 
+    /** Launcher shortcuts, a widget tap on one account, or the widgets page (CI screenshots). */
+    private fun requestFrom(intent: android.content.Intent): String? =
+        intent.getStringExtra("openAccount")?.let { "open:$it" }
+            ?: intent.getStringExtra("screen")
+            ?: intent.getStringExtra("shortcut")
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        shortcut.value = intent.getStringExtra("shortcut")
+        shortcut.value = requestFrom(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (intent.getBooleanExtra("demo", false)) com.prabhjot.quota.data.Demo.seed(vm.store)
-        shortcut.value = intent.getStringExtra("shortcut")
+        shortcut.value = requestFrom(intent)
         setContent {
             val settings by vm.settings.collectAsStateWithLifecycle()
             QuotaTheme(settings.themeStyle) {
@@ -71,11 +78,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { HOME, SETTINGS, GEMINI }
+private enum class Screen { HOME, SETTINGS, GEMINI, WIDGETS }
 
 @Composable
 private fun QuotaApp(vm: QuotaViewModel, shortcut: String?, onShortcutHandled: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+    var focus by remember { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var geminiTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val signIn by vm.signIn.collectAsStateWithLifecycle()
@@ -103,6 +111,8 @@ private fun QuotaApp(vm: QuotaViewModel, shortcut: String?, onShortcutHandled: (
         when (shortcut) {
             "add" -> { screen = Screen.HOME; sheet = true }
             "refresh" -> { screen = Screen.HOME; vm.refresh() }
+            "widgets" -> screen = Screen.WIDGETS
+            else -> if (shortcut?.startsWith("open:") == true) { screen = Screen.HOME; focus = shortcut.removePrefix("open:") }
         }
         if (shortcut != null) onShortcutHandled()
     }
@@ -132,10 +142,13 @@ private fun QuotaApp(vm: QuotaViewModel, shortcut: String?, onShortcutHandled: (
                 Screen.HOME -> HomeScreen(
                     vm = vm,
                     onSettings = { screen = Screen.SETTINGS },
+                    focusAccount = focus,
+                    onFocusHandled = { focus = null },
                     onAdd = { sheet = true },
                     onReSignIn = { row -> pick(row.account.provider, row.account.id) },
                 )
-                Screen.SETTINGS -> SettingsScreen(vm, onBack = { screen = Screen.HOME })
+                Screen.SETTINGS -> SettingsScreen(vm, onBack = { screen = Screen.HOME }, onWidgets = { screen = Screen.WIDGETS })
+                Screen.WIDGETS -> com.prabhjot.quota.ui.WidgetsScreen(onBack = { screen = Screen.SETTINGS })
                 Screen.GEMINI -> GeminiSignInScreen(
                     onSave = { cookie, email -> vm.saveGemini(cookie, email, geminiTarget) },
                     onClose = { screen = Screen.HOME },
