@@ -39,9 +39,9 @@ val PreviewSizes = listOf(
     "2×1" to DpSize(170.dp, 96.dp),
     "2×2" to DpSize(170.dp, 200.dp),
     "4×1" to DpSize(350.dp, 96.dp),
-    "4×2" to DpSize(350.dp, 200.dp),
+    "4×2" to DpSize(350.dp, 195.dp),
     "4×3" to DpSize(350.dp, 300.dp),
-    "5×2" to DpSize(376.dp, 190.dp),
+    "5×2" to DpSize(365.dp, 195.dp),
 )
 
 /** Picks the breakpoint Glance would use for a real widget of [size]. */

@@ -89,8 +89,17 @@ private fun nameFor(row: QRow, all: List<QRow>): String {
 @Composable
 private fun fontScale(): Float = LocalContext.current.resources.configuration.fontScale.coerceIn(0.85f, 1.6f)
 
-/** Height in dp of one line of [sp] text at font scale [fs]. */
-private fun line(sp: Float, fs: Float) = sp * fs * 1.25f
+/** Height in dp of one full line of [sp] text at font scale [fs]. Google Sans on the Pixel needs 1.41 (Roboto only 1.3). */
+private fun line(sp: Float, fs: Float) = sp * fs * 1.42f
+
+/**
+ * Height for a line of digits: cut just under the baseline (at about 1.02 em in both fonts), because the
+ * blank space fonts reserve for descenders pushed each bar away from its own number and into the next row.
+ */
+private fun digits(sp: Float, fs: Float) = sp * fs * 1.14f
+
+/** Blank space above the digits inside their line; the same amount goes under the bar to centre the pair. */
+private fun digitsTop(sp: Float, fs: Float) = sp * fs * 0.3f
 
 // ---- refresh button ------------------------------------------------------------------------------
 
@@ -105,6 +114,9 @@ fun refreshState(): RefreshState {
     val note by Refresher.widgetNote.collectAsState()
     return RefreshState(busy || requested, note)
 }
+
+private const val StripGap = 5f
+private const val StripBottom = 12f
 
 /** The visible button. Always wrapped in something bigger that takes the tap. */
 @Composable
@@ -141,13 +153,13 @@ private fun RefreshStrip(rows: List<QRow>, now: Long, height: Dp, extra: String?
     }
     Row(
         GlanceModifier.fillMaxWidth().height(height).clickable(actionRunCallback<RefreshAction>())
-            .padding(start = 16.dp, end = 10.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = StripGap.dp, bottom = StripBottom.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val modifier = GlanceModifier.defaultWeight()
         if (signIn != null && !state.updating && state.note == null) T(text, 11.sp, GlanceTheme.colors.error, modifier = modifier)
         else Muted(text + (extra?.let { " · $it" } ?: ""), 11.sp, modifier = modifier)
-        RefreshPill(60.dp, height - 13.dp)
+        RefreshPill(56.dp, height - (StripGap + StripBottom).dp)
     }
 }
 
@@ -383,26 +395,31 @@ private class GridCell(val row: QRow? = null, val more: Int = 0, val refresh: Bo
 private fun OverviewList(all: List<QRow>, w: Dp, h: Dp, now: Long) {
     val fs = fontScale()
     val padH = 16f
-    val padTop = 10f
-    val headH = line(15f, fs) + 2
-    val minRow = line(13f, fs) + 7 // one line of text plus its bar
-    val body = h.value - padTop - headH
-    // A tall strip is easier to hit; shrink it only when the accounts need the room.
-    val strip = if ((body - 50) / all.size >= minRow + 5) 50f else 41f
-    val avail = body - strip
+    val padTop = 12f
+    val minRow = digits(13f, fs) + 9 // number, bar and a little air
+    val roomyRow = digits(16f, fs) + 12
+    val titled = line(15f, fs) + 2
+    val plain = line(11f, fs) + 1
+    fun rowWith(head: Float, strip: Float) = (h.value - padTop - head - strip) / all.size
+    // Accounts first: the title and the taller button only show when the rows keep their space.
+    val head = if (rowWith(titled, 52f) >= roomyRow + 6) titled else plain
+    val strip = if (rowWith(head, 52f) >= minRow + 4) 52f else 44f
+    val avail = h.value - padTop - head - strip
     val shown = pick(all, (avail / minRow).toInt().coerceIn(1, 8))
     val rowH = (avail / shown.rows.size).coerceIn(minRow, 62f)
-    val roomy = rowH >= line(16f, fs) + 10
-    val twoLine = rowH >= line(14f, fs) + line(11f, fs) + 4
+    val roomy = rowH >= roomyRow
+    val twoLine = rowH >= line(14f, fs) + line(11f, fs)
     // The name column keeps its minimum; the two limits share the rest.
-    val block = ((w.value - 2 * padH - 18 - (if (roomy) 92f else 88f) * fs) / 2).coerceIn(60f, 132f)
-    val fullReset = block >= (if (roomy) 96f else 82f) * fs + 8
+    val gap = 12f
+    val block = ((w.value - 2 * padH - 18 - (if (roomy) 88f else 80f) * fs) / 2).coerceIn(62f, 136f)
+    val fullReset = block >= (if (roomy) 96f else 82f) * fs + gap
 
     Column(GlanceModifier.fillMaxSize().padding(top = padTop.dp)) {
-        Row(GlanceModifier.fillMaxWidth().height(headH.dp).padding(horizontal = padH.dp), verticalAlignment = Alignment.CenterVertically) {
-            T("AI usage", 15.sp, serif = true, modifier = GlanceModifier.defaultWeight())
-            Muted("5-hour", modifier = GlanceModifier.width(block.dp).padding(start = 8.dp))
-            Muted("Week", modifier = GlanceModifier.width(block.dp).padding(start = 8.dp))
+        Row(GlanceModifier.fillMaxWidth().height(head.dp).padding(horizontal = padH.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (head == titled) T("AI usage", 15.sp, serif = true, modifier = GlanceModifier.defaultWeight())
+            else T("AI usage", 11.sp, bold = true, modifier = GlanceModifier.defaultWeight())
+            Muted("5-hour", modifier = GlanceModifier.width(block.dp).padding(start = gap.dp))
+            Muted("Week", modifier = GlanceModifier.width(block.dp).padding(start = gap.dp))
         }
         Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = padH.dp), verticalAlignment = Alignment.CenterVertically) {
             shown.rows.forEach { row ->
@@ -420,8 +437,8 @@ private fun OverviewList(all: List<QRow>, w: Dp, h: Dp, now: Long) {
                         Box(GlanceModifier.width((block * 2).dp), contentAlignment = Alignment.CenterEnd) { StatusLine(row, 11.sp) }
                     } else {
                         val first = row.session ?: if (row.week == null) row.snapshot?.tightest else null
-                        LimitBlock(first, row, now, block.dp, roomy, fullReset)
-                        LimitBlock(row.week, row, now, block.dp, roomy, fullReset)
+                        LimitBlock(first, row, now, block.dp, gap.dp, rowH, roomy, fullReset)
+                        LimitBlock(row.week, row, now, block.dp, gap.dp, rowH, roomy, fullReset)
                     }
                 }
             }
@@ -430,17 +447,25 @@ private fun OverviewList(all: List<QRow>, w: Dp, h: Dp, now: Long) {
     }
 }
 
+/** One limit: number and reset time with its bar directly underneath, centred in a row of [rowH]. */
 @Composable
-private fun LimitBlock(m: Meter?, row: QRow, now: Long, width: Dp, big: Boolean, fullReset: Boolean) {
-    Column(GlanceModifier.width(width).padding(start = 8.dp)) {
+private fun LimitBlock(m: Meter?, row: QRow, now: Long, width: Dp, gap: Dp, rowH: Float, big: Boolean, fullReset: Boolean) {
+    val fs = fontScale()
+    val sp = if (big) 16f else 13f
+    val space = if (big) 3f else 2f
+    val bar = if (big) 5f else 4f
+    val under = (rowH - digits(sp, fs) - space - bar).coerceIn(0f, digitsTop(sp, fs))
+    Column(GlanceModifier.width(width).padding(start = gap)) {
         if (m == null) { Muted("—", 12.sp); return@Column }
-        Row(verticalAlignment = Alignment.Bottom) {
-            T(pct(m), if (big) 16.sp else 13.sp, bold = true)
+        // Top-aligned so both texts share the number's baseline.
+        Row(GlanceModifier.height(digits(sp, fs).dp), verticalAlignment = Alignment.Top) {
+            T(pct(m), sp.sp, bold = true)
             val r = if (fullReset) resetFull(m, now) else resetTiny(m, now)
             if (r != null) Muted(" · $r", if (big) 11.sp else 10.sp)
         }
-        Spacer(GlanceModifier.height(if (big) 4.dp else 2.dp))
-        Bar(m, row, height = if (big) 5.dp else 4.dp)
+        Spacer(GlanceModifier.height(space.dp))
+        Bar(m, row, height = bar.dp)
+        if (under > 0) Spacer(GlanceModifier.height(under.dp))
     }
 }
 
@@ -593,17 +618,18 @@ private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, h: Dp, now: Long, al
         }
     }
     val fs = fontScale()
-    val headH = 42f
-    val minItem = line(13f, fs) + 13
+    val headH = maxOf(42f, line(15f, fs) + line(11f, fs) - 4)
+    val textH = 13f * fs * 1.3f // keeps the descenders of "Weekly", drops the blank space under them
+    val minItem = textH + 11
     fun fitIn(strip: Float) = ((h.value - 10 - headH - strip) / minItem).toInt().coerceIn(1, 8)
     // The strip along the bottom, unless it would push a limit off; then refresh sits in the header.
     val strip = when {
-        fitIn(46f) >= meters.size || fitIn(46f) == fitIn(12f) -> 46f
-        fitIn(38f) >= meters.size -> 38f
+        fitIn(52f) >= meters.size || fitIn(52f) == fitIn(14f) -> 52f
+        fitIn(44f) >= meters.size -> 44f
         else -> 0f
     }
-    val avail = h.value - 10 - headH - if (strip > 0) strip else 12f
-    val shown = meters.take(fitIn(if (strip > 0) strip else 12f))
+    val avail = h.value - 10 - headH - if (strip > 0) strip else 14f
+    val shown = meters.take(fitIn(if (strip > 0) strip else 14f))
     val itemH = (avail / shown.size.coerceAtLeast(1)).coerceIn(minItem, 50f)
     val problem = row.problem(now)
     Column(GlanceModifier.fillMaxSize().padding(top = 10.dp)) {
@@ -615,10 +641,12 @@ private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, h: Dp, now: Long, al
                     T(row.account.provider.title, 15.sp, serif = true)
                     row.snapshot?.plan?.let { Muted("  $it", 11.sp) }
                 }
-                if (problem != null) T(problem, 11.sp, GlanceTheme.colors.error) else Muted(row.account.displayName)
+                if (problem != null) T(problem, 11.sp, GlanceTheme.colors.error)
+                else if (strip == 0f && meters.size > shown.size) Muted("${shown.size} of ${meters.size} limits")
+                else Muted(row.account.displayName)
             }
             if (strip == 0f) {
-                Box(GlanceModifier.width(66.dp).fillMaxHeight().clickable(actionRunCallback<RefreshAction>()), contentAlignment = Alignment.Center) {
+                Box(GlanceModifier.width(74.dp).fillMaxHeight().clickable(actionRunCallback<RefreshAction>()), contentAlignment = Alignment.Center) {
                     RefreshPill(46.dp, 32.dp)
                 }
             }
@@ -627,7 +655,7 @@ private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, h: Dp, now: Long, al
             if (shown.isEmpty()) StatusLine(row, 12.sp)
             shown.forEach { m ->
                 Column(GlanceModifier.fillMaxWidth().height(itemH.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                    Row(GlanceModifier.fillMaxWidth().height(textH.dp), verticalAlignment = Alignment.Top) {
                         T(m.title, 12.sp, modifier = GlanceModifier.defaultWeight())
                         T(pct(m), 13.sp, bold = true)
                         val pace = Pace.of(m, now)
@@ -643,6 +671,6 @@ private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, h: Dp, now: Long, al
         }
         val more = if (meters.size > shown.size) "+${meters.size - shown.size} more" else null
         if (strip > 0) RefreshStrip(listOf(row), now, strip.dp, more)
-        else Spacer(GlanceModifier.height(12.dp))
+        else Spacer(GlanceModifier.height(14.dp))
     }
 }

@@ -42,6 +42,7 @@ fun WidgetsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val list = rememberLazyListState()
     val hx = haptics()
+    val firstThree = androidx.compose.runtime.remember { com.prabhjot.quota.data.Store.get(context).accounts.value.take(3).map { it.id } }
     BackHandler { onBack() }
     ScrollToTopOnBack(list)
 
@@ -88,8 +89,8 @@ fun WidgetsScreen(onBack: () -> Unit) {
                     item("$kind-$label") {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            // The widest one also shows the see-through "Glass" background.
-                            WidgetPreview(kind, WidgetConfig(opacity = if (label == "5×2") 45 else 100), size, Modifier.padding(top = 4.dp))
+                            // The widest one shows three accounts on the see-through "Frosted" background.
+                            WidgetPreview(kind, if (label == "5×2") WidgetConfig(accountIds = firstThree, opacity = 75) else WidgetConfig(), size, Modifier.padding(top = 4.dp))
                         }
                     }
                 }
