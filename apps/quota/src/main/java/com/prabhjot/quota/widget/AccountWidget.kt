@@ -43,7 +43,7 @@ class AccountWidget : GlanceAppWidget() {
             val opacity = cfg?.opacity ?: 100
             val bg = widgetBackground(context, settings.themeStyle, opacity)
             WidgetTheme(settings.themeStyle) {
-                CompositionLocalProvider(LocalSeeThrough provides (opacity < 70)) {
+                CompositionLocalProvider(LocalSeeThrough provides (opacity < 70), LocalRefreshState provides refreshState()) {
                     AccountContent(row, cfg?.mode ?: WidgetConfig.Mode.BOTH, System.currentTimeMillis(), appWidgetId, all, bg)
                 }
             }

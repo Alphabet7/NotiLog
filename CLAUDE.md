@@ -85,5 +85,7 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   inner = week); per-widget settings (`WidgetPrefs` by appWidgetId) in `WidgetConfigActivity`, which shows a live preview
   rendered with GlanceRemoteViews and can pin widgets. In-app "Home-screen widgets" page renders every size (CI screenshots
   `quota-w-*`, open with `--es screen widgets`).
+  Widget rules: refresh = the whole bottom strip (`RefreshStrip`), sizes computed from `fontScale()` (owner uses ~1.3x text;
+  check the `quota-w-big-*` screenshots), times shown as clock time because widgets don't tick. `UsageHistory` keeps daily use.
   Theme "Claude × Perplexity" (ivory/clay + teal, serif headings) or Material You. Endpoint reference: steipete/CodexBar.
   `--ez demo true` on an emulator seeds sample accounts for CI screenshots.

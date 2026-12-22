@@ -76,6 +76,7 @@ class Store private constructor(private val context: Context) {
     private val secretsFile = File(dir, "secrets.enc")
     private val snapshotsFile = File(dir, "snapshots.json")
     private val costsFile = File(dir, "costs.json")
+    private val historyFile = File(dir, "history.json")
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     private val _accounts = MutableStateFlow(loadAccounts())
@@ -83,6 +84,10 @@ class Store private constructor(private val context: Context) {
 
     private val _snapshots = MutableStateFlow(loadSnapshots())
     val snapshots: StateFlow<Map<String, Snapshot>> = _snapshots.asStateFlow()
+
+    private val _history = MutableStateFlow(loadHistory())
+    /** Account id -> how much of its main limit was used per day. */
+    val history: StateFlow<Map<String, UsageHistory>> = _history.asStateFlow()
 
     private val _costs = MutableStateFlow(loadCosts())
     val costs: StateFlow<List<CostReading>> = _costs.asStateFlow()
@@ -105,6 +110,7 @@ class Store private constructor(private val context: Context) {
         saveAccounts(_accounts.value.filterNot { it.id == id })
         _snapshots.value = _snapshots.value - id
         writeSnapshots()
+        putHistory(_history.value - id)
     }
 
     @Synchronized
@@ -135,7 +141,25 @@ class Store private constructor(private val context: Context) {
     fun putSnapshot(s: Snapshot) {
         _snapshots.value = _snapshots.value + (s.accountId to s)
         writeSnapshots()
+        if (s.error == null) {
+            val next = (_history.value[s.accountId] ?: UsageHistory()).plus(s)
+            if (next != null) putHistory(_history.value + (s.accountId to next))
+        }
     }
+
+    @Synchronized
+    fun putHistory(all: Map<String, UsageHistory>) {
+        _history.value = all
+        val o = JSONObject()
+        all.forEach { (id, h) -> o.put(id, h.toJson()) }
+        historyFile.writeText(o.toString())
+    }
+
+    private fun loadHistory(): Map<String, UsageHistory> = runCatching {
+        if (!historyFile.exists()) return emptyMap()
+        val o = JSONObject(historyFile.readText())
+        o.keys().asSequence().associateWith { UsageHistory.fromJson(o.getJSONObject(it)) }
+    }.getOrDefault(emptyMap())
 
     private fun writeSnapshots() {
         snapshotsFile.writeText(JSONArray(_snapshots.value.values.map { it.toJson() }).toString())

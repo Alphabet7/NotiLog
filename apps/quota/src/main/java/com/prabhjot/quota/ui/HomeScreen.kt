@@ -87,6 +87,7 @@ import com.prabhjot.core.update.UpdateBanner
 import com.prabhjot.quota.data.CostReading
 import com.prabhjot.quota.data.Format
 import com.prabhjot.quota.data.Row as QRow
+import com.prabhjot.quota.data.distinctName
 import com.prabhjot.quota.data.rows
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -105,6 +106,12 @@ fun HomeScreen(
     val costs by vm.costs.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
+    // Fresh numbers every time the app comes to the front.
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        vm.refreshIfStale()
+        onPauseOrDispose { }
+    }
     val haptic = haptics()
     val pullState = rememberPullToRefreshState()
     // Haptics: a click when the pull passes the trigger point, then Confirm/Reject when the refresh lands.
@@ -200,6 +207,7 @@ fun HomeScreen(
                             index = i,
                             count = list.size,
                             expanded = row.account.id in expanded,
+                            history = history[row.account.id],
                             now = now,
                             onToggle = { haptic.tap(); if (!expanded.remove(row.account.id)) expanded.add(row.account.id) },
                             onRefresh = { vm.refresh(row.account.id) },
@@ -230,7 +238,7 @@ private fun Header(list: List<QRow>, busy: Boolean, now: Long, onRefresh: () -> 
     Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Usage", style = MaterialTheme.typography.headlineLarge)
-            val last = list.mapNotNull { it.snapshot?.fetchedAt?.takeIf { t -> t > 0 } }.minOrNull()
+            val last = list.mapNotNull { it.snapshot?.fetchedAt?.takeIf { t -> t > 0 } }.maxOrNull()
             Text(
                 when {
                     busy -> "Refreshing…"
@@ -250,49 +258,13 @@ private fun Header(list: List<QRow>, busy: Boolean, now: Long, onRefresh: () -> 
     }
 }
 
-/** One glance answer: where is there room right now? */
-@Composable
-private fun Overview(list: List<QRow>) {
-    val withData = list.filter { it.headroom != null }
-    if (withData.isEmpty()) return
-    val best = withData.maxBy { it.headroom!! }
-    val worst = withData.minBy { it.headroom!! }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Most room right now", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ProviderBadge(best.account.provider, 36.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "${best.account.provider.title} · ${Format.percent(best.headroom!!)} left",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                    Text(best.account.displayName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            if (withData.size > 1 && worst.headroom!! < 25) {
-                val m = worst.snapshot!!.tightest!!
-                Text(
-                    "Tightest: ${worst.account.provider.title} ${m.title.lowercase()} at ${Format.percent(m.usedPercent)}" +
-                        (m.resetsAt?.let { ", resets ${Format.resetIn(it)}" } ?: ""),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun AccountCard(
     row: QRow,
     index: Int,
     count: Int,
     expanded: Boolean,
+    history: com.prabhjot.quota.data.UsageHistory?,
     now: Long,
     onToggle: () -> Unit,
     onRefresh: () -> Unit,
@@ -353,11 +325,15 @@ private fun AccountCard(
                         val shown = if (expanded) snap?.meters.orEmpty() else row.headline
                         shown.forEachIndexed { mi, m -> MeterRow(m, row.account.provider, big = m.primary && !expanded, index = index + mi, now = now) }
                         val hidden = (snap?.meters?.size ?: 0) - row.headline.size
-                        if (hidden > 0) {
+                        if (hidden > 0 || !snap?.meters.isNullOrEmpty()) {
                             val turn by animateFloatAsState(if (expanded) 180f else 0f, com.prabhjot.core.ui.Motion.snappy(), label = "chevron")
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    if (expanded) "Show less" else "+$hidden more limit${if (hidden > 1) "s" else ""}",
+                                    when {
+                                        expanded -> "Show less"
+                                        hidden > 0 -> "+$hidden more limit${if (hidden > 1) "s" else ""} and history"
+                                        else -> "Last 7 days"
+                                    },
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.secondary,
                                 )
@@ -370,6 +346,7 @@ private fun AccountCard(
                         }
                     }
                 }
+                if (expanded && !snap?.meters.isNullOrEmpty()) HistoryChart(history, row.account.provider)
                 AnimatedVisibility(expanded && snap?.note != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     Text(snap?.note.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -474,49 +451,6 @@ private fun RemoveDialog(row: QRow, onConfirm: () -> Unit, onDismiss: () -> Unit
     )
 }
 
-/** Every account as a ring: how full its tightest limit is, with what's left in the middle. */
-@Composable
-private fun RingsRow(list: List<QRow>) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        list.forEachIndexed { i, row ->
-            val m = row.snapshot?.tightest
-            val fill = animatedFill(((m?.usedPercent ?: 0.0) / 100).toFloat(), i)
-            Card(
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            ) {
-                Column(
-                    Modifier.padding(horizontal = 14.dp, vertical = 12.dp).width(84.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Ring(fill, meterColor(row.account.provider, m?.usedPercent ?: 0.0), Modifier.size(72.dp)) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                if (m == null) "—" else "${100 - (fill * 100).roundToInt()}%",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontFamily = FontFamily.Serif,
-                            )
-                            Text("left", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    Text(row.account.provider.title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                    Text(
-                        row.account.displayName.substringBefore('@'),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
 /**
  * The quick-glance banner: every account on one line with its session and weekly bars and when each
  * resets. Tap a line to jump to that account's full card below.
@@ -526,6 +460,12 @@ private fun GlanceBoard(list: List<QRow>, now: Long, onOpen: (Int) -> Unit) {
     val withData = list.filter { it.headroom != null }
     val best = withData.maxByOrNull { it.headroom!! }
     val hx = haptics()
+    // The next limit to free up, among those that are actually being used.
+    val nextReset = list.flatMap { r -> r.snapshot?.meters.orEmpty().map { r to it } }
+        .filter { (_, m) -> m.usedPercent >= 10 && (m.resetsAt ?: 0L) > now }
+        .minByOrNull { (_, m) -> m.resetsAt!! }
+    // Columns follow the phone's text size so the numbers never clip.
+    val col = (76 * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.3f)).dp
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
@@ -533,12 +473,24 @@ private fun GlanceBoard(list: List<QRow>, now: Long, onOpen: (Int) -> Unit) {
         Column(Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Text("At a glance", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.weight(1f))
-                Text("Session", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.width(76.dp))
-                Text("Week", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.width(76.dp))
+                Text("5-hour", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.width(col))
+                Text("Week", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.width(col))
             }
             if (best != null) {
                 Text(
-                    "Most room: ${best.account.provider.title} (${best.account.displayName.substringBefore('@')}) · ${Format.percent(best.headroom!!)} left",
+                    "Most room: ${best.account.provider.title}" +
+                        (if (list.count { it.account.provider == best.account.provider } > 1) " (${best.distinctName(list)})" else "") +
+                        " · ${Format.percent(best.headroom!!)} left",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 18.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            nextReset?.let { (r, m) ->
+                Text(
+                    "Next reset: ${r.account.provider.title} ${m.title.substringBefore(" ·").lowercase()} ${Format.resetIn(m.resetsAt!!, now)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(horizontal = 18.dp),
@@ -569,7 +521,7 @@ private fun GlanceBoard(list: List<QRow>, now: Long, onOpen: (Int) -> Unit) {
                                 QRow.Status.SIGN_IN -> "Sign in again"
                                 QRow.Status.ERROR -> "Couldn't refresh"
                                 QRow.Status.WAITING -> "Loading…"
-                                QRow.Status.OK -> row.account.displayName.substringBefore('@')
+                                QRow.Status.OK -> row.distinctName(list)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (row.status == QRow.Status.SIGN_IN || row.status == QRow.Status.ERROR) MaterialTheme.colorScheme.error
@@ -578,8 +530,8 @@ private fun GlanceBoard(list: List<QRow>, now: Long, onOpen: (Int) -> Unit) {
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    MiniMeter(first, row, now, i * 2)
-                    MiniMeter(week, row, now, i * 2 + 1)
+                    MiniMeter(first, row, now, i * 2, col)
+                    MiniMeter(week, row, now, i * 2 + 1, col)
                 }
             }
         }
@@ -587,8 +539,8 @@ private fun GlanceBoard(list: List<QRow>, now: Long, onOpen: (Int) -> Unit) {
 }
 
 @Composable
-private fun MiniMeter(m: com.prabhjot.quota.data.Meter?, row: QRow, now: Long, index: Int) {
-    Column(Modifier.width(76.dp).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+private fun MiniMeter(m: com.prabhjot.quota.data.Meter?, row: QRow, now: Long, index: Int, width: androidx.compose.ui.unit.Dp) {
+    Column(Modifier.width(width).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         if (m == null) {
             Text("—", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.5f))
             return@Column

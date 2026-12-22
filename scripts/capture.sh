@@ -95,6 +95,18 @@ for mode in yes no; do
   done
   adb shell am force-stop $Q
 done
+# The owner's phone uses larger text: home, card with history, and the widgets at 1.3x.
+adb shell settings put system font_scale 1.3; sleep 3
+adb shell am start -n $Q/.MainActivity >/dev/null; sleep 7; shot quota-big-home
+ui tap "Claude" && sleep 3 && shot quota-big-expanded
+adb shell am force-stop $Q
+adb shell am start -n $Q/.MainActivity --es screen widgets >/dev/null; sleep 6
+for i in 1 2 3 4 5 6 7; do
+  shot quota-w-big-$i
+  adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*20/100)) 500; sleep 2
+done
+adb shell am force-stop $Q
+adb shell settings put system font_scale 1.0; sleep 2
 adb shell am start -n $Q/.widget.WidgetConfigActivity --es kind ACCOUNT >/dev/null; sleep 5
 shot quota-w-config
 ui tap "Glass" && sleep 3 && shot quota-w-config-glass

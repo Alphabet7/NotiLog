@@ -90,7 +90,7 @@ class QuotaWidget : GlanceAppWidget() {
             val opacity = cfg?.opacity ?: 100
             val bg = widgetBackground(context, settings.themeStyle, opacity)
             WidgetTheme(settings.themeStyle) {
-                CompositionLocalProvider(LocalSeeThrough provides (opacity < 70)) { OverviewContent(list, System.currentTimeMillis(), bg) }
+                CompositionLocalProvider(LocalSeeThrough provides (opacity < 70), LocalRefreshState provides refreshState()) { OverviewContent(list, System.currentTimeMillis(), bg) }
             }
         }
     }
@@ -98,7 +98,11 @@ class QuotaWidget : GlanceAppWidget() {
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        Refresher.refreshSoon(context)
+        val online = context.getSystemService(android.net.ConnectivityManager::class.java)?.activeNetwork != null
+        Refresher.widgetNote.value = if (online) null else "No connection"
+        Refresher.requested.value = online
+        if (online) Refresher.refreshSoon(context)
+        updateAllWidgets(context) // show "Updating…" (or why not) straight away
     }
 }
 

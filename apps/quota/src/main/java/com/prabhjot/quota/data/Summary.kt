@@ -48,5 +48,27 @@ data class Row(
     enum class Status { OK, WAITING, SIGN_IN, ERROR }
 }
 
+/** Something the person should know about this account's numbers, or null when they're current. */
+fun Row.problem(now: Long = System.currentTimeMillis()): String? = when {
+    snapshot == null -> null
+    snapshot.needsSignIn -> "Sign in again"
+    snapshot.error != null && snapshot.meters.isEmpty() -> "Couldn't refresh"
+    // One failed check is normal (rate limits); only flag numbers that are really old.
+    snapshot.error != null && now - snapshot.fetchedAt > 90 * 60_000 -> "Old · ${Format.duration(now - snapshot.fetchedAt)}"
+    else -> null
+}
+
+/**
+ * Name that tells accounts of one service apart in little space: when they share a beginning
+ * ("prabhjot.personal", "prabhjot.work") only the part that differs is used.
+ */
+fun Row.distinctName(all: List<Row>): String {
+    val peers = all.filter { it.account.provider == account.provider }.map { it.shortName }
+    if (peers.size < 2) return shortName
+    val prefix = peers.reduce { a, b -> a.commonPrefixWith(b) }
+    val tails = peers.map { it.removePrefix(prefix).trim('.', '-', '_', ' ', '+') }
+    return if (prefix.length >= 3 && tails.all { it.length >= 3 }) shortName.removePrefix(prefix).trim('.', '-', '_', ' ', '+') else shortName
+}
+
 fun rows(accounts: List<Account>, snapshots: Map<String, Snapshot>): List<Row> =
     accounts.map { Row(it, snapshots[it.id]) }

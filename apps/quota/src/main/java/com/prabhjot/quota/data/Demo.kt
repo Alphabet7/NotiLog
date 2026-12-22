@@ -55,6 +55,11 @@ object Demo {
             ),
         )
         items.forEach { (a, s) -> store.upsertAccount(a); store.putSnapshot(s) }
+        val today = java.time.LocalDate.now().toEpochDay()
+        val shape = listOf(4.0, 9.0, 0.0, 14.0, 6.0, 11.0, 7.0)
+        store.putHistory(items.associate { (a, s) ->
+            a.id to UsageHistory(shape.mapIndexed { i, v -> (today - 6 + i) to v }.toMap(), Row(a, s).week?.usedPercent)
+        })
     }
 
     fun isDemo(a: Account) = a.auth.optBoolean("demo")

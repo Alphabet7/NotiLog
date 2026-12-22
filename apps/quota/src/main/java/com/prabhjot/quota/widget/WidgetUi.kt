@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -21,6 +23,7 @@ import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.CircularProgressIndicator
 import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.appWidgetBackground
@@ -31,6 +34,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -48,7 +52,10 @@ import com.prabhjot.quota.R
 import com.prabhjot.quota.data.Format
 import com.prabhjot.quota.data.Meter
 import com.prabhjot.quota.data.Pace
+import com.prabhjot.quota.data.Refresher
 import com.prabhjot.quota.data.Row as QRow
+import com.prabhjot.quota.data.distinctName
+import com.prabhjot.quota.data.problem
 
 /*
  * Widget layouts. Rules every size follows:
@@ -69,10 +76,76 @@ private fun resetTiny(m: Meter?, now: Long) = m?.resetsAt?.let { Format.resetSho
 
 private fun resetFull(m: Meter?, now: Long) = m?.resetsAt?.let { Format.resetShort(it, now) }
 
-/** Provider name, plus the account's short name only when two accounts share a provider. */
+/** Provider name, plus the account's own part of its name only when two accounts share a provider. */
 private fun nameFor(row: QRow, all: List<QRow>): String {
     val dupes = all.count { it.account.provider == row.account.provider } > 1
-    return if (dupes) "${row.account.provider.title.substringBefore(' ')} · ${row.shortName}" else row.account.provider.title
+    return if (dupes) "${row.account.provider.title.substringBefore(' ')} · ${row.distinctName(all)}" else row.account.provider.title
+}
+
+/** The phone's text-size setting. Row heights and column widths are computed from it, so bigger text never clips. */
+@Composable
+private fun fontScale(): Float = LocalContext.current.resources.configuration.fontScale.coerceIn(0.85f, 1.6f)
+
+/** Height in dp of one line of [sp] text at font scale [fs]. */
+private fun line(sp: Float, fs: Float) = sp * fs * 1.25f
+
+// ---- refresh button ------------------------------------------------------------------------------
+
+data class RefreshState(val updating: Boolean = false, val note: String? = null)
+
+val LocalRefreshState = androidx.compose.runtime.compositionLocalOf { RefreshState() }
+
+@Composable
+fun refreshState(): RefreshState {
+    val busy by Refresher.busy.collectAsState()
+    val requested by Refresher.requested.collectAsState()
+    val note by Refresher.widgetNote.collectAsState()
+    return RefreshState(busy || requested, note)
+}
+
+/** The visible button. Always wrapped in something bigger that takes the tap. */
+@Composable
+private fun RefreshPill(w: Dp, h: Dp) {
+    Box(GlanceModifier.width(w).height(h).background(GlanceTheme.colors.primary).cornerRadius(h / 2), contentAlignment = Alignment.Center) {
+        if (LocalRefreshState.current.updating) {
+            CircularProgressIndicator(GlanceModifier.size(18.dp), color = GlanceTheme.colors.onPrimary)
+        } else {
+            Image(
+                ImageProvider(R.drawable.ic_refresh),
+                contentDescription = "Refresh",
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.onPrimary),
+                modifier = GlanceModifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Bottom strip: when the numbers are from on the left, the button in the bottom-right corner.
+ * The whole strip, edge to edge, refreshes, so a tap near the button can't open the app.
+ */
+@Composable
+private fun RefreshStrip(rows: List<QRow>, now: Long, height: Dp, extra: String? = null) {
+    val state = LocalRefreshState.current
+    val last = rows.mapNotNull { it.snapshot?.fetchedAt?.takeIf { t -> t > 0 } }.maxOrNull()
+    val signIn = rows.firstOrNull { it.snapshot?.needsSignIn == true }
+    val text = when {
+        state.updating -> "Updating…"
+        state.note != null -> state.note
+        signIn != null -> "${signIn.account.provider.title}: sign in again"
+        last == null -> "Tap to refresh"
+        else -> "Updated ${Format.stamp(last, now)}"
+    }
+    Row(
+        GlanceModifier.fillMaxWidth().height(height).clickable(actionRunCallback<RefreshAction>())
+            .padding(start = 16.dp, end = 10.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val modifier = GlanceModifier.defaultWeight()
+        if (signIn != null && !state.updating && state.note == null) T(text, 11.sp, GlanceTheme.colors.error, modifier = modifier)
+        else Muted(text + (extra?.let { " · $it" } ?: ""), 11.sp, modifier = modifier)
+        RefreshPill(56.dp, height - 10.dp)
+    }
 }
 
 @Composable
@@ -125,12 +198,13 @@ private fun RingWithNumber(row: QRow, outer: Meter?, inner: Meter?, ring: Dp, ce
             modifier = GlanceModifier.size(ring),
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            val num = (ring.value * if (outer != null && inner != null) 0.24f else 0.28f).coerceIn(10f, 30f)
+            // Sized to fit the ring, so the phone's text-size setting must not blow it up.
+            val num = (ring.value * if (outer != null && inner != null) 0.24f else 0.28f).coerceIn(10f, 30f) / fontScale()
             T(
                 if (center == null) "—" else if (ring < 48.dp) "${center.usedPercent.toInt()}" else pct(center),
                 num.sp, bold = true, align = TextAlign.Center,
             )
-            if (caption != null && ring >= 64.dp) Muted(caption, (num * 0.42f).coerceAtLeast(9f).sp, align = TextAlign.Center)
+            if (caption != null && ring >= 64.dp) Muted(caption, (num * 0.44f).sp, align = TextAlign.Center)
         }
     }
 }
@@ -205,12 +279,17 @@ private fun OverviewSingle(all: List<QRow>, h: Dp) {
 /** One row of rings (2×1, 4×1). */
 @Composable
 private fun RingStrip(all: List<QRow>, w: Dp, h: Dp) {
-    val labels = h >= 90.dp
-    val slot = ((w.value - 12) / all.size).coerceIn(50f, 84f)
-    val fit = ((w.value - 12) / slot).toInt().coerceAtLeast(1)
+    val labelH = line(10f, fontScale()) + 5
+    val labels = h.value - labelH >= 60
+    // Refresh gets the right end when the rings stay readable next to it.
+    val button = (w.value - 12 - 50) / all.size >= 58
+    val room = w.value - 12 - if (button) 50 else 0
+    val slot = (room / all.size).coerceIn(50f, 84f)
+    val fit = (room / slot).toInt().coerceAtLeast(1)
     val shown = pick(all, fit)
-    val ring = minOf(slot - 8, h.value - (if (labels) 30 else 14), 62f).dp
-    Row(GlanceModifier.fillMaxSize().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
+    val ring = minOf(slot - 8, h.value - 14 - (if (labels) labelH else 0f), 62f).dp
+    Row(GlanceModifier.fillMaxSize().padding(start = 6.dp, end = if (button) 0.dp else 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (button) Spacer(GlanceModifier.defaultWeight())
         shown.rows.forEach { row ->
             Column(GlanceModifier.width(slot.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, ring, row.session ?: row.snapshot?.tightest)
@@ -221,37 +300,64 @@ private fun RingStrip(all: List<QRow>, w: Dp, h: Dp) {
             }
         }
         if (shown.hidden > 0) MoreChip(shown.hidden)
+        if (button) {
+            Spacer(GlanceModifier.defaultWeight())
+            Box(GlanceModifier.width(56.dp).fillMaxHeight().clickable(actionRunCallback<RefreshAction>()), contentAlignment = Alignment.Center) {
+                RefreshPill(38.dp, 38.dp)
+            }
+        }
     }
 }
 
 /** Rings in a grid (2×2, 2×3). */
 @Composable
 private fun RingGrid(all: List<QRow>, w: Dp, h: Dp) {
-    // Try 2 and 3 columns; use whichever shows everyone with the biggest rings (label + gap = 24dp per row).
-    val labelH = 24f
+    // Try 2 and 3 columns; use whichever shows everyone with the biggest rings.
+    val labelH = line(10f, fontScale()) + 11
     fun ringFor(cols: Int, count: Int): Float {
         val rowsN = (count + cols - 1) / cols
         return minOf((w.value - 16) / cols - 10, (h.value - 16) / rowsN - labelH, 68f)
     }
-    val cols = listOf(2, 3).maxBy { ringFor(it, all.size) }
-    var ring = ringFor(cols, all.size)
+    // One extra cell for the refresh button (bottom right), if the rings stay a good size with it.
+    val withButton = listOf(2, 3).maxBy { ringFor(it, all.size + 1) }
+    val without = listOf(2, 3).maxBy { ringFor(it, all.size) }
+    val button = ringFor(withButton, all.size + 1).let { it >= 44f || it >= ringFor(without, all.size) - 1f }
+    val cols = if (button) withButton else without
+    val extra = if (button) 1 else 0
     var fit = all.size
-    while (ring < 38f && fit > 2) { fit--; ring = ringFor(cols, fit) } // too small to read: hide the roomiest
+    var ring = ringFor(cols, fit + extra)
+    while (ring < 38f && fit > 2) { fit--; ring = ringFor(cols, fit + extra) } // too small to read: hide the roomiest
     val cellW = (w.value - 16) / cols
     val shown = pick(all, fit)
-    val cells: List<QRow?> = shown.rows + if (shown.hidden > 0) listOf(null) else emptyList()
+
+    val cells = shown.rows.map { GridCell(row = it) }.toMutableList()
+    if (shown.hidden > 0) cells += GridCell(more = shown.hidden)
+    if (button) {
+        while (cells.size % cols != cols - 1) cells += GridCell()
+        cells += GridCell(refresh = true)
+    }
     Column(GlanceModifier.fillMaxSize().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally) {
-        cells.chunked(cols).forEach { line ->
+        cells.chunked(cols).forEach { cellsInLine ->
             Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                line.forEach { row ->
-                    Column(GlanceModifier.width(cellW.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (row == null) {
-                            Box(GlanceModifier.size(ring.dp), contentAlignment = Alignment.Center) { T("+${shown.hidden}", 16.sp, GlanceTheme.colors.onSurfaceVariant, bold = true) }
-                            Spacer(GlanceModifier.height(16.dp))
-                        } else {
-                            RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, ring.dp, row.session ?: row.snapshot?.tightest)
-                            Spacer(GlanceModifier.height(2.dp))
-                            T(shortLabel(row, all), 10.sp, accent(row), bold = true, align = TextAlign.Center)
+                cellsInLine.forEach { cell ->
+                    val row = cell.row
+                    var cellMod: GlanceModifier = GlanceModifier.width(cellW.dp)
+                    if (cell.refresh) cellMod = cellMod.height((ring + labelH - 5).dp).clickable(actionRunCallback<RefreshAction>())
+                    Column(cellMod, horizontalAlignment = Alignment.CenterHorizontally) {
+                        when {
+                            row != null -> {
+                                RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, ring.dp, row.session ?: row.snapshot?.tightest)
+                                Spacer(GlanceModifier.height(2.dp))
+                                T(shortLabel(row, all), 10.sp, accent(row), bold = true, align = TextAlign.Center)
+                            }
+                            cell.refresh -> Box(GlanceModifier.size(ring.dp), contentAlignment = Alignment.Center) {
+                                val d = (ring * 0.72f).coerceIn(34f, 48f).dp
+                                RefreshPill(d, d)
+                            }
+                            cell.more > 0 -> Box(GlanceModifier.size(ring.dp), contentAlignment = Alignment.Center) {
+                                T("+${cell.more}", 16.sp, GlanceTheme.colors.onSurfaceVariant, bold = true)
+                            }
+                            else -> Spacer(GlanceModifier.size(ring.dp))
                         }
                     }
                 }
@@ -260,73 +366,60 @@ private fun RingGrid(all: List<QRow>, w: Dp, h: Dp) {
     }
 }
 
-/** 4×2 and taller: one line per account with both limits as numbers, bars and reset times. */
+private class GridCell(val row: QRow? = null, val more: Int = 0, val refresh: Boolean = false)
+
+/**
+ * 4×2 and taller: a line per account with both limits as numbers, bars and reset times, and the
+ * refresh strip along the bottom. Title and column labels share one line to leave room for it.
+ */
 @Composable
 private fun OverviewList(all: List<QRow>, w: Dp, h: Dp, now: Long) {
+    val fs = fontScale()
     val padH = 16f
-    val padV = 12f
-    val labelsH = 16f
-    val body = h.value - 2 * padV - labelsH
-    // The title row only appears when every account still gets a comfortable row under it.
-    val header = h >= 170.dp && (body - 32f) / all.size.coerceAtMost(7) >= 34f
-    val headerH = if (header) 32f else 0f
-    val avail = body - headerH
-    val maxRows = (avail / 28f).toInt().coerceIn(1, 7)
-    val shown = pick(all, maxRows)
-    val n = shown.rows.size + if (shown.hidden > 0) 1 else 0
-    // Rows share the height evenly, so nothing bunches at the top.
-    val rowH = (avail / n.coerceAtLeast(1)).coerceIn(28f, 58f)
-    val big = rowH >= 42
-    // Name column gets what's left after two limit columns.
-    val nameMin = if (big) 104f else 92f
-    val block = ((w.value - 2 * padH - 16 - nameMin) / 2).coerceIn(64f, 130f)
-    val fullReset = block >= 104
+    val padTop = 10f
+    val headH = line(15f, fs) + 2
+    val minRow = line(13f, fs) + 7 // one line of text plus its bar
+    val body = h.value - padTop - headH
+    // A tall strip is easier to hit; shrink it only when the accounts need the room.
+    val strip = if ((body - 48) / all.size >= minRow + 5) 48f else 38f
+    val avail = body - strip
+    val shown = pick(all, (avail / minRow).toInt().coerceIn(1, 8))
+    val rowH = (avail / shown.rows.size).coerceIn(minRow, 62f)
+    val roomy = rowH >= line(16f, fs) + 10
+    val twoLine = rowH >= line(14f, fs) + line(11f, fs) + 4
+    // The name column keeps its minimum; the two limits share the rest.
+    val block = ((w.value - 2 * padH - 18 - (if (roomy) 92f else 88f) * fs) / 2).coerceIn(60f, 132f)
+    val fullReset = block >= (if (roomy) 96f else 82f) * fs + 8
 
-    Column(
-        GlanceModifier.fillMaxSize().padding(horizontal = padH.dp, vertical = padV.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (header) {
-            Row(GlanceModifier.fillMaxWidth().height(headerH.dp), verticalAlignment = Alignment.CenterVertically) {
-                T("AI usage", 16.sp, serif = true)
-                Spacer(GlanceModifier.width(6.dp))
-                val last = all.mapNotNull { it.snapshot?.fetchedAt?.takeIf { t -> t > 0 } }.minOrNull()
-                Muted("· " + Format.ago(last ?: 0, now), modifier = GlanceModifier.defaultWeight())
-                Image(
-                    ImageProvider(R.drawable.ic_refresh),
-                    contentDescription = "Refresh",
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.primary),
-                    modifier = GlanceModifier.size(28.dp).padding(3.dp).clickable(actionRunCallback<RefreshAction>()),
-                )
-            }
-        }
-        Row(GlanceModifier.fillMaxWidth().height(labelsH.dp), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(GlanceModifier.defaultWeight())
+    Column(GlanceModifier.fillMaxSize().padding(top = padTop.dp)) {
+        Row(GlanceModifier.fillMaxWidth().height(headH.dp).padding(horizontal = padH.dp), verticalAlignment = Alignment.CenterVertically) {
+            T("AI usage", 15.sp, serif = true, modifier = GlanceModifier.defaultWeight())
             Muted("5-hour", modifier = GlanceModifier.width(block.dp).padding(start = 8.dp))
             Muted("Week", modifier = GlanceModifier.width(block.dp).padding(start = 8.dp))
         }
-        shown.rows.forEach { row ->
-            Row(GlanceModifier.fillMaxWidth().height(rowH.dp).clickable(openApp(row)), verticalAlignment = Alignment.CenterVertically) {
-                Box(GlanceModifier.size(if (big) 10.dp else 8.dp).background(accent(row)).cornerRadius(5.dp)) {}
-                Spacer(GlanceModifier.width(8.dp))
-                Column(GlanceModifier.defaultWeight()) {
-                    T(if (big) row.account.provider.title else nameFor(row, all), if (big) 14.sp else 12.sp, bold = true)
-                    if (big) Muted(row.shortName, 11.sp)
-                }
-                if (row.status != QRow.Status.OK && row.snapshot?.meters.isNullOrEmpty()) {
-                    Box(GlanceModifier.width((block * 2).dp), contentAlignment = Alignment.CenterEnd) { StatusLine(row, 11.sp) }
-                } else {
-                    val first = row.session ?: if (row.week == null) row.snapshot?.tightest else null
-                    LimitBlock(first, row, now, block.dp, big, fullReset)
-                    LimitBlock(row.week, row, now, block.dp, big, fullReset)
+        Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = padH.dp), verticalAlignment = Alignment.CenterVertically) {
+            shown.rows.forEach { row ->
+                val problem = row.problem(now)
+                Row(GlanceModifier.fillMaxWidth().height(rowH.dp).clickable(openApp(row)), verticalAlignment = Alignment.CenterVertically) {
+                    Box(GlanceModifier.size(if (roomy) 10.dp else 8.dp).background(if (problem != null) GlanceTheme.colors.error else accent(row)).cornerRadius(5.dp)) {}
+                    Spacer(GlanceModifier.width(8.dp))
+                    Column(GlanceModifier.defaultWeight()) {
+                        T(if (twoLine) row.account.provider.title else nameFor(row, all), if (roomy) 14.sp else 12.sp, bold = true)
+                        if (twoLine) {
+                            if (problem != null) T(problem, 11.sp, GlanceTheme.colors.error) else Muted(row.distinctName(all), 11.sp)
+                        }
+                    }
+                    if (row.snapshot?.meters.isNullOrEmpty()) {
+                        Box(GlanceModifier.width((block * 2).dp), contentAlignment = Alignment.CenterEnd) { StatusLine(row, 11.sp) }
+                    } else {
+                        val first = row.session ?: if (row.week == null) row.snapshot?.tightest else null
+                        LimitBlock(first, row, now, block.dp, roomy, fullReset)
+                        LimitBlock(row.week, row, now, block.dp, roomy, fullReset)
+                    }
                 }
             }
         }
-        if (shown.hidden > 0) {
-            Row(GlanceModifier.fillMaxWidth().height(rowH.coerceAtMost(30f).dp), verticalAlignment = Alignment.CenterVertically) {
-                Muted("+${shown.hidden} more · open Quota", 11.sp, modifier = GlanceModifier.padding(start = 16.dp))
-            }
-        }
+        RefreshStrip(all, now, strip.dp, if (shown.hidden > 0) "+${shown.hidden} more" else null)
     }
 }
 
@@ -354,7 +447,7 @@ private fun MoreChip(n: Int) {
 private fun shortLabel(row: QRow, all: List<QRow>): String {
     val dupes = all.count { it.account.provider == row.account.provider } > 1
     val p = row.account.provider.title.substringBefore(' ')
-    return if (dupes) row.shortName.take(9) else p
+    return if (dupes) row.distinctName(all).take(9) else p
 }
 
 private class Picked(val rows: List<QRow>, val hidden: Int)
@@ -446,7 +539,8 @@ private fun AccountSmallWide(row: QRow, outer: Meter?, inner: Meter?, h: Dp, now
 @Composable
 private fun AccountSquare(row: QRow, outer: Meter?, inner: Meter?, w: Dp, h: Dp, now: Long, all: List<QRow>) {
     val lines = listOfNotNull(outer, inner)
-    val ring = minOf(w.value - 30, h.value - 28 - lines.size * 15f, 110f).dp
+    val fs = fontScale()
+    val ring = minOf(w.value - 30, h.value - 20 - line(11f, fs) - lines.size * line(10f, fs), 110f).dp
     Column(GlanceModifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
         RingWithNumber(row, outer, inner, ring, outer, captionFor(outer))
         Spacer(GlanceModifier.height(4.dp))
@@ -491,42 +585,57 @@ private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, h: Dp, now: Long, al
             WidgetConfig.Mode.WEEK -> listOfNotNull(row.week ?: row.snapshot?.tightest)
         }
     }
-    val avail = h.value - 24 - 40
-    val fit = (avail / 34f).toInt().coerceIn(1, 7)
-    val shown = meters.take(fit)
-    val itemH = (avail / shown.size.coerceAtLeast(1)).coerceIn(34f, 46f)
-    Column(GlanceModifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(GlanceModifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-            RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, 36.dp, row.session ?: row.snapshot?.tightest)
+    val fs = fontScale()
+    val headH = 42f
+    val minItem = line(13f, fs) + 13
+    fun fitIn(strip: Float) = ((h.value - 10 - headH - strip) / minItem).toInt().coerceIn(1, 8)
+    // The strip along the bottom, unless it would push a limit off; then refresh sits in the header.
+    val strip = when {
+        fitIn(46f) >= meters.size || fitIn(46f) == fitIn(12f) -> 46f
+        fitIn(38f) >= meters.size -> 38f
+        else -> 0f
+    }
+    val avail = h.value - 10 - headH - if (strip > 0) strip else 12f
+    val shown = meters.take(fitIn(if (strip > 0) strip else 12f))
+    val itemH = (avail / shown.size.coerceAtLeast(1)).coerceIn(minItem, 50f)
+    val problem = row.problem(now)
+    Column(GlanceModifier.fillMaxSize().padding(top = 10.dp)) {
+        Row(GlanceModifier.fillMaxWidth().height(headH.dp).padding(start = 16.dp, end = if (strip > 0) 16.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+            RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, 38.dp, row.session ?: row.snapshot?.tightest)
             Spacer(GlanceModifier.width(10.dp))
             Column(GlanceModifier.defaultWeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T(row.account.provider.title, 15.sp, serif = true)
                     row.snapshot?.plan?.let { Muted("  $it", 11.sp) }
                 }
-                Muted(row.account.displayName)
+                if (problem != null) T(problem, 11.sp, GlanceTheme.colors.error) else Muted(row.account.displayName)
             }
-            Muted(Format.ago(row.snapshot?.fetchedAt ?: 0, now))
-        }
-        if (StatusLine(row, 12.sp) && shown.isEmpty()) return@Column
-        shown.forEach { m ->
-            Column(GlanceModifier.fillMaxWidth().height(itemH.dp).padding(top = 4.dp)) {
-                Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                    T(m.title, 12.sp, modifier = GlanceModifier.defaultWeight())
-                    T(pct(m), 13.sp, bold = true)
-                    val r = resetFull(m, now)
-                    val pace = Pace.of(m, now)
-                    val tail = when {
-                        pace is Pace.RunsOut -> " · out ${Format.duration(pace.earlyMs)} early"
-                        r != null -> " · $r"
-                        else -> ""
-                    }
-                    T(tail, 11.sp, if (pace is Pace.RunsOut) ColorProvider(WidgetColors.Amber) else GlanceTheme.colors.onSurfaceVariant)
+            if (strip == 0f) {
+                Box(GlanceModifier.width(66.dp).fillMaxHeight().clickable(actionRunCallback<RefreshAction>()), contentAlignment = Alignment.Center) {
+                    RefreshPill(46.dp, 32.dp)
                 }
-                Spacer(GlanceModifier.height(3.dp))
-                Bar(m, row, height = 6.dp)
             }
         }
-        if (meters.size > shown.size) Muted("+${meters.size - shown.size} more in the app")
+        Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (shown.isEmpty()) StatusLine(row, 12.sp)
+            shown.forEach { m ->
+                Column(GlanceModifier.fillMaxWidth().height(itemH.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                        T(m.title, 12.sp, modifier = GlanceModifier.defaultWeight())
+                        T(pct(m), 13.sp, bold = true)
+                        val pace = Pace.of(m, now)
+                        when {
+                            pace is Pace.RunsOut -> T(" · out ${Format.duration(pace.earlyMs)} early", 11.sp, ColorProvider(WidgetColors.Amber))
+                            else -> resetFull(m, now)?.let { Muted(" · $it", 11.sp) }
+                        }
+                    }
+                    Spacer(GlanceModifier.height(3.dp))
+                    Bar(m, row, height = 6.dp)
+                }
+            }
+        }
+        val more = if (meters.size > shown.size) "+${meters.size - shown.size} more" else null
+        if (strip > 0) RefreshStrip(listOf(row), now, strip.dp, more)
+        else Spacer(GlanceModifier.height(12.dp))
     }
 }

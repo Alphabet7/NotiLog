@@ -40,6 +40,7 @@ class QuotaViewModel(app: Application) : AndroidViewModel(app) {
     val accounts = store.accounts
     val snapshots = store.snapshots
     val costs = store.costs
+    val history = store.history
     val settings = store.settings
     val busy = Refresher.busy
 
@@ -49,8 +50,12 @@ class QuotaViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         Refresher.schedule(app, settings.value.refreshMinutes)
-        val stale = snapshots.value.values.minOfOrNull { it.fetchedAt } ?: 0L
-        if (accounts.value.isNotEmpty() && System.currentTimeMillis() - stale > 2 * 60_000) refresh()
+    }
+
+    /** Called whenever the app comes to the front, not only on a cold start. */
+    fun refreshIfStale() {
+        val last = maxOf(Refresher.lastRunAt, snapshots.value.values.maxOfOrNull { it.fetchedAt } ?: 0L)
+        if (accounts.value.isNotEmpty() && !busy.value && System.currentTimeMillis() - last > 2 * 60_000) refresh()
     }
 
     fun refresh(only: String? = null) {

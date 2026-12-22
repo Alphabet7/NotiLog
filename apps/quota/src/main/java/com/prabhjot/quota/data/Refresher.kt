@@ -16,6 +16,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -45,6 +46,13 @@ object Refresher {
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy
 
+    /** A widget asked for a refresh that hasn't started yet, so it can say "Updating…" the moment it's tapped. */
+    val requested = MutableStateFlow(false)
+    /** Why the last tap on a widget's refresh did nothing (e.g. offline); cleared by the next refresh. */
+    val widgetNote = MutableStateFlow<String?>(null)
+    @Volatile var lastRunAt = 0L
+        private set
+
     fun sourceFor(provider: Provider, settings: Settings): UsageSource = when (provider) {
         Provider.CLAUDE -> ClaudeSource
         Provider.CHATGPT -> ChatGptSource
@@ -61,6 +69,7 @@ object Refresher {
         val store = Store.get(context)
         lock.withLock {
             _busy.value = true
+            lastRunAt = System.currentTimeMillis()
             try {
                 val settings = store.settings.value
                 coroutineScope {
@@ -74,9 +83,29 @@ object Refresher {
                 if (settings.alerts || settings.resetAlerts) alert(context, store, settings)
             } finally {
                 _busy.value = false
+                requested.value = false
+                widgetNote.value = null
             }
         }
         updateAllWidgets(context)
+        refreshAtNextReset(context, store)
+    }
+
+    /** Check again right after the next limit resets, so the app and widgets don't show a full limit that's empty. */
+    private fun refreshAtNextReset(context: Context, store: Store) {
+        val now = System.currentTimeMillis()
+        val next = store.snapshots.value.values.flatMap { it.meters }
+            .filter { it.usedPercent >= 1 }
+            .mapNotNull { it.resetsAt }.filter { it > now }.minOrNull() ?: return
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            // One job per reset moment (5-minute buckets absorb jitter). KEEP, so a running job never cancels itself.
+            "at-reset:${next / 300_000}",
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<RefreshWorker>()
+                .setInitialDelay(next - now + 60_000, TimeUnit.MILLISECONDS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build(),
+        )
     }
 
     private suspend fun refreshOne(store: Store, acct: Account, settings: Settings) {
@@ -219,6 +248,11 @@ object Refresher {
             if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
             req,
         )
+        // Redraw only (no network): keeps the widgets' countdowns close to right between refreshes.
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            "redraw", ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<RedrawWorker>(15, TimeUnit.MINUTES).build(),
+        )
     }
 
     /** One-off refresh in the background (used by the widget's refresh button). */
@@ -228,8 +262,17 @@ object Refresher {
             ExistingWorkPolicy.KEEP,
             OneTimeWorkRequestBuilder<RefreshWorker>()
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                // Someone is waiting for this one: start now rather than when Android gets around to it.
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .build(),
         )
+    }
+}
+
+class RedrawWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        updateAllWidgets(applicationContext)
+        return Result.success()
     }
 }
 

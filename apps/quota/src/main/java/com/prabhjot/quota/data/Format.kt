@@ -32,6 +32,15 @@ object Format {
 
     fun clock(at: Long): String = dayTime.format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()))
 
+    private val time = DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())
+
+    /** "7:43 AM" today, "Mon 7:43 AM" otherwise. For widgets, where "4 min ago" would freeze and become wrong. */
+    fun stamp(at: Long, now: Long = System.currentTimeMillis()): String {
+        val zone = ZoneId.systemDefault()
+        val t = Instant.ofEpochMilli(at).atZone(zone)
+        return if (t.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()) time.format(t) else dayTime.format(t)
+    }
+
     fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
         if (at <= 0) return "never"
         val mins = (now - at) / 60_000
