@@ -338,6 +338,10 @@ private fun RingPairs(r: Ruler, all: List<QRow>, w: Float, h: Float, now: Long) 
     // Text grows only while the rings stay as wide as the space allows.
     val k = largest(1.5f, Floor) { ch - textH(it, two) >= minOf((cw - 13) / 2, 46f * it + 8) } ?: Floor
     val ring = minOf((cw - 13) / 2, ch - textH(k, two), 96f)
+    // One size per line of text for all accounts, so the rings line up.
+    val pairs = shown.map { limits(it, now) }
+    val nameSize = shown.minOf { r.fit(label(it, all), 15.5f * k, 12f, cw - 8) }
+    val leftSize = pairs.flatMap { it.toList() }.minOf { r.fit(it.left, 14 * k, 12f, ring - 1) }
 
     Column(GlanceModifier.fillMaxSize().padding(top = 8.dp)) {
         Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -346,17 +350,17 @@ private fun RingPairs(r: Ruler, all: List<QRow>, w: Float, h: Float, now: Long) 
                     line.forEach { row ->
                         val name = label(row, all)
                         Column(GlanceModifier.width(cw.dp).clickable(openApp(row)), horizontalAlignment = Alignment.CenterHorizontally) {
-                            L(r, name, r.fit(name, 15.5f * k, 12f, cw - 8), bold = true, em = 1.26f, align = TextAlign.Center, color = if (row.problem(now) != null) GlanceTheme.colors.error else null)
+                            L(r, name, nameSize, bold = true, em = 1.26f, align = TextAlign.Center, color = if (row.problem(now) != null) GlanceTheme.colors.error else null)
                             if (row.snapshot?.meters.isNullOrEmpty()) { StatusLine(row, r.sp(14 * k)); return@Column }
                             Row {
                                 limits(row, now).toList().forEachIndexed { i, s ->
                                     Column(GlanceModifier.width((ring + 5).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                        L(r, if (i == 0) "5-hour" else "Week", r.fit("5-hour", 14 * k, 12f, ring + 4, false), muted = true, em = 1.22f, align = TextAlign.Center)
+                                        L(r, if (i == 0) "5-hour" else "Week", r.fit("5-hour", 14 * k, 12f, ring - 1, false), muted = true, em = 1.22f, align = TextAlign.Center)
                                         RingWithNumber(row, s.m, null, ring.dp, s.m)
                                         val clocks = s.clocks.drop(s.clocks.size - 1) + s.clocks.takeLast(1).map { it.substringBefore(" am").substringBefore(" pm") }
-                                        val clock = clocks.firstOrNull { r.width(it, 13 * k) <= ring + 4 } ?: clocks.lastOrNull().orEmpty()
-                                        if (two && s.left.isNotEmpty()) L(r, s.left, r.fit(s.left, 14 * k, 12f, ring + 4), bold = true, em = 1.18f, align = TextAlign.Center)
-                                        if (clock.isNotEmpty()) L(r, clock, r.fit(clock, 14 * k, 12f, ring + 4, false), em = 1.3f, align = TextAlign.Center)
+                                        val clock = clocks.firstOrNull { r.width(it, 13 * k) <= ring - 1 } ?: clocks.lastOrNull().orEmpty()
+                                        if (two && s.left.isNotEmpty()) L(r, s.left, leftSize, bold = true, em = 1.18f, align = TextAlign.Center)
+                                        if (clock.isNotEmpty()) L(r, clock, r.fit(clock, 14 * k, 12f, ring - 1, false), em = 1.3f, align = TextAlign.Center)
                                     }
                                 }
                             }

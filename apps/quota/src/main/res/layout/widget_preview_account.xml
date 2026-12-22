@@ -8,12 +8,12 @@
             android:src="@drawable/preview_rings" android:importantForAccessibility="no" />
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_gravity="center" android:text="62%" android:textSize="17sp"
-            android:textStyle="bold" android:textColor="?android:textColorPrimary" />
+            android:textStyle="bold" android:textColor="@color/widget_prev_text" />
     </FrameLayout>
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_marginTop="4dp" android:text="Claude" android:textSize="12sp"
         android:textStyle="bold" android:textColor="#FFD97757" />
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:text="5h 62% · 2h   Week 38% · 3d" android:textSize="11sp"
-        android:textColor="?android:textColorSecondary" />
+        android:textColor="@color/widget_prev_text" />
 </LinearLayout>

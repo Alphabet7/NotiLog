@@ -1,3 +1,9 @@
 <resources>
     <color name="window_bg">#FF191918</color>
+    <color name="widget_prev_bg">#FF0E4E56</color>
+    <color name="widget_prev_text">#FFF4F2EC</color>
+    <color name="widget_prev_track">#21FFFFFF</color>
+    <color name="widget_prev_claude">#FFA95D44</color>
+    <color name="widget_prev_gpt">#FF0C7F63</color>
+    <color name="widget_prev_gemini">#FF3B6EC0</color>
 </resources>

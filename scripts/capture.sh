@@ -116,12 +116,13 @@ shot quota-w-config-overview
 ui tap "Add to home screen"; sleep 4; shot quota-h-0-pin-dialog
 ui tap "Add to home screen" || ui tap "Add automatically" || ui tap "Add"
 sleep 6; adb shell input keyevent KEYCODE_HOME; sleep 4; shot quota-h-1-placed
+# (No force-stop here: Android blanks the widgets of a force-stopped app.)
 for s in "Big numbers" "Rings" "Just percentages" "Big bars"; do
   adb shell am start -n $Q/.MainActivity --es screen widgets >/dev/null; sleep 5
+  adb shell input swipe $((W/2)) $((H*30/100)) $((W/2)) $((H*90/100)) 200; adb shell input swipe $((W/2)) $((H*30/100)) $((W/2)) $((H*90/100)) 200; sleep 2
   for _ in 1 2 3 4 5; do ui tap "Use $s" && break; adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*45/100)) 500; sleep 1; done
   sleep 2; [ "$s" = Rings ] && shot quota-h-picker
   adb shell input keyevent KEYCODE_HOME; sleep 4; shot "quota-h-$(echo "$s" | tr ' ' '-')"
-  adb shell am force-stop $Q
 done
 ui tap "Refresh"; sleep 3; shot quota-h-after-refresh-tap
 adb shell cmd uimode night no

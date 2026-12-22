@@ -1,4 +1,10 @@
 <resources>
     <color name="ic_launcher_background">#FFFAF9F5</color>
     <color name="window_bg">#FFFAF9F5</color>
+    <color name="widget_prev_bg">#FFD3EEF0</color>
+    <color name="widget_prev_text">#FF14211F</color>
+    <color name="widget_prev_track">#14000000</color>
+    <color name="widget_prev_claude">#FFE9A68F</color>
+    <color name="widget_prev_gpt">#FF75CAB5</color>
+    <color name="widget_prev_gemini">#FF97BDFA</color>
 </resources>

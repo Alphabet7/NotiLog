@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">Quota</string>
     <string name="widget_name">AI usage</string>
-    <string name="widget_description">All your accounts: rings when small, every limit with reset times when big</string>
+    <string name="widget_description">Every account\'s 5-hour and weekly limits, with reset times</string>
     <string name="account_widget_name">AI usage · one account</string>
     <string name="account_widget_description">One account\'s 5-hour and weekly limits, from a 1×1 ring up to every limit</string>
     <string name="shortcut_refresh">Refresh</string>

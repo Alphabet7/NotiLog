@@ -430,7 +430,7 @@ fun AccountContent(row: QRow?, mode: WidgetConfig.Mode, now: Long, appWidgetId: 
     Root(openApp(row), bg) {
         when {
             size.width < 120.dp -> AccountTiny(row, outer, inner, size.height, all)
-            size.width < 200.dp && size.height < 120.dp -> AccountSmallWide(row, outer, inner, size.height, now, all)
+            size.width < 200.dp && size.height < 120.dp -> AccountSmallWide(row, outer, inner, size.width, size.height, now, all)
             size.width < 200.dp -> AccountSquare(row, outer, inner, size.width, size.height, now, all)
             size.height < 120.dp -> AccountBar(row, outer, inner, size.height, now, all)
             else -> AccountFull(row, mode, size.width, size.height, now, all)
@@ -456,7 +456,10 @@ private fun AccountTiny(row: QRow, outer: Meter?, inner: Meter?, h: Dp, all: Lis
 
 /** 2×1: ring on the left, both limits spelled out on the right. */
 @Composable
-private fun AccountSmallWide(row: QRow, outer: Meter?, inner: Meter?, h: Dp, now: Long, all: List<QRow>) {
+private fun AccountSmallWide(row: QRow, outer: Meter?, inner: Meter?, w: Dp, h: Dp, now: Long, all: List<QRow>) {
+    val fs = fontScale()
+    val context = LocalContext.current
+    val ruler = androidx.compose.runtime.remember(fs) { Ruler(context) }
     val ring = (h.value - 24).coerceIn(40f, 60f).dp
     Row(GlanceModifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         RingWithNumber(row, outer, inner, ring, outer)
@@ -466,7 +469,10 @@ private fun AccountSmallWide(row: QRow, outer: Meter?, inner: Meter?, h: Dp, now
             if (!StatusLine(row)) {
                 listOfNotNull(outer, inner).forEach { m ->
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Muted("${captionFor(m)?.replace("week", "wk") ?: ""} ", 10.sp)
+                        // The reset time must never be cut off: at "100%" the label gives way instead.
+                        val cap = "${captionFor(m)?.replace("week", "wk") ?: ""} "
+                        val need = ruler.width(cap, 10 * fs) + ruler.width(pct(m), 13 * fs, true) + ruler.width(" ${resetTiny(m, now).orEmpty()}", 10 * fs)
+                        if (need <= w.value - 36 - ring.value) Muted(cap, 10.sp)
                         T(pct(m), 13.sp, bold = true)
                         resetTiny(m, now)?.let { Muted(" $it", 10.sp) }
                     }
