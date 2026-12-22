@@ -97,6 +97,7 @@ fun HomeScreen(
     vm: QuotaViewModel,
     onSettings: () -> Unit,
     onAdd: () -> Unit,
+    onWidgets: () -> Unit,
     onReSignIn: (QRow) -> Unit,
     focusAccount: String? = null,
     onFocusHandled: () -> Unit = {},
@@ -182,7 +183,7 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item("banner") { UpdateBanner(slug = "quota") }
-                item("header") { Header(list, busy, now, onRefresh = { vm.refresh() }, onAdd = onAdd, onSettings = onSettings) }
+                item("header") { Header(list, busy, now, onRefresh = { vm.refresh() }, onAdd = onAdd, onWidgets = onWidgets, onSettings = onSettings) }
                 if (list.isEmpty()) {
                     item("empty") { EmptyState(onAdd) }
                 } else {
@@ -234,7 +235,7 @@ private fun listSaver() = androidx.compose.runtime.saveable.listSaver<SnapshotSt
 )
 
 @Composable
-private fun Header(list: List<QRow>, busy: Boolean, now: Long, onRefresh: () -> Unit, onAdd: () -> Unit, onSettings: () -> Unit) {
+private fun Header(list: List<QRow>, busy: Boolean, now: Long, onRefresh: () -> Unit, onAdd: () -> Unit, onWidgets: () -> Unit, onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Usage", style = MaterialTheme.typography.headlineLarge)
@@ -255,6 +256,7 @@ private fun Header(list: List<QRow>, busy: Boolean, now: Long, onRefresh: () -> 
             else if (list.isNotEmpty()) IconButton(onClick = { hx.tap(); onRefresh() }) { Icon(Icons.Default.Refresh, contentDescription = "Refresh") }
         }
         if (list.isNotEmpty()) IconButton(onClick = { hx.tap(); onAdd() }) { Icon(Icons.Default.Add, contentDescription = "Add account") }
+        if (list.isNotEmpty()) IconButton(onClick = { hx.tap(); onWidgets() }) { Icon(androidx.compose.ui.res.painterResource(com.prabhjot.quota.R.drawable.ic_widgets), contentDescription = "Widget style") }
         IconButton(onClick = { hx.tap(); onSettings() }) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
     }
 }
@@ -491,7 +493,7 @@ private fun GlanceBoard(list: List<QRow>, now: Long, onOpen: (Int) -> Unit) {
             }
             nextReset?.let { (r, m) ->
                 Text(
-                    "Next reset: ${r.account.provider.title} ${m.title.substringBefore(" ·").lowercase()} ${Format.resetIn(m.resetsAt!!, now)}",
+                    "Next reset: ${r.account.provider.title} ${m.title.substringBefore(" ·").lowercase()} ${Format.resetIn(m.resetsAt!!, now)}, ${Format.at(m.resetsAt, now)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier.padding(horizontal = 18.dp),

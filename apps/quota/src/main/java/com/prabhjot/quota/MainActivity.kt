@@ -83,6 +83,7 @@ private enum class Screen { HOME, SETTINGS, GEMINI, WIDGETS }
 @Composable
 private fun QuotaApp(vm: QuotaViewModel, shortcut: String?, onShortcutHandled: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
+    var widgetsFromHome by rememberSaveable { mutableStateOf(true) }
     var focus by remember { mutableStateOf<String?>(null) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var geminiTarget by rememberSaveable { mutableStateOf<String?>(null) }
@@ -111,7 +112,7 @@ private fun QuotaApp(vm: QuotaViewModel, shortcut: String?, onShortcutHandled: (
         when (shortcut) {
             "add" -> { screen = Screen.HOME; sheet = true }
             "refresh" -> { screen = Screen.HOME; vm.refresh() }
-            "widgets" -> screen = Screen.WIDGETS
+            "widgets" -> { widgetsFromHome = true; screen = Screen.WIDGETS }
             else -> if (shortcut?.startsWith("open:") == true) { screen = Screen.HOME; focus = shortcut.removePrefix("open:") }
         }
         if (shortcut != null) onShortcutHandled()
@@ -142,13 +143,14 @@ private fun QuotaApp(vm: QuotaViewModel, shortcut: String?, onShortcutHandled: (
                 Screen.HOME -> HomeScreen(
                     vm = vm,
                     onSettings = { screen = Screen.SETTINGS },
+                    onWidgets = { widgetsFromHome = true; screen = Screen.WIDGETS },
                     focusAccount = focus,
                     onFocusHandled = { focus = null },
                     onAdd = { sheet = true },
                     onReSignIn = { row -> pick(row.account.provider, row.account.id) },
                 )
-                Screen.SETTINGS -> SettingsScreen(vm, onBack = { screen = Screen.HOME }, onWidgets = { screen = Screen.WIDGETS })
-                Screen.WIDGETS -> com.prabhjot.quota.ui.WidgetsScreen(onBack = { screen = Screen.SETTINGS })
+                Screen.SETTINGS -> SettingsScreen(vm, onBack = { screen = Screen.HOME }, onWidgets = { widgetsFromHome = false; screen = Screen.WIDGETS })
+                Screen.WIDGETS -> com.prabhjot.quota.ui.WidgetsScreen(onBack = { screen = if (widgetsFromHome) Screen.HOME else Screen.SETTINGS })
                 Screen.GEMINI -> GeminiSignInScreen(
                     onSave = { cookie, email -> vm.saveGemini(cookie, email, geminiTarget) },
                     onClose = { screen = Screen.HOME },

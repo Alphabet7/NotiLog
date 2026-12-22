@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.updateAll
 import com.prabhjot.quota.data.Meter
 import com.prabhjot.quota.data.Provider
@@ -18,6 +19,8 @@ data class WidgetConfig(
     val mode: Mode = Mode.BOTH,
     /** Background opacity 0..100. Launchers don't let apps blur behind a widget, so this is the "glass" control. */
     val opacity: Int = 100,
+    /** "AI usage" look at 4×2 and bigger; null = the style picked for all widgets in the app. */
+    val style: WidgetStyle? = null,
 ) {
     enum class Mode(val title: String) { BOTH("Both"), SESSION("Session"), WEEK("Weekly") }
 }
@@ -35,6 +38,7 @@ object WidgetPrefs {
             accountIds = p.getString("w$appWidgetId.ids", "").orEmpty().split(',').filter { it.isNotBlank() },
             mode = runCatching { WidgetConfig.Mode.valueOf(p.getString("w$appWidgetId.mode", "BOTH")!!) }.getOrDefault(WidgetConfig.Mode.BOTH),
             opacity = p.getInt("w$appWidgetId.opacity", 100),
+            style = WidgetStyle.of(p.getString("w$appWidgetId.style", null)),
         )
     }
 
@@ -43,16 +47,43 @@ object WidgetPrefs {
             .putString("w$appWidgetId.ids", cfg.accountIds.joinToString(","))
             .putString("w$appWidgetId.mode", cfg.mode.name)
             .putInt("w$appWidgetId.opacity", cfg.opacity)
+            .putString("w$appWidgetId.style", cfg.style?.name)
             .commit()
+        changes.value++
+    }
+
+    /** The style every "AI usage" widget uses unless it was given its own in its settings. */
+    fun style(c: Context): WidgetStyle = WidgetStyle.of(prefs(c).getString("style", null)) ?: WidgetStyle.Default
+
+    /** Picked in the app: applies to every "AI usage" widget, the ones on the home screen now and later ones. */
+    fun setStyle(c: Context, style: WidgetStyle) {
+        val p = prefs(c)
+        val e = p.edit().putString("style", style.name)
+        p.all.keys.filter { it.startsWith("w") && it.endsWith(".style") }.forEach { e.remove(it) }
+        e.commit()
         changes.value++
     }
 
     fun remove(c: Context, ids: IntArray) {
         val e = prefs(c).edit()
-        ids.forEach { e.remove("w$it.ids").remove("w$it.mode").remove("w$it.opacity") }
+        ids.forEach { e.remove("w$it.ids").remove("w$it.mode").remove("w$it.opacity").remove("w$it.style") }
         e.apply()
     }
 }
+
+/** One "AI usage" widget on the home screen: its id and the size the launcher gave it. */
+class PlacedWidget(val id: Int, val size: androidx.compose.ui.unit.DpSize)
+
+fun placedOverviews(c: Context): List<PlacedWidget> = runCatching {
+    val mgr = android.appwidget.AppWidgetManager.getInstance(c)
+    mgr.getAppWidgetIds(android.content.ComponentName(c, QuotaWidgetReceiver::class.java)).map { id ->
+        val o = mgr.getAppWidgetOptions(id)
+        // Portrait: narrowest width, tallest height.
+        val w = o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+        val h = o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+        PlacedWidget(id, androidx.compose.ui.unit.DpSize(w.toFloat().dp, h.toFloat().dp))
+    }
+}.getOrDefault(emptyList())
 
 /** Redraw every Quota widget (both kinds). */
 suspend fun updateAllWidgets(context: Context) {

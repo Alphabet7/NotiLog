@@ -74,6 +74,8 @@ back 2
 adb shell am force-stop $Q
 adb shell am start -n $Q/.MainActivity --ez demo true >/dev/null; sleep 7
 shot quota-3-home
+ui tap "Widget style" && sleep 4 && shot quota-3b-widget-style
+back 2; shot quota-3c-back-from-style
 ui tap "Claude" && sleep 2 && shot quota-4-expanded
 adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 2; shot quota-5-scrolled
 back 2; back 2  # collapse the card, then scroll to top
@@ -89,23 +91,41 @@ for mode in yes no; do
   adb shell cmd uimode night $mode; sleep 2
   tag=$([ $mode = yes ] && echo dark || echo light)
   adb shell am start -n $Q/.MainActivity --es screen widgets >/dev/null; sleep 6
-  for i in 1 2 3 4 5 6 7; do
+  for i in 1 2 3 4 5 6 7 8 9; do
     shot quota-w-$tag-$i
     adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*20/100)) 500; sleep 2
   done
   adb shell am force-stop $Q
 done
-# The owner's phone uses larger text: home, card with history, and the widgets at 1.3x.
+# The owner's phone uses larger text and English (Canada), whose "a.m." is wider: home, card, widgets at 1.3x.
 adb shell settings put system font_scale 1.3; sleep 3
+adb shell cmd locale set-app-locales $Q --user 0 --locales en-CA; sleep 1
 adb shell am start -n $Q/.MainActivity >/dev/null; sleep 7; shot quota-big-home
 ui tap "Claude" && sleep 3 && shot quota-big-expanded
 adb shell am force-stop $Q
 adb shell am start -n $Q/.MainActivity --es screen widgets >/dev/null; sleep 6
-for i in 1 2 3 4 5 6 7; do
+for i in 1 2 3 4 5 6 7 8 9; do
   shot quota-w-big-$i
   adb shell input swipe $((W/2)) $((H*85/100)) $((W/2)) $((H*20/100)) 500; sleep 2
 done
 adb shell am force-stop $Q
+# A real widget on the real home screen: add it, then switch styles in the app and check it follows.
+adb shell cmd uimode night yes; sleep 2
+adb shell am start -n $Q/.widget.WidgetConfigActivity --es kind OVERVIEW >/dev/null; sleep 5
+shot quota-w-config-overview
+ui tap "Add to home screen"; sleep 4; shot quota-h-0-pin-dialog
+ui tap "Add to home screen" || ui tap "Add automatically" || ui tap "Add"
+sleep 6; adb shell input keyevent KEYCODE_HOME; sleep 4; shot quota-h-1-placed
+for s in "Both limits" "Tiles" "Rings" "Focus" "Timeline"; do
+  adb shell am start -n $Q/.MainActivity --es screen widgets >/dev/null; sleep 5
+  for _ in 1 2 3 4 5; do ui tap "Use $s" && break; adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*45/100)) 500; sleep 1; done
+  sleep 2; [ "$s" = Tiles ] && shot quota-h-picker
+  adb shell input keyevent KEYCODE_HOME; sleep 4; shot "quota-h-$(echo "$s" | tr ' ' '-')"
+  adb shell am force-stop $Q
+done
+ui tap "Refresh"; sleep 3; shot quota-h-after-refresh-tap
+adb shell cmd uimode night no
+adb shell cmd locale set-app-locales $Q --user 0 --locales ""
 adb shell settings put system font_scale 1.0; sleep 2
 adb shell am start -n $Q/.widget.WidgetConfigActivity --es kind ACCOUNT >/dev/null; sleep 5
 shot quota-w-config

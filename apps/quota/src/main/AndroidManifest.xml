@@ -47,6 +47,10 @@
         </activity>
 
         <receiver
+            android:name=".widget.TickReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.PinnedReceiver"
             android:exported="false" />
 

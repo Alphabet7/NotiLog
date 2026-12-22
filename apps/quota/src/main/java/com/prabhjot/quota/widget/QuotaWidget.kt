@@ -6,8 +6,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceTheme
 import androidx.glance.action.ActionParameters
@@ -34,15 +32,6 @@ fun WidgetTheme(style: ThemeStyle, content: @Composable () -> Unit) {
     // (Background colour with the widget's own opacity is set in Root via LocalWidgetBackground.)
     if (style == ThemeStyle.BRAND) GlanceTheme(colors = BrandColors, content = content) else GlanceTheme(content = content)
 }
-
-/** Breakpoints: 1×1, 2×1, 2×2, 2×3, 4×1, 4×2 … 4×5 (Pixel launcher cells). Glance picks the biggest that fits. */
-internal val OverviewSizes = setOf(
-    DpSize(60.dp, 60.dp), DpSize(60.dp, 100.dp),
-    DpSize(130.dp, 60.dp), DpSize(130.dp, 100.dp),
-    DpSize(130.dp, 150.dp), DpSize(130.dp, 220.dp),
-    DpSize(250.dp, 60.dp), DpSize(250.dp, 100.dp),
-    DpSize(250.dp, 150.dp), DpSize(250.dp, 220.dp), DpSize(250.dp, 300.dp), DpSize(250.dp, 400.dp),
-)
 
 /**
  * The widget's background at its chosen opacity, for light and dark mode. Same colours the theme
@@ -90,7 +79,7 @@ class QuotaWidget : GlanceAppWidget() {
             val opacity = cfg?.opacity ?: 100
             val bg = widgetBackground(context, settings.themeStyle, opacity)
             WidgetTheme(settings.themeStyle) {
-                CompositionLocalProvider(LocalSeeThrough provides (opacity < 70), LocalRefreshState provides refreshState()) { OverviewContent(list, System.currentTimeMillis(), bg) }
+                CompositionLocalProvider(LocalSeeThrough provides (opacity < 70), LocalRefreshState provides refreshState()) { OverviewContent(list, System.currentTimeMillis(), bg, cfg?.style ?: WidgetPrefs.style(context)) }
             }
         }
     }

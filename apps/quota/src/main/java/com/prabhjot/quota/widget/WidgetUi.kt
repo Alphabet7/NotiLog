@@ -67,9 +67,9 @@ import com.prabhjot.quota.data.problem
 
 val OpenAccountKey = ActionParameters.Key<String>("openAccount")
 
-private fun accent(row: QRow) = ColorProvider(Color(row.account.provider.accent))
+internal fun accent(row: QRow) = ColorProvider(Color(row.account.provider.accent))
 
-private fun pct(m: Meter?) = m?.let { "${it.usedPercent.toInt().coerceIn(0, 100)}%" } ?: "—"
+internal fun pct(m: Meter?) = m?.let { "${it.usedPercent.toInt().coerceIn(0, 100)}%" } ?: "—"
 
 /** "2h", "37m", "3d": first part of the countdown, for tight spots. */
 private fun resetTiny(m: Meter?, now: Long) = m?.resetsAt?.let { Format.resetShort(it, now).substringBefore(' ') }
@@ -77,7 +77,7 @@ private fun resetTiny(m: Meter?, now: Long) = m?.resetsAt?.let { Format.resetSho
 private fun resetFull(m: Meter?, now: Long) = m?.resetsAt?.let { Format.resetShort(it, now) }
 
 /** Provider name, plus the account's own part of its name only when two accounts share a provider. */
-private fun nameFor(row: QRow, all: List<QRow>): String {
+internal fun nameFor(row: QRow, all: List<QRow>): String {
     val dupes = all.count { it.account.provider == row.account.provider } > 1
     if (!dupes) return row.account.provider.title
     val both = "${row.account.provider.title.substringBefore(' ')} · ${row.distinctName(all)}"
@@ -87,19 +87,10 @@ private fun nameFor(row: QRow, all: List<QRow>): String {
 
 /** The phone's text-size setting. Row heights and column widths are computed from it, so bigger text never clips. */
 @Composable
-private fun fontScale(): Float = LocalContext.current.resources.configuration.fontScale.coerceIn(0.85f, 1.6f)
+internal fun fontScale(): Float = LocalContext.current.resources.configuration.fontScale.coerceIn(0.85f, 1.6f)
 
 /** Height in dp of one full line of [sp] text at font scale [fs]. Google Sans on the Pixel needs 1.41 (Roboto only 1.3). */
 private fun line(sp: Float, fs: Float) = sp * fs * 1.42f
-
-/**
- * Height for a line of digits: cut just under the baseline (at about 1.02 em in both fonts), because the
- * blank space fonts reserve for descenders pushed each bar away from its own number and into the next row.
- */
-private fun digits(sp: Float, fs: Float) = sp * fs * 1.14f
-
-/** Blank space above the digits inside their line; the same amount goes under the bar to centre the pair. */
-private fun digitsTop(sp: Float, fs: Float) = sp * fs * 0.3f
 
 // ---- refresh button ------------------------------------------------------------------------------
 
@@ -120,7 +111,7 @@ private const val StripBottom = 12f
 
 /** The visible button. Always wrapped in something bigger that takes the tap. */
 @Composable
-private fun RefreshPill(w: Dp, h: Dp) {
+internal fun RefreshPill(w: Dp, h: Dp) {
     Box(GlanceModifier.width(w).height(h).background(GlanceTheme.colors.primary).cornerRadius(h / 2), contentAlignment = Alignment.Center) {
         if (LocalRefreshState.current.updating) {
             CircularProgressIndicator(GlanceModifier.size(18.dp), color = GlanceTheme.colors.onPrimary)
@@ -140,20 +131,20 @@ private fun RefreshPill(w: Dp, h: Dp) {
  * The whole strip, edge to edge, refreshes, so a tap near the button can't open the app.
  */
 @Composable
-private fun RefreshStrip(rows: List<QRow>, now: Long, height: Dp, extra: String? = null) {
+internal fun RefreshStrip(rows: List<QRow>, now: Long, height: Dp, extra: String? = null, start: Dp = 16.dp, brief: Boolean = false) {
     val state = LocalRefreshState.current
     val last = rows.mapNotNull { it.snapshot?.fetchedAt?.takeIf { t -> t > 0 } }.maxOrNull()
     val signIn = rows.firstOrNull { it.snapshot?.needsSignIn == true }
     val text = when {
         state.updating -> "Updating…"
         state.note != null -> state.note
-        signIn != null -> "${signIn.account.provider.title}: sign in again"
+        signIn != null -> if (brief) "Sign in again" else "${signIn.account.provider.title}: sign in again"
         last == null -> "Tap to refresh"
-        else -> "Updated ${Format.stamp(last, now)}"
+        else -> if (brief) Format.stamp(last, now) else "Updated ${Format.stamp(last, now)}"
     }
     Row(
         GlanceModifier.fillMaxWidth().height(height).clickable(actionRunCallback<RefreshAction>())
-            .padding(start = 16.dp, end = 16.dp, top = StripGap.dp, bottom = StripBottom.dp),
+            .padding(start = start, end = 16.dp, top = StripGap.dp, bottom = StripBottom.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val modifier = GlanceModifier.defaultWeight()
@@ -164,7 +155,7 @@ private fun RefreshStrip(rows: List<QRow>, now: Long, height: Dp, extra: String?
 }
 
 @Composable
-private fun T(
+internal fun T(
     text: String,
     size: TextUnit,
     color: ColorProvider = GlanceTheme.colors.onSurface,
@@ -189,11 +180,11 @@ private fun T(
 val LocalSeeThrough = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 @Composable
-private fun Muted(text: String, size: TextUnit = 10.sp, modifier: GlanceModifier = GlanceModifier, align: TextAlign = TextAlign.Start) =
+internal fun Muted(text: String, size: TextUnit = 10.sp, modifier: GlanceModifier = GlanceModifier, align: TextAlign = TextAlign.Start) =
     T(text, size, if (LocalSeeThrough.current) GlanceTheme.colors.onSurface else GlanceTheme.colors.onSurfaceVariant, modifier = modifier, align = align)
 
 @Composable
-private fun Bar(m: Meter?, row: QRow, modifier: GlanceModifier = GlanceModifier.fillMaxWidth(), height: Dp = 5.dp) {
+internal fun Bar(m: Meter?, row: QRow, modifier: GlanceModifier = GlanceModifier.fillMaxWidth(), height: Dp = 5.dp) {
     LinearProgressIndicator(
         progress = ((m?.usedPercent ?: 0.0) / 100).toFloat().coerceIn(0f, 1f),
         modifier = modifier.height(height),
@@ -204,7 +195,7 @@ private fun Bar(m: Meter?, row: QRow, modifier: GlanceModifier = GlanceModifier.
 
 /** Ring with the main number in the middle. */
 @Composable
-private fun RingWithNumber(row: QRow, outer: Meter?, inner: Meter?, ring: Dp, center: Meter?, caption: String? = null) {
+internal fun RingWithNumber(row: QRow, outer: Meter?, inner: Meter?, ring: Dp, center: Meter?, caption: String? = null) {
     val context = LocalContext.current
     Box(GlanceModifier.size(ring), contentAlignment = Alignment.Center) {
         Image(
@@ -235,12 +226,12 @@ private fun Root(onClick: Action, bg: ColorProvider?, content: @Composable () ->
     ) { content() }
 }
 
-private fun openApp(row: QRow? = null): Action =
+internal fun openApp(row: QRow? = null): Action =
     if (row == null) actionStartActivity<MainActivity>()
     else actionStartActivity<MainActivity>(actionParametersOf(OpenAccountKey to row.account.id))
 
 @Composable
-private fun StatusLine(row: QRow, size: TextUnit = 10.sp): Boolean {
+internal fun StatusLine(row: QRow, size: TextUnit = 10.sp): Boolean {
     val text = when (row.status) {
         QRow.Status.SIGN_IN -> "Sign in again"
         QRow.Status.ERROR -> "Couldn't refresh"
@@ -263,7 +254,7 @@ private fun captionFor(m: Meter?): String? = when {
 // =================================================================================================
 
 @Composable
-fun OverviewContent(all: List<QRow>, now: Long, bg: ColorProvider? = null) {
+fun OverviewContent(all: List<QRow>, now: Long, bg: ColorProvider? = null, style: WidgetStyle = WidgetStyle.Default) {
     val size = LocalSize.current
     Root(openApp(), bg) {
         when {
@@ -274,7 +265,7 @@ fun OverviewContent(all: List<QRow>, now: Long, bg: ColorProvider? = null) {
             size.width < 120.dp -> OverviewSingle(all, size.height)
             size.height < 120.dp -> RingStrip(all, size.width, size.height)
             size.width < 200.dp -> RingGrid(all, size.width, size.height)
-            else -> OverviewList(all, size.width, size.height, now)
+            else -> StyledOverview(style, all, size.width, size.height, now)
         }
     }
 }
@@ -387,88 +378,6 @@ private fun ringLabel(cell: Float): TextUnit = if (cell >= 66f) 10.sp else (10.5
 
 private class GridCell(val row: QRow? = null, val more: Int = 0, val refresh: Boolean = false)
 
-/**
- * 4×2 and taller: a line per account with both limits as numbers, bars and reset times, and the
- * refresh strip along the bottom. Title and column labels share one line to leave room for it.
- */
-@Composable
-private fun OverviewList(all: List<QRow>, w: Dp, h: Dp, now: Long) {
-    val fs = fontScale()
-    val padH = 16f
-    val padTop = 12f
-    val minRow = digits(13f, fs) + 9 // number, bar and a little air
-    val roomyRow = digits(16f, fs) + 12
-    val titled = line(15f, fs) + 2
-    val plain = line(11f, fs) + 1
-    fun rowWith(head: Float, strip: Float) = (h.value - padTop - head - strip) / all.size
-    // Accounts first: the title and the taller button only show when the rows keep their space.
-    val head = if (rowWith(titled, 52f) >= roomyRow + 6) titled else plain
-    val strip = if (rowWith(head, 52f) >= minRow + 4) 52f else 44f
-    val avail = h.value - padTop - head - strip
-    val shown = pick(all, (avail / minRow).toInt().coerceIn(1, 8))
-    val rowH = (avail / shown.rows.size).coerceIn(minRow, 62f)
-    val roomy = rowH >= roomyRow
-    val twoLine = rowH >= line(14f, fs) + line(11f, fs)
-    // The name column keeps its minimum; the two limits share the rest.
-    val gap = 12f
-    val block = ((w.value - 2 * padH - 18 - (if (roomy) 88f else 80f) * fs) / 2).coerceIn(62f, 136f)
-    val fullReset = block >= (if (roomy) 96f else 82f) * fs + gap
-
-    Column(GlanceModifier.fillMaxSize().padding(top = padTop.dp)) {
-        Row(GlanceModifier.fillMaxWidth().height(head.dp).padding(horizontal = padH.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (head == titled) T("AI usage", 15.sp, serif = true, modifier = GlanceModifier.defaultWeight())
-            else T("AI usage", 11.sp, bold = true, modifier = GlanceModifier.defaultWeight())
-            Muted("5-hour", modifier = GlanceModifier.width(block.dp).padding(start = gap.dp))
-            Muted("Week", modifier = GlanceModifier.width(block.dp).padding(start = gap.dp))
-        }
-        Column(GlanceModifier.fillMaxWidth().defaultWeight().padding(horizontal = padH.dp), verticalAlignment = Alignment.CenterVertically) {
-            shown.rows.forEach { row ->
-                val problem = row.problem(now)
-                Row(GlanceModifier.fillMaxWidth().height(rowH.dp).clickable(openApp(row)), verticalAlignment = Alignment.CenterVertically) {
-                    Box(GlanceModifier.size(if (roomy) 10.dp else 8.dp).background(if (problem != null) GlanceTheme.colors.error else accent(row)).cornerRadius(5.dp)) {}
-                    Spacer(GlanceModifier.width(8.dp))
-                    Column(GlanceModifier.defaultWeight()) {
-                        T(if (twoLine) row.account.provider.title else nameFor(row, all), if (roomy) 14.sp else 12.sp, bold = true)
-                        if (twoLine) {
-                            if (problem != null) T(problem, 11.sp, GlanceTheme.colors.error) else Muted(row.distinctName(all), 11.sp)
-                        }
-                    }
-                    if (row.snapshot?.meters.isNullOrEmpty()) {
-                        Box(GlanceModifier.width((block * 2).dp), contentAlignment = Alignment.CenterEnd) { StatusLine(row, 11.sp) }
-                    } else {
-                        val first = row.session ?: if (row.week == null) row.snapshot?.tightest else null
-                        LimitBlock(first, row, now, block.dp, gap.dp, rowH, roomy, fullReset)
-                        LimitBlock(row.week, row, now, block.dp, gap.dp, rowH, roomy, fullReset)
-                    }
-                }
-            }
-        }
-        RefreshStrip(all, now, strip.dp, if (shown.hidden > 0) "+${shown.hidden} more" else null)
-    }
-}
-
-/** One limit: number and reset time with its bar directly underneath, centred in a row of [rowH]. */
-@Composable
-private fun LimitBlock(m: Meter?, row: QRow, now: Long, width: Dp, gap: Dp, rowH: Float, big: Boolean, fullReset: Boolean) {
-    val fs = fontScale()
-    val sp = if (big) 16f else 13f
-    val space = if (big) 3f else 2f
-    val bar = if (big) 5f else 4f
-    val under = (rowH - digits(sp, fs) - space - bar).coerceIn(0f, digitsTop(sp, fs))
-    Column(GlanceModifier.width(width).padding(start = gap)) {
-        if (m == null) { Muted("—", 12.sp); return@Column }
-        // Top-aligned so both texts share the number's baseline.
-        Row(GlanceModifier.height(digits(sp, fs).dp), verticalAlignment = Alignment.Top) {
-            T(pct(m), sp.sp, bold = true)
-            val r = if (fullReset) resetFull(m, now) else resetTiny(m, now)
-            if (r != null) Muted(" · $r", if (big) 11.sp else 10.sp)
-        }
-        Spacer(GlanceModifier.height(space.dp))
-        Bar(m, row, height = bar.dp)
-        if (under > 0) Spacer(GlanceModifier.height(under.dp))
-    }
-}
-
 @Composable
 private fun MoreChip(n: Int) {
     Box(GlanceModifier.size(36.dp).background(GlanceTheme.colors.secondaryContainer).cornerRadius(18.dp), contentAlignment = Alignment.Center) {
@@ -524,7 +433,7 @@ fun AccountContent(row: QRow?, mode: WidgetConfig.Mode, now: Long, appWidgetId: 
             size.width < 200.dp && size.height < 120.dp -> AccountSmallWide(row, outer, inner, size.height, now, all)
             size.width < 200.dp -> AccountSquare(row, outer, inner, size.width, size.height, now, all)
             size.height < 120.dp -> AccountBar(row, outer, inner, size.height, now, all)
-            else -> AccountFull(row, mode, size.height, now, all)
+            else -> AccountFull(row, mode, size.width, size.height, now, all)
         }
     }
 }
@@ -609,7 +518,7 @@ private fun AccountBar(row: QRow, outer: Meter?, inner: Meter?, h: Dp, now: Long
 
 /** 4×2 and up: every limit for this account, with reset times and the pace warning. */
 @Composable
-private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, h: Dp, now: Long, all: List<QRow>) {
+private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, w: Dp, h: Dp, now: Long, all: List<QRow>) {
     val meters = row.snapshot?.meters.orEmpty().let { ms ->
         when (mode) {
             WidgetConfig.Mode.BOTH -> ms
@@ -618,6 +527,8 @@ private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, h: Dp, now: Long, al
         }
     }
     val fs = fontScale()
+    val context = LocalContext.current
+    val ruler = androidx.compose.runtime.remember(fs) { Ruler(context) }
     val headH = maxOf(42f, line(15f, fs) + line(11f, fs) - 4)
     val textH = 13f * fs * 1.3f // keeps the descenders of "Weekly", drops the blank space under them
     val minItem = textH + 11
@@ -661,7 +572,13 @@ private fun AccountFull(row: QRow, mode: WidgetConfig.Mode, h: Dp, now: Long, al
                         val pace = Pace.of(m, now)
                         when {
                             pace is Pace.RunsOut -> T(" · out ${Format.duration(pace.earlyMs)} early", 11.sp, ColorProvider(WidgetColors.Amber))
-                            else -> resetFull(m, now)?.let { Muted(" · $it", 11.sp) }
+                            else -> m.resetsAt?.let { at ->
+                                // Time left and clock time; only the time left if the limit's name needs the room.
+                                val short = " · ${Format.resetShort(at, now)}"
+                                val long = "$short · ${Format.at(at, now)}"
+                                val need = ruler.width(m.title, 12 * fs) + ruler.width(pct(m), 13 * fs, true) + ruler.width(long, 11 * fs) + 8
+                                Muted(if (need <= w.value - 32) long else short, 11.sp)
+                            }
                         }
                     }
                     Spacer(GlanceModifier.height(3.dp))

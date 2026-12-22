@@ -44,25 +44,21 @@ val PreviewSizes = listOf(
     "5×2" to DpSize(365.dp, 195.dp),
 )
 
-/** Picks the breakpoint Glance would use for a real widget of [size]. */
-private fun breakpoint(sizes: Set<DpSize>, size: DpSize): DpSize =
-    sizes.filter { it.width <= size.width && it.height <= size.height }.maxByOrNull { it.width.value * 1000 + it.height.value }
-        ?: sizes.minBy { it.width.value * 1000 + it.height.value }
-
 /**
  * Renders the real widget layout (same Glance code the home screen runs) into the app, so the setup
  * screen shows a live preview and CI can screenshot every size.
  */
 @OptIn(ExperimentalGlanceRemoteViewsApi::class)
 @Composable
-fun WidgetPreview(kind: WidgetKind, cfg: WidgetConfig, size: DpSize, modifier: Modifier = Modifier, wallpaper: Boolean = true) {
+fun WidgetPreview(kind: WidgetKind, cfg: WidgetConfig, size: DpSize, modifier: Modifier = Modifier, wallpaper: Boolean = true, inset: androidx.compose.ui.unit.Dp = 12.dp) {
     val context = LocalContext.current
     val store = remember { Store.get(context) }
     val accounts by store.accounts.collectAsStateWithLifecycle()
     val snapshots by store.snapshots.collectAsStateWithLifecycle()
     val settings by store.settings.collectAsStateWithLifecycle()
     var views by remember { mutableStateOf<RemoteViews?>(null) }
-    LaunchedEffect(kind, cfg, size, accounts, snapshots, settings.themeStyle, settings.hideEmails) {
+    val version by WidgetPrefs.changes.collectAsStateWithLifecycle()
+    LaunchedEffect(version, kind, cfg, size, accounts, snapshots, settings.themeStyle, settings.hideEmails) {
         val all = rows(accounts, snapshots)
         val bp = size // widgets lay out for their exact size
         val bg = widgetBackground(context, settings.themeStyle, cfg.opacity)
@@ -71,7 +67,7 @@ fun WidgetPreview(kind: WidgetKind, cfg: WidgetConfig, size: DpSize, modifier: M
                 WidgetTheme(settings.themeStyle) {
                   androidx.compose.runtime.CompositionLocalProvider(LocalSeeThrough provides (cfg.opacity < 70)) {
                     when (kind) {
-                        WidgetKind.OVERVIEW -> OverviewContent(widgetRows(context, cfg), System.currentTimeMillis(), bg)
+                        WidgetKind.OVERVIEW -> OverviewContent(widgetRows(context, cfg), System.currentTimeMillis(), bg, cfg.style ?: WidgetPrefs.style(context))
                         WidgetKind.ACCOUNT -> AccountContent(
                             all.firstOrNull { it.account.id == cfg.accountIds.firstOrNull() } ?: all.firstOrNull(),
                             cfg.mode, System.currentTimeMillis(), -1, all, bg,
@@ -83,7 +79,7 @@ fun WidgetPreview(kind: WidgetKind, cfg: WidgetConfig, size: DpSize, modifier: M
         }.getOrNull()
     }
     val back = if (wallpaper) Brush.linearGradient(listOf(Color(0xFF2F5D3A), Color(0xFF6C8F4E), Color(0xFF1E3A26), Color(0xFF8A6A5C))) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
-    Box(modifier.clip(RoundedCornerShape(20.dp)).background(back).padding(if (wallpaper) 12.dp else 0.dp)) {
+    Box(modifier.clip(RoundedCornerShape(20.dp)).background(back).padding(if (wallpaper) inset else 0.dp)) {
         AndroidView(
             modifier = Modifier.size(size),
             factory = { FrameLayout(it) },

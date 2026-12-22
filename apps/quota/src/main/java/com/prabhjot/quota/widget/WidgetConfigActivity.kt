@@ -134,7 +134,8 @@ class WidgetConfigActivity : ComponentActivity() {
             Intent(this, PinnedReceiver::class.java)
                 .putExtra("ids", cfg.accountIds.joinToString(","))
                 .putExtra("mode", cfg.mode.name)
-                .putExtra("opacity", cfg.opacity),
+                .putExtra("opacity", cfg.opacity)
+                .putExtra("style", cfg.style?.name),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
         if (mgr.isRequestPinAppWidgetSupported) mgr.requestPinAppWidget(provider, null, callback)
@@ -153,6 +154,7 @@ class PinnedReceiver : BroadcastReceiver() {
                 intent.getStringExtra("ids").orEmpty().split(',').filter { it.isNotBlank() },
                 runCatching { WidgetConfig.Mode.valueOf(intent.getStringExtra("mode")!!) }.getOrDefault(WidgetConfig.Mode.BOTH),
                 intent.getIntExtra("opacity", 100),
+                WidgetStyle.of(intent.getStringExtra("style")),
             ),
         )
         val pending = goAsync()
@@ -179,6 +181,7 @@ private fun ConfigScreen(kind: WidgetKind, start: WidgetConfig, pinning: Boolean
     var single by rememberSaveable { mutableStateOf(start.accountIds.firstOrNull() ?: all.minByOrNull { it.headroom ?: 101.0 }?.account?.id) }
     var mode by rememberSaveable { mutableStateOf(start.mode) }
     var opacity by rememberSaveable { mutableStateOf(start.opacity) }
+    var style by rememberSaveable { mutableStateOf(start.style ?: WidgetPrefs.style(context)) }
     var previewSize by rememberSaveable { mutableStateOf(if (kind == WidgetKind.ACCOUNT) "2×2" else "4×2") }
 
     val cfg = when (kind) {
@@ -187,6 +190,7 @@ private fun ConfigScreen(kind: WidgetKind, start: WidgetConfig, pinning: Boolean
             if (checked.size == accounts.size) emptyList() else accounts.map { it.id }.filter { it in checked },
             mode,
             opacity,
+            style,
         )
         WidgetKind.ACCOUNT -> WidgetConfig(listOfNotNull(single), mode, opacity)
     }
@@ -235,6 +239,16 @@ private fun ConfigScreen(kind: WidgetKind, start: WidgetConfig, pinning: Boolean
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            if (kind == WidgetKind.OVERVIEW) {
+                Text("Style", style = MaterialTheme.typography.titleLarge)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WidgetStyle.entries.forEach { s ->
+                        FilterChip(selected = style == s, onClick = { hx.segment(); style = s }, label = { Text(s.title) })
+                    }
+                }
+                Text("${style.blurb} Styles show at 4×2 and bigger.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
 
             Text("Background", style = MaterialTheme.typography.titleLarge)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -303,8 +317,7 @@ private fun ConfigScreen(kind: WidgetKind, start: WidgetConfig, pinning: Boolean
                 )
             } else {
                 Text(
-                    "Rings: outer = 5-hour session, inner = week; the number is the session's % used. " +
-                        "If there isn't room for everyone, the accounts closest to their limits are shown.",
+                    "If there isn't room for everyone, the accounts closest to their limits are shown.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

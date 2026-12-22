@@ -20,7 +20,7 @@ object Demo {
             Account("demo-claude", Provider.CLAUDE, "prabhjot@gmail.com", auth = demo) to Snapshot(
                 "demo-claude", now - 4 * 60_000,
                 listOf(
-                    Meter("Current session", 62.0, now + 2 * h + 14 * 60_000, 300, true),
+                    Meter("Current session", 100.0, now + 2 * h + 14 * 60_000, 300, true),
                     Meter("Weekly · all models", 38.0, now + 3 * 24 * h, 10_080, true),
                     Meter("Weekly · Sonnet", 21.0, now + 3 * 24 * h, 10_080),
                     Meter("Weekly · Opus", 47.0, now + 3 * 24 * h, 10_080),

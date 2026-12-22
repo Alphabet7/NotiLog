@@ -5,8 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
@@ -15,12 +13,6 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import com.prabhjot.quota.data.Store
 import com.prabhjot.quota.data.rows
-
-internal val AccountSizes = setOf(
-    DpSize(60.dp, 60.dp), DpSize(60.dp, 100.dp),
-    DpSize(130.dp, 60.dp), DpSize(130.dp, 100.dp), DpSize(130.dp, 150.dp),
-    DpSize(250.dp, 60.dp), DpSize(250.dp, 100.dp), DpSize(250.dp, 150.dp), DpSize(250.dp, 220.dp), DpSize(250.dp, 300.dp),
-)
 
 /** "One account": a single service/account, set up when the widget is added (long-press > settings to change). */
 class AccountWidget : GlanceAppWidget() {

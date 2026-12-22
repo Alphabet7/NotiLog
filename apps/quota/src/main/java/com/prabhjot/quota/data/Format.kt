@@ -41,6 +41,20 @@ object Format {
         return if (t.toLocalDate() == Instant.ofEpochMilli(now).atZone(zone).toLocalDate()) time.format(t) else dayTime.format(t)
     }
 
+    private val day = DateTimeFormatter.ofPattern("EEE", Locale.getDefault())
+    private val date = DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
+
+    /** Clock time of a reset in the phone's time zone: "11:46 AM", "Mon 9:12 AM" ([short]: "Mon"), or "Dec 29" when a weekday would be ambiguous. */
+    fun at(at: Long, now: Long = System.currentTimeMillis(), short: Boolean = false): String {
+        val t = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
+        return when {
+            at - now < 12 * 3_600_000L -> time.format(t)
+            at - now > 156 * 3_600_000L -> date.format(t)
+            short -> day.format(t)
+            else -> dayTime.format(t)
+        }
+    }
+
     fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
         if (at <= 0) return "never"
         val mins = (now - at) / 60_000

@@ -248,6 +248,7 @@ object Refresher {
             if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
             req,
         )
+        com.prabhjot.quota.widget.Ticker.start(context)
         // Redraw only (no network): keeps the widgets' countdowns close to right between refreshes.
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             "redraw", ExistingPeriodicWorkPolicy.KEEP,
@@ -272,6 +273,7 @@ object Refresher {
 class RedrawWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         updateAllWidgets(applicationContext)
+        com.prabhjot.quota.widget.Ticker.start(applicationContext) // alarms are lost on reboot, this job isn't
         return Result.success()
     }
 }

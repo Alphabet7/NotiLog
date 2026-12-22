@@ -151,7 +151,7 @@ if need "Add account" quota; then sleep 2
   if need "Antigravity" quota; then sleep 2; check $P "Quota Antigravity guide opens" "Connect Antigravity"; back; check $P "Quota Antigravity guide -> home" "Usage"; fi
 fi
 if need "Settings" quota; then sleep 2
-  if need "Home-screen widgets" quota; then sleep 3; check $P "Quota widgets page opens" "AI usage"; back; check $P "Quota widgets -> settings" "Look"; fi
+  if need "Home-screen widgets" quota; then sleep 3; check $P "Quota widgets page opens" "Widget style"; back; check $P "Quota widgets -> settings" "Look"; fi
   back; check $P "Quota settings -> home" "Usage"; fi
 if adb logcat -d -b crash | grep -q "com.prabhjot.quota"; then echo "::error::FAIL: Quota crashed"; crashlog; fail=1; else echo "PASS: no Quota crash"; fi
 

@@ -115,7 +115,7 @@ fun SettingsScreen(vm: QuotaViewModel, onBack: () -> Unit, onWidgets: () -> Unit
         ) {
             Section("Widgets") {
                 Text(
-                    "See every widget at every size and add them to your home screen.",
+                    "Change how the widget on your home screen looks, or add another one.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
