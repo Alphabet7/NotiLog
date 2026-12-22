@@ -116,10 +116,10 @@ shot quota-w-config-overview
 ui tap "Add to home screen"; sleep 4; shot quota-h-0-pin-dialog
 ui tap "Add to home screen" || ui tap "Add automatically" || ui tap "Add"
 sleep 6; adb shell input keyevent KEYCODE_HOME; sleep 4; shot quota-h-1-placed
-for s in "Both limits" "Tiles" "Rings" "Focus" "Timeline"; do
+for s in "Big numbers" "Rings" "Just percentages" "Big bars"; do
   adb shell am start -n $Q/.MainActivity --es screen widgets >/dev/null; sleep 5
   for _ in 1 2 3 4 5; do ui tap "Use $s" && break; adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*45/100)) 500; sleep 1; done
-  sleep 2; [ "$s" = Tiles ] && shot quota-h-picker
+  sleep 2; [ "$s" = Rings ] && shot quota-h-picker
   adb shell input keyevent KEYCODE_HOME; sleep 4; shot "quota-h-$(echo "$s" | tr ' ' '-')"
   adb shell am force-stop $Q
 done

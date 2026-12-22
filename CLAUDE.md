@@ -85,10 +85,10 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   inner = week); per-widget settings (`WidgetPrefs` by appWidgetId) in `WidgetConfigActivity`, which shows a live preview
   rendered with GlanceRemoteViews and can pin widgets. In-app "Home-screen widgets" page renders every size (CI screenshots
   `quota-w-*`, open with `--es screen widgets`).
-  Widget styles (`WidgetStyles.kt`: Reset times, Both limits, Tiles, Rings, Focus, Timeline) apply to "AI usage" at 4×2 and up.
+  Widget styles (`WidgetStyles.kt`: Big bars (default), Big numbers, Rings, Just percentages) apply to "AI usage" at 4×2 and up.
   `WidgetPrefs.setStyle` (Widget style screen, icon in the home header) restyles the widgets already placed; one widget can get its
-  own style in its settings. Every reset shows time left AND clock time and must never be ellipsized: measure with `Ruler`
-  (phone font, dp sizes), then shrink, then shorten. Glance drops children past 10 per Row/Column. `Ticker` = non-wakeup alarm, redraw every 5 min.
+  own style in its settings. Every reset shows time left AND clock time and must never be ellipsized. The owner rejected small text
+  twice: weekly is as prominent as 5-hour, text floor ~14 dp (percentages 24+), grows to fill; measure with `Ruler`, cut words before size. Glance drops children past 10 per Row/Column. `Ticker` = non-wakeup alarm, redraw every 5 min.
   Widget rules: refresh = the whole bottom strip (`RefreshStrip`), sizes computed from `fontScale()` (owner uses ~1.3x text;
   check the `quota-w-big-*` screenshots), times shown as clock time because widgets don't tick. `UsageHistory` keeps daily use.
   Theme "Claude × Perplexity" (ivory/clay + teal, serif headings) or Material You. Endpoint reference: steipete/CodexBar.

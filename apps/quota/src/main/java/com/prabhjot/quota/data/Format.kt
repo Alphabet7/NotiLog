@@ -55,6 +55,19 @@ object Format {
         }
     }
 
+    private val clock = DateTimeFormatter.ofPattern("h:mm", Locale.getDefault())
+
+    /** Compact clock time for widgets, most detailed first: ["3:00 pm"], ["Sat 8:20 pm", "Sat"] or ["Dec 29"]. */
+    fun tight(at: Long, now: Long = System.currentTimeMillis()): List<String> {
+        val t = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault())
+        val hm = clock.format(t) + if (t.hour < 12) " am" else " pm"
+        return when {
+            at - now < 12 * 3_600_000L -> listOf(hm)
+            at - now > 156 * 3_600_000L -> listOf(date.format(t).replace(".", ""))
+            else -> day.format(t).replace(".", "").let { listOf("$it $hm", it) }
+        }
+    }
+
     fun ago(at: Long, now: Long = System.currentTimeMillis()): String {
         if (at <= 0) return "never"
         val mins = (now - at) / 60_000

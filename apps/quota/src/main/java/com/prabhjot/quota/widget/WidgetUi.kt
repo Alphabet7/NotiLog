@@ -131,20 +131,20 @@ internal fun RefreshPill(w: Dp, h: Dp) {
  * The whole strip, edge to edge, refreshes, so a tap near the button can't open the app.
  */
 @Composable
-internal fun RefreshStrip(rows: List<QRow>, now: Long, height: Dp, extra: String? = null, start: Dp = 16.dp, brief: Boolean = false) {
+internal fun RefreshStrip(rows: List<QRow>, now: Long, height: Dp, extra: String? = null) {
     val state = LocalRefreshState.current
     val last = rows.mapNotNull { it.snapshot?.fetchedAt?.takeIf { t -> t > 0 } }.maxOrNull()
     val signIn = rows.firstOrNull { it.snapshot?.needsSignIn == true }
     val text = when {
         state.updating -> "Updating…"
         state.note != null -> state.note
-        signIn != null -> if (brief) "Sign in again" else "${signIn.account.provider.title}: sign in again"
+        signIn != null -> "${signIn.account.provider.title}: sign in again"
         last == null -> "Tap to refresh"
-        else -> if (brief) Format.stamp(last, now) else "Updated ${Format.stamp(last, now)}"
+        else -> "Updated ${Format.stamp(last, now)}"
     }
     Row(
         GlanceModifier.fillMaxWidth().height(height).clickable(actionRunCallback<RefreshAction>())
-            .padding(start = start, end = 16.dp, top = StripGap.dp, bottom = StripBottom.dp),
+            .padding(start = 16.dp, end = 16.dp, top = StripGap.dp, bottom = StripBottom.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val modifier = GlanceModifier.defaultWeight()
