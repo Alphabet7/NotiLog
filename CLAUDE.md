@@ -89,6 +89,7 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   `WidgetPrefs.setStyle` (Widget style screen, icon in the home header) restyles the widgets already placed; one widget can get its
   own style in its settings. Every reset shows time left AND clock time and must never be ellipsized. The owner rejected small text
   twice: weekly is as prominent as 5-hour, text floor ~14 dp (percentages 24+), grows to fill; measure with `Ruler`, cut words before size. Glance drops children past 10 per Row/Column. `Ticker` = non-wakeup alarm, redraw every 5 min.
+  `previewLayout` XML may only use RemoteViews-safe tags (no plain `<View>`), or the launcher says "Can't load widget".
   Widget rules: refresh = the whole bottom strip (`RefreshStrip`), sizes computed from `fontScale()` (owner uses ~1.3x text;
   check the `quota-w-big-*` screenshots), times shown as clock time because widgets don't tick. `UsageHistory` keeps daily use.
   Theme "Claude × Perplexity" (ivory/clay + teal, serif headings) or Material You. Endpoint reference: steipete/CodexBar.

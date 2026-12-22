@@ -17,7 +17,7 @@
         <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="0dp"
             android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_track">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:weightSum="100">
-                <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="62"
+                <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="62"
                     android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_claude" />
             </LinearLayout>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_vertical|start"
@@ -28,7 +28,7 @@
         <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp"
             android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_track">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:weightSum="100">
-                <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="38"
+                <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="38"
                     android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_claude" />
             </LinearLayout>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_vertical|start"
@@ -44,7 +44,7 @@
         <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="0dp"
             android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_track">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:weightSum="100">
-                <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="12"
+                <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="12"
                     android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_gpt" />
             </LinearLayout>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_vertical|start"
@@ -55,7 +55,7 @@
         <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp"
             android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_track">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:weightSum="100">
-                <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="79"
+                <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="79"
                     android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_gpt" />
             </LinearLayout>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_vertical|start"
@@ -71,7 +71,7 @@
         <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="0dp"
             android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_track">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:weightSum="100">
-                <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="24"
+                <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="24"
                     android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_gemini" />
             </LinearLayout>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_vertical|start"
@@ -82,7 +82,7 @@
         <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="6dp"
             android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_track">
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:weightSum="100">
-                <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="54"
+                <FrameLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="54"
                     android:background="@drawable/widget_preview_pill" android:backgroundTint="@color/widget_prev_gemini" />
             </LinearLayout>
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_vertical|start"
