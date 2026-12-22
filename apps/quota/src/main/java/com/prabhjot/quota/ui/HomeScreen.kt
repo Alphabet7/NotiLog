@@ -153,13 +153,13 @@ fun HomeScreen(
     ScrollToTopOnBack(listState)
     BackHandler(enabled = expanded.isNotEmpty()) { expanded.clear() }
 
-    val atTop = listState.firstVisibleItemIndex == 0
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            // Only while empty: later it would sit on top of the numbers, so it moves into the header.
+            if (list.isEmpty()) ExtendedFloatingActionButton(
                 onClick = { haptic.tap(); onAdd() },
-                expanded = atTop || list.isEmpty(),
+                expanded = true,
                 icon = { Icon(Icons.Default.Add, contentDescription = null) },
                 text = { Text("Add account") },
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -178,11 +178,11 @@ fun HomeScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize().statusBarsPadding(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = if (list.isEmpty()) 120.dp else 56.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item("banner") { UpdateBanner(slug = "quota") }
-                item("header") { Header(list, busy, now, onRefresh = { vm.refresh() }, onSettings = onSettings) }
+                item("header") { Header(list, busy, now, onRefresh = { vm.refresh() }, onAdd = onAdd, onSettings = onSettings) }
                 if (list.isEmpty()) {
                     item("empty") { EmptyState(onAdd) }
                 } else {
@@ -234,7 +234,7 @@ private fun listSaver() = androidx.compose.runtime.saveable.listSaver<SnapshotSt
 )
 
 @Composable
-private fun Header(list: List<QRow>, busy: Boolean, now: Long, onRefresh: () -> Unit, onSettings: () -> Unit) {
+private fun Header(list: List<QRow>, busy: Boolean, now: Long, onRefresh: () -> Unit, onAdd: () -> Unit, onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text("Usage", style = MaterialTheme.typography.headlineLarge)
@@ -254,6 +254,7 @@ private fun Header(list: List<QRow>, busy: Boolean, now: Long, onRefresh: () -> 
             if (spinning) LoadingIndicator(Modifier.size(48.dp))
             else if (list.isNotEmpty()) IconButton(onClick = { hx.tap(); onRefresh() }) { Icon(Icons.Default.Refresh, contentDescription = "Refresh") }
         }
+        if (list.isNotEmpty()) IconButton(onClick = { hx.tap(); onAdd() }) { Icon(Icons.Default.Add, contentDescription = "Add account") }
         IconButton(onClick = { hx.tap(); onSettings() }) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
     }
 }
@@ -325,6 +326,7 @@ private fun AccountCard(
                         val shown = if (expanded) snap?.meters.orEmpty() else row.headline
                         shown.forEachIndexed { mi, m -> MeterRow(m, row.account.provider, big = m.primary && !expanded, index = index + mi, now = now) }
                         val hidden = (snap?.meters?.size ?: 0) - row.headline.size
+                        if (expanded && !snap?.meters.isNullOrEmpty()) HistoryChart(history, row.account.provider)
                         if (hidden > 0 || !snap?.meters.isNullOrEmpty()) {
                             val turn by animateFloatAsState(if (expanded) 180f else 0f, com.prabhjot.core.ui.Motion.snappy(), label = "chevron")
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -346,7 +348,6 @@ private fun AccountCard(
                         }
                     }
                 }
-                if (expanded && !snap?.meters.isNullOrEmpty()) HistoryChart(history, row.account.provider)
                 AnimatedVisibility(expanded && snap?.note != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                     Text(snap?.note.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

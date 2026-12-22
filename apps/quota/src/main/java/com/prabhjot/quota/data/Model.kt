@@ -28,7 +28,7 @@ enum class Provider(
     ANTIGRAVITY(
         "Antigravity", "A",
         "Google AI plan: Antigravity model quotas (Gemini, Claude and GPT pools).",
-        0xFF20808D,
+        0xFF8B7CF6,
     ),
 }
 

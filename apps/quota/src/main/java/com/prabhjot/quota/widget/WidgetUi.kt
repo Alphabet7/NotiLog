@@ -79,7 +79,10 @@ private fun resetFull(m: Meter?, now: Long) = m?.resetsAt?.let { Format.resetSho
 /** Provider name, plus the account's own part of its name only when two accounts share a provider. */
 private fun nameFor(row: QRow, all: List<QRow>): String {
     val dupes = all.count { it.account.provider == row.account.provider } > 1
-    return if (dupes) "${row.account.provider.title.substringBefore(' ')} · ${row.distinctName(all)}" else row.account.provider.title
+    if (!dupes) return row.account.provider.title
+    val both = "${row.account.provider.title.substringBefore(' ')} · ${row.distinctName(all)}"
+    // The dot's colour already says which service; the account's name is the part that must not be cut off.
+    return if (both.length <= 13) both else row.distinctName(all).replaceFirstChar { it.uppercase() }
 }
 
 /** The phone's text-size setting. Row heights and column widths are computed from it, so bigger text never clips. */
@@ -144,7 +147,7 @@ private fun RefreshStrip(rows: List<QRow>, now: Long, height: Dp, extra: String?
         val modifier = GlanceModifier.defaultWeight()
         if (signIn != null && !state.updating && state.note == null) T(text, 11.sp, GlanceTheme.colors.error, modifier = modifier)
         else Muted(text + (extra?.let { " · $it" } ?: ""), 11.sp, modifier = modifier)
-        RefreshPill(56.dp, height - 10.dp)
+        RefreshPill(60.dp, height - 13.dp)
     }
 }
 
@@ -272,7 +275,7 @@ private fun OverviewSingle(all: List<QRow>, h: Dp) {
         val ring = if (h >= 100.dp) 54.dp else 46.dp
         RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, ring, row.session ?: row.snapshot?.tightest)
         Spacer(GlanceModifier.height(3.dp))
-        T(row.account.provider.title.substringBefore(' '), 10.sp, accent(row), bold = true, align = TextAlign.Center)
+        T(row.account.provider.title.substringBefore(' '), 10.sp, bold = true, align = TextAlign.Center)
     }
 }
 
@@ -295,7 +298,7 @@ private fun RingStrip(all: List<QRow>, w: Dp, h: Dp) {
                 RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, ring, row.session ?: row.snapshot?.tightest)
                 if (labels) {
                     Spacer(GlanceModifier.height(3.dp))
-                    T(shortLabel(row, all), 10.sp, accent(row), bold = true, align = TextAlign.Center)
+                    T(shortLabel(row, all), ringLabel(slot), bold = true, align = TextAlign.Center)
                 }
             }
         }
@@ -348,7 +351,7 @@ private fun RingGrid(all: List<QRow>, w: Dp, h: Dp) {
                             row != null -> {
                                 RingWithNumber(row, row.session ?: row.snapshot?.tightest, row.week.takeIf { row.session != null }, ring.dp, row.session ?: row.snapshot?.tightest)
                                 Spacer(GlanceModifier.height(2.dp))
-                                T(shortLabel(row, all), 10.sp, accent(row), bold = true, align = TextAlign.Center)
+                                T(shortLabel(row, all), ringLabel(cellW), bold = true, align = TextAlign.Center)
                             }
                             cell.refresh -> Box(GlanceModifier.size(ring.dp), contentAlignment = Alignment.Center) {
                                 val d = (ring * 0.72f).coerceIn(34f, 48f).dp
@@ -366,6 +369,10 @@ private fun RingGrid(all: List<QRow>, w: Dp, h: Dp) {
     }
 }
 
+/** Follows the phone's text size where the cell is wide enough, otherwise stays small enough to fit. */
+@Composable
+private fun ringLabel(cell: Float): TextUnit = if (cell >= 66f) 10.sp else (10.5f / fontScale()).sp
+
 private class GridCell(val row: QRow? = null, val more: Int = 0, val refresh: Boolean = false)
 
 /**
@@ -381,7 +388,7 @@ private fun OverviewList(all: List<QRow>, w: Dp, h: Dp, now: Long) {
     val minRow = line(13f, fs) + 7 // one line of text plus its bar
     val body = h.value - padTop - headH
     // A tall strip is easier to hit; shrink it only when the accounts need the room.
-    val strip = if ((body - 48) / all.size >= minRow + 5) 48f else 38f
+    val strip = if ((body - 50) / all.size >= minRow + 5) 50f else 41f
     val avail = body - strip
     val shown = pick(all, (avail / minRow).toInt().coerceIn(1, 8))
     val rowH = (avail / shown.rows.size).coerceIn(minRow, 62f)
@@ -509,7 +516,7 @@ private fun AccountTiny(row: QRow, outer: Meter?, inner: Meter?, h: Dp, all: Lis
         val ring = if (h >= 100.dp) 58.dp else 48.dp
         RingWithNumber(row, outer, inner, ring, outer)
         Spacer(GlanceModifier.height(3.dp))
-        T(shortLabel(row, all), 10.sp, accent(row), bold = true, align = TextAlign.Center)
+        T(shortLabel(row, all), 10.sp, bold = true, align = TextAlign.Center)
     }
 }
 
@@ -521,11 +528,11 @@ private fun AccountSmallWide(row: QRow, outer: Meter?, inner: Meter?, h: Dp, now
         RingWithNumber(row, outer, inner, ring, outer)
         Spacer(GlanceModifier.width(12.dp))
         Column(GlanceModifier.defaultWeight()) {
-            T(shortLabel(row, all), 12.sp, accent(row), bold = true)
+            T(shortLabel(row, all), 12.sp, bold = true)
             if (!StatusLine(row)) {
                 listOfNotNull(outer, inner).forEach { m ->
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Muted("${captionFor(m) ?: ""} ", 10.sp)
+                        Muted("${captionFor(m)?.replace("week", "wk") ?: ""} ", 10.sp)
                         T(pct(m), 13.sp, bold = true)
                         resetTiny(m, now)?.let { Muted(" $it", 10.sp) }
                     }
@@ -544,7 +551,7 @@ private fun AccountSquare(row: QRow, outer: Meter?, inner: Meter?, w: Dp, h: Dp,
     Column(GlanceModifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
         RingWithNumber(row, outer, inner, ring, outer, captionFor(outer))
         Spacer(GlanceModifier.height(4.dp))
-        T(nameFor(row, all), 11.sp, accent(row), bold = true, align = TextAlign.Center)
+        T(nameFor(row, all), 11.sp, bold = true, align = TextAlign.Center)
         if (!StatusLine(row)) {
             lines.forEach { m ->
                 Muted("${captionFor(m)?.replaceFirstChar { it.uppercase() } ?: m.title} ${pct(m)}${resetTiny(m, now)?.let { " · $it" } ?: ""}", align = TextAlign.Center)
@@ -561,13 +568,13 @@ private fun AccountBar(row: QRow, outer: Meter?, inner: Meter?, h: Dp, now: Long
         RingWithNumber(row, outer, inner, ring, outer)
         Spacer(GlanceModifier.width(10.dp))
         Column(GlanceModifier.width(78.dp)) {
-            T(row.account.provider.title, 13.sp, accent(row), bold = true)
+            T(row.account.provider.title, 13.sp, bold = true)
             Muted(row.snapshot?.plan ?: row.shortName)
         }
         if (StatusLine(row, 12.sp)) return@Row
         listOfNotNull(outer, inner).forEach { m ->
             Column(GlanceModifier.defaultWeight().padding(start = 8.dp)) {
-                Muted("${captionFor(m)?.replaceFirstChar { it.uppercase() } ?: m.title.take(12)}${resetFull(m, now)?.let { " · $it" } ?: ""}")
+                Muted("${captionFor(m)?.replaceFirstChar { it.uppercase() } ?: m.title.take(12)}${(if (fontScale() > 1.1f) resetTiny(m, now) else resetFull(m, now))?.let { " · $it" } ?: ""}")
                 T(pct(m), 17.sp, bold = true)
                 Bar(m, row)
             }
