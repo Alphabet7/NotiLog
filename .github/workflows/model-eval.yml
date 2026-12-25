@@ -34,7 +34,8 @@ jobs:
           chmod +x gradlew
           ./gradlew :notilog:testDebugUnitTest --tests '*RulesTest*' 2>&1 | tail -60; exit ${PIPESTATUS[0]}
       - name: App still compiles
-        run: ./gradlew :notilog:assembleDebug 2>&1 | grep -E "^e: |^w: .*learn|BUILD|error:|FAILED|What went wrong" -A3 | head -60; exit ${PIPESTATUS[0]}
+        run: |
+          ./gradlew :notilog:assembleDebug 2>&1 | grep -E "^e: |^w: .*learn|BUILD|error:|FAILED|What went wrong" -A3 | head -60; exit ${PIPESTATUS[0]}
       - name: Get the model
         id: cache
         uses: actions/cache@v4
@@ -49,4 +50,5 @@ jobs:
           [ -f ~/model/m.litertlm ] || curl -sSL -o ~/model/m.litertlm "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/$REV/gemma-4-E2B-it.litertlm"
           echo "$SHA  $HOME/model/m.litertlm" | sha256sum -c
       - name: Real model on sample notifications
-        run: MODEL_PATH=$HOME/model/m.litertlm ./gradlew :notilog:testDebugUnitTest --tests '*ModelEval*' -i 2>&1 | grep -E "EVAL|FAILED|Exception|Error|BUILD" | head -120; exit ${PIPESTATUS[0]}
+        run: |
+          MODEL_PATH=$HOME/model/m.litertlm ./gradlew :notilog:testDebugUnitTest --tests '*ModelEval*' -i 2>&1 | grep -E "EVAL|FAILED|Exception|Error|BUILD" | head -120; exit ${PIPESTATUS[0]}
