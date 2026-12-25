@@ -28,8 +28,8 @@ enum class Source(val allowed: Set<Kind>) {
     TRANSACTION(setOf(Kind.STORE)),
     CONTENT(setOf(Kind.CREATOR, Kind.INTEREST)),
     SCHEDULE(setOf(Kind.ROUTINE, Kind.PROJECT)),
-    /** Any other app. Interests are not learned here: "Light rain" from a weather app isn't a hobby. */
-    OTHER(setOf(Kind.PROJECT)),
+    /** Known project apps only. Unknown apps teach nothing: they were the source of both junk and planted "facts". */
+    WORK(setOf(Kind.PROJECT)),
     /** Group chats, ads, login codes, private topics, system noise: never looked at. */
     DROP(emptySet()),
 }
@@ -89,6 +89,7 @@ object Rules {
     private val contentPkgs = listOf(
         "youtube", "reddit", "twitch", "spotify", "podcast", "tiktok", "musically", "pinterest", "instagram", "twitter", "news", "patreon", "netflix",
     )
+    private val workPkgs = listOf("github", "gitlab", "notion", "trello", "asana", "linear", "jira", "figma", "bambu", "makerworld", "printables", "thingiverse")
     private val dropPkgs = listOf("weather", "vending", "systemui", "settings", "gms", "launcher")
     private val schedulePkgs = listOf("calendar", ".tasks", "todoist", "ticktick")
 
@@ -112,7 +113,7 @@ object Rules {
         if (contentPkgs.any { p.contains(it) }) return Source.CONTENT
         if (buys) return Source.TRANSACTION
         if (category == "social") return Source.DROP
-        return Source.OTHER
+        return if (workPkgs.any { p.contains(it) }) Source.WORK else Source.DROP
     }
 
     /** A contact's name from a chat title, or null for numbers, businesses' short codes and anything odd. */
