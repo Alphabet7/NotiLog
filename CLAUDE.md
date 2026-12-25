@@ -56,6 +56,14 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 ## Apps
 - `notilog`: logs all notifications for a rolling 48h (NotificationListenerService + SQLite), Open button
   fires the original PendingIntent, Ask AI tab uses on-device Gemini Nano (ML Kit GenAI Prompt API).
+  "About me" (`learn/`, opened from the person icon, OFF by default): learns lasting facts about the owner so Claude/ChatGPT/Gemini
+  know him, via ONE small text file he puts in Google Drive with the system file picker (no OAuth, no MCP, no daily summaries: he
+  rejected those). Gemma 4 E2B (LiteRT-LM, pinned revision + SHA-256 in `ModelLimits`, 2.5 GB) runs in its own process `:model`.
+  Hard rules from the owner: only while charging and idle, no performance/battery cost, must never get him wrong. The model only
+  suggests labels; `Rules.kt` (pure Kotlin) decides: chats are never read (only counted per sender), ads/codes/groups/private
+  topics/unknown apps dropped, every label word must be in the notification, a fact needs 3+ distinct days, fades after 60 days,
+  removed facts never return. `model-eval.yml` runs the real prompt+model on samples and `scripts/learntest.sh` runs the release
+  app with the real model (nightly job, unplug test). Change Rules/prompt only with that workflow green.
 - `bambu`: Bambu H2D monitor. Own MQTT 3.1.1 client (`MiniMqtt`, TLS with trust-on-first-use cert pin) to
   printer:8883, user `bblp`, password = access code; read-only, so works in normal cloud mode (LAN Only/Dev Mode
   only as fallback). Foreground
