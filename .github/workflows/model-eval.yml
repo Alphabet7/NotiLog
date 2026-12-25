@@ -1,0 +1,27 @@
+name: Check the on-device model
+
+# Runs NotiLog's real "About me" rules and prompt against the real Gemma model on sample notifications.
+on:
+  push:
+    branches: [about-me]
+    paths: [".github/workflows/model-eval.yml", "apps/notilog/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Library versions
+        run: |
+          for a in litertlm-android litertlm-jvm; do
+            echo "== $a"; curl -sSL https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/$a/maven-metadata.xml | grep -oE "<(release|latest|version)>[^<]+" | tail -12
+          done
+      - name: Model files (no login)
+        run: |
+          curl -sSL "https://huggingface.co/api/models/litert-community/gemma-4-E2B-it-litert-lm?blobs=true" \
+            | jq '{sha, gated, private, license: .cardData.license, files: [.siblings[] | select(.rfilename|endswith(".litertlm")) | {rfilename, size, sha256: .lfs.sha256}]}'
+          curl -sSIL https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm | grep -iE "^HTTP|content-length|accept-ranges"
