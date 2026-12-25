@@ -43,7 +43,7 @@ object ProfileFile {
                 .sortedWith(compareByDescending<Fact> { it.locked }.thenByDescending { it.days.size }.thenByDescending { it.last })
                 .take(15)
             if (rows.isEmpty()) continue
-            val section = StringBuilder("\n${kind.title.uppercase()}\n")
+            val section = StringBuilder("\n${kind.forFile.uppercase()}\n")
             for (f in rows) {
                 section.append("- ").append(f.label)
                 if (f.days.isNotEmpty()) section.append(" (seen on ${f.days.size} days, last ${date(f.last)})")

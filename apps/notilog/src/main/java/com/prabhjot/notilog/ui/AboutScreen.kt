@@ -123,7 +123,7 @@ fun AboutScreen(vm: AboutViewModel, onBack: () -> Unit) {
         LazyColumn(
             state = list,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 4.dp, bottom = pad.calculateBottomPadding() + 32.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = pad.calculateTopPadding() + 4.dp, bottom = pad.calculateBottomPadding() + 104.dp),
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
             if (!s.loaded) return@LazyColumn
@@ -174,7 +174,7 @@ fun AboutScreen(vm: AboutViewModel, onBack: () -> Unit) {
                 val rows = s.known.filter { it.kind == kind }
                 if (rows.isNotEmpty()) {
                     item("k-${kind.id}") {
-                        Text(kind.title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 4.dp))
+                        Text(kind.forScreen, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 4.dp))
                     }
                     itemsIndexed(rows, key = { _, f -> f.key }) { i, f ->
                         FactRow(f, segmentShape(i, rows.size), open == f.key, known = true, Modifier.animateItem(),
@@ -238,7 +238,7 @@ private fun StatusCard(s: AboutState, vm: AboutViewModel) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "It reads them on your phone, only while charging and not in use. Messages, ads, login codes and health, faith, dating, legal or debt topics are never read by the model. For chats, it only counts who writes to you often. Anyone who can open the file can see those names.",
+                "It reads them on your phone, only while charging and not in use. Chats, ads, login codes and health, faith, dating, legal or debt topics are never read by the model. For chats, it only counts who writes to you often. Anyone who can open the file can see those names.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text("Needs a one-time 2.5 GB download, on Wi-Fi while charging.", style = MaterialTheme.typography.bodyMedium)
@@ -286,7 +286,7 @@ private fun FactRow(f: Fact, shape: Shape, open: Boolean, known: Boolean, modifi
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(f.label, style = MaterialTheme.typography.bodyLarge)
-                    if (!known) Text("${f.kind.title} · ${f.days.size} of ${f.kind.needDays} days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (!known) Text("${f.kind.forScreen} · ${f.days.size} of ${f.kind.needDays} days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (f.locked) Icon(Icons.Filled.Lock, contentDescription = "Kept", tint = MaterialTheme.colorScheme.primary)
             }

@@ -8,13 +8,17 @@ import java.text.Normalizer
  *
  * No Android imports: unit-tested on the JVM, and run against the real model by the model-eval workflow.
  */
-enum class Kind(val id: String, val title: String, val needDays: Int) {
-    PERSON("person", "People who message them often", 4),
+enum class Kind(val id: String, private val name0: String, val needDays: Int) {
+    PERSON("person", "People who message % often", 4),
     PROJECT("project", "Working on", 3),
     INTEREST("interest", "Interests", 3),
-    CREATOR("creator", "Creators and channels they follow", 3),
-    STORE("store", "Shops and services they use", 3),
+    CREATOR("creator", "Creators and channels % follow", 3),
+    STORE("store", "Shops and services % use", 3),
     ROUTINE("routine", "Routines", 3);
+
+    /** On screen it talks to the owner; in the file the owner is speaking. */
+    val forScreen get() = name0.replace("%", "you")
+    val forFile get() = name0.replace("%", if (this == PERSON) "me" else "I")
 
     companion object {
         fun of(id: String) = entries.firstOrNull { it.id == id.trim().lowercase() }

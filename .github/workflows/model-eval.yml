@@ -4,7 +4,7 @@ name: Check the on-device model
 on:
   push:
     branches: [main, about-me]
-    paths: ["apps/notilog/build.gradle.kts", ".github/workflows/model-eval.yml", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/Rules.kt", "apps/notilog/src/test/**", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/ModelLimits.kt"]
+    paths: ["apps/notilog/build.gradle.kts", "scripts/learntest.sh", "apps/notilog/proguard-rules.pro", "apps/notilog/src/main/java/com/prabhjot/notilog/learn/**", ".github/workflows/model-eval.yml", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/Rules.kt", "apps/notilog/src/test/**", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/ModelLimits.kt"]
   workflow_dispatch:
 
 permissions:
@@ -54,3 +54,60 @@ jobs:
       - name: Real model on sample notifications
         run: |
           TEST_JAVA=$JAVA_HOME_25_X64/bin/java MODEL_PATH=$HOME/model/m.litertlm ./gradlew :notilog:testDebugUnitTest --tests '*ModelEval*' -i 2>&1 | grep -E "EVAL|FAILED|Exception|Error|BUILD" | head -120; exit ${PIPESTATUS[0]}
+
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+      - name: Install newest Android 37 platform
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          PKG=$(sdkmanager --list 2>/dev/null | grep -oE "platforms;android-37[^ ]*" | sort -u | head -1)
+          sdkmanager "$PKG" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the release app
+        run: chmod +x gradlew && ./gradlew :notilog:assembleRelease -Psmoke
+      - name: Get the model
+        uses: actions/cache@v4
+        with:
+          path: ~/model
+          key: ${{ hashFiles('apps/notilog/src/main/java/com/prabhjot/notilog/learn/ModelLimits.kt') }}
+      - name: Download the model if it isn't cached
+        run: |
+          F=apps/notilog/src/main/java/com/prabhjot/notilog/learn/ModelLimits.kt
+          REV=$(grep -oE "resolve/[0-9a-f]+" $F | cut -d/ -f2); SHA=$(grep -oE '[0-9a-f]{64}' $F)
+          mkdir -p ~/model
+          [ -f ~/model/m.litertlm ] || curl -sSL -o ~/model/m.litertlm "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/$REV/gemma-4-E2B-it.litertlm"
+          echo "$SHA  $HOME/model/m.litertlm" | sha256sum -c
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Real model in the real app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          ram-size: 6144M
+          disk-size: 12G
+          cores: 4
+          force-avd-creation: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 6144
+          disable-animations: true
+          script: bash scripts/learntest.sh $HOME/model/m.litertlm
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: learnshots
+          path: learnshots

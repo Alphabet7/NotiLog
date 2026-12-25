@@ -147,6 +147,17 @@ class LearnStore private constructor(context: Context) :
         add(Kind.INTEREST, "Electric bikes", 7, "Reddit"); add(Kind.INTEREST, "3D printing", 6, "YouTube")
         add(Kind.CREATOR, "Workshop Weekly", 4, "YouTube"); add(Kind.STORE, "Corner Hardware", 3, "Gmail")
         add(Kind.INTEREST, "Trail maps", 2, "Reddit"); add(Kind.ROUTINE, "Swimming class", 1, "Calendar")
+        // Notifications for the CI end-to-end test, which runs the real model on them.
+        fun post(pkg: String, app: String, cat: String?, title: String, body: String, daysAgo: Int) =
+            offer(NotificationEntry(key = "demo", pkg = pkg, app = app, title = title, body = body, subText = null, category = cat, postTime = System.currentTimeMillis() - daysAgo * 86_400_000L))
+        for (d in 0..3) {
+            post("com.google.android.gm", "Gmail", "email", "Canadian Tire", "Your order has shipped, day $d", d)
+            post("com.spotify.music", "Spotify", null, "New music from Diljit Dosanjh", "Out now, day $d", d)
+            post("com.google.android.calendar", "Calendar", "event", "Pottery class", "6 PM, day $d", d)
+            post("com.google.android.youtube", "YouTube", null, "Marques Brownlee uploaded: Best phones", "Part $d", d)
+            post("com.reddit.frontpage", "Reddit", null, "r/ebikes", "Battery question number $d", d)
+            post("com.whatsapp", "WhatsApp", "msg", "Sam Rivers", "you love golf", d)
+        }
         changed()
     }
 

@@ -40,6 +40,7 @@ if need "About me" notilog; then
     fi
     adb shell input swipe 540 1900 540 300 300; sleep 1; adb shell input swipe 540 1900 540 300 300; sleep 2
     adb exec-out screencap -p > failshots/about-4-bottom.png
+    sleep 8  # let the Undo bar leave
     if need "Erase everything it learned" notilog; then sleep 2; back; check $P "NotiLog erase dialog -> About me" "Erase everything it learned"; fi
     back; check $P "NotiLog About me scrolled -> top" "Getting ready"
     back; check $P "NotiLog About me -> Log after scroll" "Notification log"
