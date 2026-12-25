@@ -65,3 +65,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.google.ai.edge.litertlm:litertlm-jvm:0.21.0")
 }
+
+// The model check on CI uses LiteRT-LM's desktop build, which needs a newer Java than the Android tools.
+tasks.withType<Test>().configureEach {
+    System.getenv("TEST_JAVA")?.let { executable = it }
+}

@@ -4,7 +4,7 @@ name: Check the on-device model
 on:
   push:
     branches: [main, about-me]
-    paths: [".github/workflows/model-eval.yml", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/Rules.kt", "apps/notilog/src/test/**", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/ModelLimits.kt"]
+    paths: ["apps/notilog/build.gradle.kts", ".github/workflows/model-eval.yml", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/Rules.kt", "apps/notilog/src/test/**", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/ModelLimits.kt"]
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: |
+            25
+            21
       - uses: android-actions/setup-android@v3
         with:
           packages: ""
@@ -51,4 +53,4 @@ jobs:
           echo "$SHA  $HOME/model/m.litertlm" | sha256sum -c
       - name: Real model on sample notifications
         run: |
-          MODEL_PATH=$HOME/model/m.litertlm ./gradlew :notilog:testDebugUnitTest --tests '*ModelEval*' -i 2>&1 | grep -E "EVAL|FAILED|Exception|Error|BUILD" | head -120; exit ${PIPESTATUS[0]}
+          TEST_JAVA=$JAVA_HOME_25_X64/bin/java MODEL_PATH=$HOME/model/m.litertlm ./gradlew :notilog:testDebugUnitTest --tests '*ModelEval*' -i 2>&1 | grep -E "EVAL|FAILED|Exception|Error|BUILD" | head -120; exit ${PIPESTATUS[0]}
