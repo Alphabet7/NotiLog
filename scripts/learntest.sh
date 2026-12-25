@@ -35,7 +35,7 @@ job() { adb shell dumpsys jobscheduler | tr -d '\r' | python3 -c '
 import re,sys
 cur=None
 for l in sys.stdin:
-    m=re.search(r"JOB .*?#u0a\d+/(\d+)", l)
+    m=re.search(r"JOB .*?u0a\d+/(\d+)", l)
     if m: cur=m.group(1) if "androidx.work" in l and "notilog" in l else None
     if cur and "Required constraints" in l and "CHARGING" in l and re.search(r"\bIDLE\b", l): print(cur); break
 '; }
