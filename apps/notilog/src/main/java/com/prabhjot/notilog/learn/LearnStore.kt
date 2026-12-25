@@ -111,7 +111,9 @@ class LearnStore private constructor(context: Context) :
                 }
             }
         }
-        val (known, rest) = all.partition { it.locked || Rules.isKnown(it.kind, it.days, today) }
+        // The same thing filed under two headings: keep the one with the most evidence.
+        val single = all.groupBy { it.key.substringAfter(':') }.values.map { same -> same.maxWith(compareBy<Fact> { it.locked }.thenBy { it.days.size }) }
+        val (known, rest) = single.partition { it.locked || Rules.isKnown(it.kind, it.days, today) }
         val order = compareByDescending<Fact> { it.locked }.thenByDescending { it.days.size }.thenByDescending { it.last }
         return known.sortedWith(order) to rest.filter { it.days.isNotEmpty() }.sortedWith(order)
     }

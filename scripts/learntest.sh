@@ -30,10 +30,18 @@ adb push "$MODEL" /data/local/tmp/m >/dev/null
 adb shell "mkdir -p $D && mv /data/local/tmp/m $D/gemma-4-E2B-it.litertlm && chown -R $U:$U $D && restorecon -RF $D && ls -l $D"
 
 # Nightly job, screen on: must refuse. Then screen off: must run.
-job() { adb shell dumpsys jobscheduler | grep -oE "JOB #u0a[0-9]+/[0-9]+.*$P/androidx.work" | grep -oE "/[0-9]+" | head -1 | tr -d /; }
+# The WorkManager job that needs both charging and idle.
+job() { adb shell dumpsys jobscheduler | tr -d '\r' | python3 -c '
+import re,sys
+cur=None
+for l in sys.stdin:
+    m=re.search(r"JOB .*?#u0a\d+/(\d+)", l)
+    if m: cur=m.group(1) if "androidx.work" in l and "notilog" in l else None
+    if cur and "Required constraints" in l and "CHARGING" in l and re.search(r"\bIDLE\b", l): print(cur); break
+'; }
 nightly() { adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler $P "$1"; }
 adb shell am start -n $P/.MainActivity >/dev/null; sleep 4
-echo "jobs:"; adb shell dumpsys jobscheduler | grep -E "JOB #.*$P" ; adb shell dumpsys jobscheduler $P | grep -E "Required constraints" | sort | uniq -c
+echo "jobs:"; adb shell dumpsys jobscheduler | grep -E "JOB .*$P" ; adb shell dumpsys jobscheduler $P | grep -E "Required constraints" | sort | uniq -c
 adb shell dumpsys jobscheduler $P | grep "Required constraints" | grep -q "CHARGING.*IDLE\|IDLE.*CHARGING" && pass "nightly job asks Android for charging + idle" || bad "nightly job constraints"
 J=$(job); echo "job id $J"
 adb logcat -c; adb shell input keyevent KEYCODE_SLEEP; sleep 3
