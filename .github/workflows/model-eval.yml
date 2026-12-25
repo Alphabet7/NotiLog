@@ -3,25 +3,49 @@ name: Check the on-device model
 # Runs NotiLog's real "About me" rules and prompt against the real Gemma model on sample notifications.
 on:
   push:
-    branches: [about-me]
-    paths: [".github/workflows/model-eval.yml", "apps/notilog/**"]
+    branches: [main, about-me]
+    paths: [".github/workflows/model-eval.yml", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/Rules.kt", "apps/notilog/src/test/**", "apps/notilog/src/*/java/com/prabhjot/notilog/learn/ModelLimits.kt"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  probe:
+  eval:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - name: Library versions
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+      - name: Install newest Android 37 platform
         run: |
-          for a in litertlm-android litertlm-jvm; do
-            echo "== $a"; curl -sSL https://dl.google.com/dl/android/maven2/com/google/ai/edge/litertlm/$a/maven-metadata.xml | grep -oE "<(release|latest|version)>[^<]+" | tail -12
-          done
-      - name: Model files (no login)
+          yes | sdkmanager --licenses > /dev/null || true
+          PKG=$(sdkmanager --list 2>/dev/null | grep -oE "platforms;android-37[^ ]*" | sort -u | head -1)
+          sdkmanager "$PKG" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Rules (unit tests)
         run: |
-          curl -sSL "https://huggingface.co/api/models/litert-community/gemma-4-E2B-it-litert-lm?blobs=true" \
-            | jq '{sha, gated, private, license: .cardData.license, files: [.siblings[] | select(.rfilename|endswith(".litertlm")) | {rfilename, size, sha256: .lfs.sha256}]}'
-          curl -sSIL https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm | grep -iE "^HTTP|content-length|accept-ranges"
+          chmod +x gradlew
+          ./gradlew :notilog:dependencyInsight --configuration debugRuntimeClasspath --dependency litertlm-android | grep -m3 litertlm-android || true
+          ./gradlew :notilog:testDebugUnitTest --tests '*RulesTest*' --stacktrace
+      - name: Get the model
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/model
+          key: ${{ hashFiles('apps/notilog/src/main/java/com/prabhjot/notilog/learn/ModelLimits.kt') }}
+      - name: Download and check the model
+        run: |
+          F=apps/notilog/src/main/java/com/prabhjot/notilog/learn/ModelLimits.kt
+          REV=$(grep -oE "resolve/[0-9a-f]+" $F | cut -d/ -f2); SHA=$(grep -oE '[0-9a-f]{64}' $F)
+          mkdir -p ~/model
+          [ -f ~/model/m.litertlm ] || curl -sSL -o ~/model/m.litertlm "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/$REV/gemma-4-E2B-it.litertlm"
+          echo "$SHA  $HOME/model/m.litertlm" | sha256sum -c
+      - name: Real model on sample notifications
+        run: MODEL_PATH=$HOME/model/m.litertlm ./gradlew :notilog:testDebugUnitTest --tests '*ModelEval*' -i 2>&1 | grep -E "EVAL|FAILED|Exception|Error|BUILD" | head -120; exit ${PIPESTATUS[0]}
