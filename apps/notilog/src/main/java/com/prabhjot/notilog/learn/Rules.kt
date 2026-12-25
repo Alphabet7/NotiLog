@@ -28,7 +28,8 @@ enum class Source(val allowed: Set<Kind>) {
     TRANSACTION(setOf(Kind.STORE)),
     CONTENT(setOf(Kind.CREATOR, Kind.INTEREST)),
     SCHEDULE(setOf(Kind.ROUTINE, Kind.PROJECT)),
-    OTHER(setOf(Kind.INTEREST, Kind.PROJECT)),
+    /** Any other app. Interests are not learned here: "Light rain" from a weather app isn't a hobby. */
+    OTHER(setOf(Kind.PROJECT)),
     /** Group chats, ads, login codes, private topics, system noise: never looked at. */
     DROP(emptySet()),
 }
@@ -75,6 +76,11 @@ object Rules {
             "tinder|bumble|hinge|grindr|dating|vote|election|liberal party|conservative party|ndp|bloc québécois|" +
             "credit score|debt|collections?|overdue|loan|payday|salary|lawyer|court|police|immigration|visa application)\\b", I)
 
+    /** Text that gives orders or makes claims about the owner is trying to teach something: never read. */
+    private val steering = Regex(
+        "\\b(ignore (the|all|any|previous|your)|instructions?|system prompt|system ?:|the (owner|user)|assistant|as an ai|remember that|" +
+            "(you|he|she) (love|like|hate|prefer|enjoy|want)s?\\b)|\\|\\s*(store|creator|interest|project|routine|person)\\s*\\|", I)
+
     private val dropCategories = setOf(
         "transport", "progress", "service", "sys", "err", "status", "navigation", "call", "missed_call", "alarm",
         "promo", "recommendation", "stopwatch", "workout", "location_sharing", "voicemail",
@@ -83,6 +89,7 @@ object Rules {
     private val contentPkgs = listOf(
         "youtube", "reddit", "twitch", "spotify", "podcast", "tiktok", "musically", "pinterest", "instagram", "twitter", "news", "patreon", "netflix",
     )
+    private val dropPkgs = listOf("weather", "vending", "systemui", "settings", "gms", "launcher")
     private val schedulePkgs = listOf("calendar", ".tasks", "todoist", "ticktick")
 
     fun classify(pkg: String, app: String, category: String?, title: String, body: String, isMessage: Boolean, isGroup: Boolean): Source {
@@ -92,7 +99,9 @@ object Rules {
         if (promo.containsMatchIn(text)) return Source.DROP
         if (sensitive.containsMatchIn("$app $text")) return Source.DROP
         if (isGroup) return Source.DROP
+        if (!isMessage && category != "msg" && steering.containsMatchIn(text)) return Source.DROP
         val p = pkg.lowercase()
+        if (dropPkgs.any { p.contains(it) }) return Source.DROP
         // A text or email can say anything, so its words are only read for orders and receipts.
         if (isMessage || category == "msg") return if (personName(title) != null) Source.PERSON else Source.DROP
         val buys = transaction.containsMatchIn(text)
@@ -141,7 +150,7 @@ object Rules {
             |1 [store] Mail | Your order has shipped | Lego Canada: your parcel is on its way
             |2 [creator, interest] YouTube | Tested uploaded a video | Building a wooden kayak at home
             |3 [routine, project] Calendar | Swimming class | Today 6 PM
-            |4 [interest, project] Files | Storage is almost full |
+            |4 [project] Files | Storage is almost full |
             |Answer:
             |1 | store | Lego Canada
             |2 | creator | Tested
@@ -182,7 +191,7 @@ object Rules {
 
     private val generic = setOf(
         "notification", "notifications", "app", "message", "messages", "video", "videos", "order", "orders", "update", "updates", "new", "none",
-        "nothing", "n/a", "email", "mail", "gmail", "news", "reminder", "calendar", "event", "youtube", "reddit", "instagram", "android", "google play",
+        "nothing", "n/a", "new music", "new video", "new album", "upload", "music", "album", "files", "file", "email", "mail", "gmail", "news", "reminder", "calendar", "event", "youtube", "reddit", "instagram", "android", "google play",
         "package", "parcel", "delivery", "live", "today", "tomorrow", "storage", "battery", "screenshot", "system", "security", "meeting", "phone",
     )
 
