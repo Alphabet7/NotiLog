@@ -8,3 +8,9 @@
 -dontwarn com.google.mlkit.**
 -dontwarn com.google.android.gms.**
 -dontwarn com.google.android.apps.aicore.**
+
+# LiteRT-LM (the "About me" model): native code calls back into these classes by name.
+-keep class com.google.ai.edge.litertlm.** { *; }
+-keep class com.google.gson.** { *; }
+-dontwarn com.google.ai.edge.litertlm.**
+-dontwarn kotlin.reflect.jvm.internal.**

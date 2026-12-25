@@ -8,6 +8,8 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import com.prabhjot.notilog.data.NotificationEntry
 import com.prabhjot.notilog.data.NotificationStore
+import com.prabhjot.notilog.learn.LearnPrefs
+import com.prabhjot.notilog.learn.LearnStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -71,7 +73,7 @@ class NotificationLoggerService : NotificationListenerService() {
         NotificationActions.remember(sbn)
         try {
             val entry = NotificationParser.parse(this, sbn) ?: return
-            store.insert(entry)
+            if (store.insert(entry) && LearnPrefs(this).enabled) LearnStore.get(this).offer(entry)
         } catch (_: Exception) {
             // One malformed notification shouldn't kill the listener.
         }
@@ -147,6 +149,8 @@ object NotificationParser {
             subText = subText?.take(200),
             category = n.category,
             postTime = sbn.postTime,
+            isMessage = messaging != null,
+            isGroup = messaging?.isGroupConversation == true,
         )
     }
 

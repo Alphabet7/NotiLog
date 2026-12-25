@@ -24,6 +24,28 @@ start() { adb shell am force-stop "$1"; adb shell monkey -p "$1" -c android.inte
 P=com.prabhjot.notilog; start $P
 if need "Ask AI" notilog; then sleep 3; hide_kb; back; check $P "NotiLog Ask AI -> Log" "Notification log"; fi
 
+# --- NotiLog: About me (off by default) -> turn on -> dialogs/lists fold on back -> Log
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity --ez demo true >/dev/null; sleep 7
+if need "About me" notilog; then
+  sleep 3; check $P "NotiLog About me opens, off by default" "Turn on"
+  adb exec-out screencap -p > failshots/about-1-off.png
+  back; check $P "NotiLog About me -> Log" "Notification log"
+  if need "About me" notilog && sleep 2 && need "Turn on" notilog; then
+    sleep 4; check $P "NotiLog About me turned on" "Choose where to save it"
+    adb exec-out screencap -p > failshots/about-2-on.png
+    if need "Electric bikes" notilog; then
+      sleep 2; check $P "NotiLog fact opens" "Wrong, remove"
+      adb exec-out screencap -p > failshots/about-3-fact.png
+      if need "Wrong, remove" notilog; then sleep 2; if ui has "Undo"; then echo "PASS: removing a fact offers Undo"; else echo "::error::FAIL: no Undo after removing a fact"; fail=1; fi; fi
+    fi
+    adb shell input swipe 540 1900 540 300 300; sleep 1; adb shell input swipe 540 1900 540 300 300; sleep 2
+    adb exec-out screencap -p > failshots/about-4-bottom.png
+    if need "Erase everything it learned" notilog; then sleep 2; back; check $P "NotiLog erase dialog -> About me" "Erase everything it learned"; fi
+    back; check $P "NotiLog About me scrolled -> top" "Getting ready"
+    back; check $P "NotiLog About me -> Log after scroll" "Notification log"
+  fi
+fi
+
 # --- Gallery: viewer (back + swipe-down), search, albums, album, selection
 P=com.prabhjot.shots
 # A real system screenshot (lands in Pictures/Screenshots and MediaStore like on the phone).

@@ -60,8 +60,8 @@ dependencies {
     implementation("com.google.mlkit:genai-prompt:1.0.0-beta5")
 
     // "About me": a small model that runs inside the app while the phone charges (Gemini Nano is blocked in the background)
-    implementation("com.google.ai.edge.litertlm:litertlm-android:latest.release")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("com.google.ai.edge.litertlm:litertlm-jvm:latest.release")
+    testImplementation("com.google.ai.edge.litertlm:litertlm-jvm:0.21.0")
 }

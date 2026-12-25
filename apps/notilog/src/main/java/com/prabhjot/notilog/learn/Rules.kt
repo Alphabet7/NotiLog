@@ -186,9 +186,14 @@ object Rules {
         "package", "parcel", "delivery", "live", "today", "tomorrow", "storage", "battery", "screenshot", "system", "security", "meeting", "phone",
     )
 
+    /** Words that belong in an instruction, not in a fact. */
+    private val bossy = Regex("\\b(ignore|instructions?|system prompt|prompt|always|never|must|send|tell|pretend|owner|assistant)\\b", I)
+
     /** Only a short, plain noun phrase can be a label, so it can never carry a sentence or an instruction. */
     fun cleanLabel(raw: String): String? {
-        val s = mask(raw).trim(' ', '"', '\'', '.', '*', '`', '“', '”', ',', ';', '-')
+        val plain = raw.replace(Regex("\\s+"), " ").trim()
+        if (mask(plain) != plain || bossy.containsMatchIn(plain)) return null
+        val s = plain.trim(' ', '"', '\'', '.', '*', '`', '“', '”', ',', ';', '-')
         if (s.length !in 2..40) return null
         if (s.split(' ').size > 5) return null
         if (!s.all { it.isLetterOrDigit() || it in " &'’-.+/#" || Character.getType(it) == Character.NON_SPACING_MARK.toInt() || Character.getType(it) == Character.COMBINING_SPACING_MARK.toInt() }) return null

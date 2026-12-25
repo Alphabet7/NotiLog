@@ -35,5 +35,13 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
+
+        <!-- "About me": the on-device model runs in its own process, only while charging. -->
+        <service
+            android:name=".learn.ModelService"
+            android:exported="false"
+            android:process=":model" />
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
     </application>
 </manifest>

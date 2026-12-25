@@ -32,8 +32,9 @@ jobs:
       - name: Rules (unit tests)
         run: |
           chmod +x gradlew
-          ./gradlew :notilog:dependencyInsight --configuration debugRuntimeClasspath --dependency litertlm-android | grep -m3 litertlm-android || true
-          ./gradlew :notilog:testDebugUnitTest --tests '*RulesTest*' --stacktrace
+          ./gradlew :notilog:testDebugUnitTest --tests '*RulesTest*' 2>&1 | tail -60; exit ${PIPESTATUS[0]}
+      - name: App still compiles
+        run: ./gradlew :notilog:assembleDebug 2>&1 | grep -E "^e: |^w: .*learn|BUILD|error:|FAILED|What went wrong" -A3 | head -60; exit ${PIPESTATUS[0]}
       - name: Get the model
         id: cache
         uses: actions/cache@v4

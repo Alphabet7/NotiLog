@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -91,10 +92,11 @@ import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.prabhjot.notilog.MainViewModel
+import com.prabhjot.notilog.learn.AboutViewModel
 import com.prabhjot.notilog.service.NotificationLoggerService
 
 @Composable
-fun NotiLogApp(vm: MainViewModel) {
+fun NotiLogApp(vm: MainViewModel, about: AboutViewModel) {
     val context = LocalContext.current
     val entries by vm.entries.collectAsStateWithLifecycle()
     val enabled by vm.listenerEnabled.collectAsStateWithLifecycle()
@@ -106,6 +108,7 @@ fun NotiLogApp(vm: MainViewModel) {
     val pager = rememberPagerState(pageCount = { 2 })
     val scope = rememberCoroutineScope()
     var confirmClear by remember { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var showMuted by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -171,6 +174,7 @@ fun NotiLogApp(vm: MainViewModel) {
                     ) { p -> Text(if (p == 0) "Notification log" else "Ask AI") }
                 },
                 actions = {
+                    IconButton(onClick = { showAbout = true }) { Icon(Icons.Filled.Person, contentDescription = "About me") }
                     Box {
                         IconButton(onClick = { showMenu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More") }
                         DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
@@ -274,6 +278,15 @@ fun NotiLogApp(vm: MainViewModel) {
             }
         } // Box
         } // Column
+    }
+
+    // Slides over everything, like a pushed screen; back (handled inside) slides it away again.
+    AnimatedVisibility(
+        visible = showAbout,
+        enter = slideInHorizontally(Motion.smooth(IntOffset.VisibilityThreshold)) { it } + fadeIn(Motion.smooth()),
+        exit = slideOutHorizontally(Motion.smooth(IntOffset.VisibilityThreshold)) { it } + fadeOut(Motion.smooth()),
+    ) {
+        AboutScreen(about, onBack = { showAbout = false })
     }
 
     if (confirmClear) {

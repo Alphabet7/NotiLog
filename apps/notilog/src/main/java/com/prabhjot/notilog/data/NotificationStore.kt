@@ -23,6 +23,9 @@ data class NotificationEntry(
     val category: String?,
     val postTime: Long,
     val pinned: Boolean = false,
+    /** Known only at the moment it arrives; not stored in the log. */
+    val isMessage: Boolean = false,
+    val isGroup: Boolean = false,
 )
 
 /**

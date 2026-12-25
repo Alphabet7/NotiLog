@@ -9,6 +9,8 @@ import com.prabhjot.notilog.ai.NotificationAi
 import com.prabhjot.notilog.ai.NotificationSearch
 import com.prabhjot.notilog.data.NotificationEntry
 import com.prabhjot.notilog.data.NotificationStore
+import com.prabhjot.notilog.learn.LearnPrefs
+import com.prabhjot.notilog.learn.LearnStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -74,11 +76,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun delete(e: NotificationEntry) {
-        viewModelScope.launch(Dispatchers.IO) { store.delete(e.id) }
+        viewModelScope.launch(Dispatchers.IO) { store.delete(e.id); LearnStore.get(getApplication()).forget(e) }
     }
 
     fun restore(e: NotificationEntry) {
-        viewModelScope.launch(Dispatchers.IO) { store.restore(e) }
+        viewModelScope.launch(Dispatchers.IO) {
+            store.restore(e)
+            if (LearnPrefs(getApplication()).enabled) LearnStore.get(getApplication()).offer(e)
+        }
     }
 
     /** Stop logging an app and drop what's already logged from it (saved ones stay). */
@@ -86,7 +91,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         NotificationStore.setMuted(ctx, pkg, true)
         _muted.value = NotificationStore.mutedApps(ctx)
-        viewModelScope.launch(Dispatchers.IO) { store.deleteApp(pkg) }
+        viewModelScope.launch(Dispatchers.IO) { store.deleteApp(pkg); LearnStore.get(ctx).forgetApp(pkg) }
     }
 
     fun unmute(pkg: String) {
@@ -107,7 +112,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun clearLog() {
-        viewModelScope.launch(Dispatchers.IO) { store.clear() }
+        viewModelScope.launch(Dispatchers.IO) { store.clear(); LearnStore.get(getApplication()).clearQueue() }
     }
 
     fun checkAi() {
