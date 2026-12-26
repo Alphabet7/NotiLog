@@ -363,7 +363,7 @@ private fun Tune(host: Host) {
         Row(verticalAlignment = Alignment.CenterVertically) { Text("Shape the hole", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f)); RoundButton(Glyph.CLOSE, "Close", false) { ui.tune = false } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
             Chip("Ember") { host.tick(); c.spin = 0.90; c.temp = 5200.0; c.disc = 16.0; c.gas = 1.0; touch() }
-            Chip("Quasar") { host.tick(); c.spin = 0.97; c.temp = 13000.0; c.disc = 24.0; c.gas = 1.4; touch() }
+            Chip("Quasar") { host.tick(); c.spin = 0.98; c.temp = 24000.0; c.disc = 20.0; c.gas = 1.0; touch() }
             Chip("Bare") { host.tick(); c.gas = 0.0; touch() }
             Chip("Still") { host.tick(); c.spin = 0.0; c.temp = 4300.0; c.disc = 18.0; c.gas = 0.9; touch() }
         }
@@ -464,6 +464,6 @@ private fun BoxScope.Problem(text: String) = Column(
     Modifier.align(Alignment.Center).padding(24.dp).clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(Color(0xFF1A1D26), Color(0xFF0B0D12)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     Text("The picture stopped", style = MaterialTheme.typography.titleLarge, color = Color.White)
-    Text("This phone's graphics driver refused something. A screenshot of this message is all that's needed to fix it.", color = Color(0xCCFFFFFF), style = MaterialTheme.typography.bodyMedium)
+    Text("Infall needs the graphics chip and couldn't use it the way it wanted. The line below says why.", color = Color(0xCCFFFFFF), style = MaterialTheme.typography.bodyMedium)
     Text(text.take(700), color = Ember, style = MaterialTheme.typography.bodySmall)
 }

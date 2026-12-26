@@ -171,6 +171,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; nebula = 0; pbo = 0; pboWait = -1
             stats.renderer = (GLES30.glGetString(GLES30.GL_RENDERER) ?: "?") + " · " + (GLES30.glGetString(GLES30.GL_VERSION) ?: "?")
             Log.i(TAG, "GPU ${stats.renderer}")
+            // The emulator's software renderer falls over on this much maths and takes the whole emulator with it.
+            if ("SwiftShader" in stats.renderer) throw GlFailure("There is no graphics chip here, only a software stand-in.")
             GLES30.glDisable(GLES30.GL_DITHER)
             quality.create()
             look.planck = Gl.texture(256, 1, "16F", data = Gl.floats(*Planck.table()))

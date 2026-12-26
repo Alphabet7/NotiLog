@@ -161,6 +161,13 @@ adb shell wm size 720x1600; adb shell wm density 257
 clip clip-star 178 --es act star
 }
 
+# The repo's shared launch test uses the emulator's software GPU. Infall must not take that emulator down.
+part_soft() {
+adb shell wm size reset; adb shell wm density reset
+for i in 1 2; do quit; adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 12; alive "software GPU $i"; shot "90-soft-$i"; done
+sleep 20; shot 91-soft-later; alive "software GPU later"
+}
+
 for p in ${PART:-space feed refused fall room room2 turn away long}; do quit; "part_$p"; done
 [ -n "$(adb logcat -d -b crash)" ] && bad "a crash was logged"
 adb logcat -d -s Infall:* | grep -v stats | tail -60

@@ -99,6 +99,8 @@ vec4 shadeDisc(in Ray q, float jitter) {
         float To = T * g;
         float lum = (exp(min(25900.0 / uTemp, 60.0)) - 1.0) / (exp(min(25900.0 / To, 60.0)) - 1.0);
         vec3 S = blackbodyHue(To) * beam(lum) * uGain * gs.y;
+        // very hot gas is nearly white to the eye; lean into its blue a little so it doesn't read as grey
+        S = max(mix(vec3(dot(S, vec3(0.30, 0.55, 0.15))), S, 1.0 + smoothstep(6500.0, 14000.0, uTemp)), 0.0);
         float al = 1.0 - exp(-dens * 2.4 * len / float(DISC_SAMPLES));
         col += tr * al * S;
         tr *= 1.0 - al;

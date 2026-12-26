@@ -47,7 +47,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        gpu: [host]
         part: [space, feed, refused, fall, room, room2, turn, away, long, beauty, clips, clips2]
+        include:
+          - part: soft
+            gpu: swiftshader_indirect
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -78,7 +82,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           force-avd-creation: false
-          emulator-options: -no-window -gpu host -noaudio -no-boot-anim -camera-back virtualscene -camera-front emulated
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back virtualscene -camera-front emulated
           disable-animations: true
           script: bash apps/infall/ci/test.sh
       - uses: actions/upload-artifact@v4
