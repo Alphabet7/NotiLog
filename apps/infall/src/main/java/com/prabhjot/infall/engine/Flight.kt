@@ -106,7 +106,7 @@ class Flight {
     fun drag(dx: Double, dy: Double) {
         val s = u; val side = (f cross s).unit()
         val m = M3.rot(s, dx * tan * 2.0) * M3.rot(side, dy * tan * 2.2)
-        f = (m * f).unit(); u = (m * u).let { (it - f * (it dot f)).unit() }
+        f = (m * f).unit(); u = (m * u).let { (it - f * (it dot f)).unit() }; hold = hold?.let { (m * it).ortho() }
         idle = 0.0; swing = 0.0
     }
     /** Points the view sideways, towards the other way out (test runs only). */
@@ -179,6 +179,7 @@ class Flight {
         fun out(v: V3) = e.er * v.x + e.eth * v.y + e.eph * v.z
         if (head != null) {
             // The hole's own directions stay put in the room: down the hole is where the hole was when you let go.
+            swinging(dt)?.let { hold = (it * hold!!).ortho() }
             val h = hold!!
             e.look(out(h * -head.c), out(h * head.b), tx, aspect)
             f = h * -head.c; u = h * head.b
@@ -302,11 +303,14 @@ class Flight {
             else -> V3(-1.0, 0.0, 0.0)
         }
     }
+    /** One step of turning right round, or null. */
+    private fun swinging(dt: Double): M3? {
+        if (swing <= 0) return null
+        val w = min(swing, dt * (1.2 + 3.4 * minOf(swing, Math.PI - swing + 0.15).coerceAtMost(1.0))); swing -= w; if (swing < 1e-3) swing = 0.0
+        return M3.rot(u, w)
+    }
     private fun direct(dt: Double) {
-        if (swing > 0) {
-            val w = min(swing, dt * (1.2 + 3.4 * minOf(swing, Math.PI - swing + 0.15).coerceAtMost(1.0))); swing -= w; if (swing < 1e-3) swing = 0.0
-            f = (M3.rot(u, w) * f).unit()
-        }
+        swinging(dt)?.let { f = (it * f).unit() }
         if (idle < 3.0) return
         val want = target(); idleAim = (idleAim + (want - idleAim) * ease(3.0, dt)).unit()
         val ang = acos((f dot idleAim).coerceIn(-1.0, 1.0)); if (ang < 1e-4) { roll(dt); return }
@@ -360,7 +364,7 @@ class Flight {
             Leg.RING -> { if (me.way == 1) say(R.string.fly_choice, 9.0) else say(R.string.fly_thrown, 5.0) }
             Leg.THROUGH -> { say(R.string.fly_ring, 6.0); if (me.r < -5) say(R.string.fly_beyond, 7.0) }
             Leg.OUT -> say(R.string.fly_white, 7.0)
-            Leg.BEYOND -> { if (me.r > 2.6) say(R.string.fly_out, 6.0); if (arrived) say(R.string.fly_arrived, 8.0) }
+            Leg.BEYOND -> { if (me.r > 2.6) say(if (hold != null) R.string.fly_out_room else R.string.fly_out, 6.0); if (arrived) say(R.string.fly_arrived, 8.0) }
             else -> Unit
         }
     }

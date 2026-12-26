@@ -12,6 +12,7 @@
     <string name="fly_beyond">The equations really do carry on past the ring. The sky here is my own guess.</string>
     <string name="fly_white">This is a white hole. Carry on, or look back and hold Burn to come out somewhere else.</string>
     <string name="fly_out">You\'re out. Look back: old light is still pouring from the hole.</string>
+    <string name="fly_out_room">You\'re out. Turn right around: there\'s a world behind you.</string>
     <string name="fly_arrived">The maths got you here. What it looks like is made up.</string>
 
     <string name="hov_start">Hold Sink. The closer you get to the edge, the faster time runs everywhere else.</string>
