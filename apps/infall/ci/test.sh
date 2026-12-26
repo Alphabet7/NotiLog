@@ -146,6 +146,18 @@ adb logcat -d -s Infall:* | grep stats | tail -2
 
 # A real recording. The runner draws only a few frames a second, so every frame advances the scene by exactly 1/30 s
 # and the recorded frames are then played back at 30 per second.
+# Pictures at the Pixel 10 Pro XL's real size, one scene each, for people to look at.
+big() { name=$1; wait=$2; n=$3; gap=$4; shift 4
+  adb shell wm size 1344x2992; adb shell wm density 480; sleep 6
+  quit; open --ez bare true --ef frame 0.0333 --ef detail 0.5 "$@"; sleep "$wait"
+  for i in $(seq 1 "$n"); do adb exec-out screencap -p > "$OUT/$name-$i.png"; sleep "$gap"; done
+  }
+part_big_room() { adb shell pm grant $PKG android.permission.CAMERA; big 82-room 60 2 5 --es place ROOM; }
+part_big_eat() { adb shell pm grant $PKG android.permission.CAMERA; big 83-eat 100 9 20 --es place ROOM --es act eat; }
+part_big_star() { big 81-star 70 9 18 --es act star; }
+part_big_circle() { big 84-circle 60 8 14 --es act fall --ef skip 18.5; }
+part_big_other() { big 85-other 60 9 20 --es act fall --ef skip 26; }
+
 clip() { name=$1; secs=$2; shift 2
   adb shell wm size 720x1600; adb shell wm density 257; sleep 4
   quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ef frame 0.0333 --ef detail 0.64 "$@"; sleep 1
