@@ -144,6 +144,25 @@ open --ef detail 0.74 --ef step 0.5; sleep 75; shot 80-space
 adb logcat -d -s Infall:* | grep stats | tail -2
 }
 
+# A big tablet held sideways, and a small phone with large text.
+part_tablet() {
+adb shell pm grant $PKG android.permission.CAMERA
+adb shell wm size 1480x924; adb shell wm density 140; adb shell settings put system font_scale 1.3; sleep 6
+open --ef step 0.3; sleep 14; shot 86-tab-space
+tap "Feed it"; sleep 3; shot 86-tab-tray; back; sleep 2
+tap "Shape the hole"; sleep 6; shot 86-tab-tune; back; sleep 2
+tap "Window"; sleep 10; shot 86-tab-window
+tap "Room"; sleep 14; shot 86-tab-room
+tap "Fall in"; sleep 14; shot 86-tab-fall; back; alive "tablet"
+}
+part_small() {
+adb shell wm size 720x1280; adb shell wm density 360; adb shell settings put system font_scale 1.3; sleep 6
+open --ef step 0.3; sleep 14; shot 87-small-space
+tap "Feed it"; sleep 3; shot 87-small-tray; back; sleep 2
+tap "Shape the hole"; sleep 6; shot 87-small-tune; back; sleep 2
+tap "Fall in"; sleep 14; shot 87-small-fall; back; alive "small phone"
+}
+
 # A real recording. The runner draws only a few frames a second, so every frame advances the scene by exactly 1/30 s
 # and the recorded frames are then played back at 30 per second.
 # Pictures at the Pixel 10 Pro XL's real size, one scene each, for people to look at.
