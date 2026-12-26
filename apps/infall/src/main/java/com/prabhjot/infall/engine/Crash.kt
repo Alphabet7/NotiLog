@@ -30,6 +30,8 @@ class Crash {
     /** For the ear: how fast the waves come, as a tone, and how loud. */
     @Volatile var tone = 0.0; private set
     @Volatile var loud = 0.0; private set
+    /** -1..1 with every half-turn, so you hear them go round. */
+    val sweep get() = if (on && tau > 0) cos(2 * phase(tau)) else 0.0
     var room = false
     private var said = HashSet<Int>(); private var until = 0.0; private var turns = 0
 

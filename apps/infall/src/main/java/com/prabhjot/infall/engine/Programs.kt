@@ -26,6 +26,7 @@ class Programs(private val src: ShaderSource) {
             "compGlass" -> q("composite.frag", "#define HOLLOW\n")
             "compRoom" -> q("composite.frag", "#define ROOM\n")
             "mergeRoom" -> q("merge.frag", "#define ROOM\n")
+            "doorLow" -> q("door.frag", "#define LOW\n")
             "compAge" -> q("composite.frag", "#define AGE\n")
             "compWorlds" -> q("composite.frag", "#define WORLDS\n")
             "compRoomWorlds" -> q("composite.frag", "#define ROOM\n#define WORLDS\n")

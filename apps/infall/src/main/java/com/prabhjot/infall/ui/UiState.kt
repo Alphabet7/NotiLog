@@ -14,8 +14,12 @@ class UiState(val controls: Controls) {
     var riding by mutableStateOf(false)
     var hovering by mutableStateOf(false)
     var crashing by mutableStateOf(false)
+    var doorway by mutableStateOf(false)
+    /** On the far side of it. */
+    var away by mutableStateOf(false)
+    var gliding by mutableStateOf(false)
     /** Something is going on that has controls of its own. */
-    val busy get() = riding || hovering || crashing
+    val busy get() = riding || hovering || crashing || doorway
     /** What the top line says while it is. */
     var stage by mutableStateOf("")
     var arrived by mutableStateOf(false)

@@ -137,6 +137,8 @@ interface Host {
     fun rise(on: Boolean)
     fun today()
     fun collide()
+    fun openDoor()
+    fun stepThrough()
     /** Ends whatever is going on and puts you back outside. */
     fun leave()
     fun eatRoom(on: Boolean)
@@ -230,8 +232,8 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
                     // during a ride they fade back but stay under your thumb
                     val dim by animateFloatAsState(if (shown || !ui.busy) 1f else 0.42f, tween(700), label = "dim")
                     Box(Modifier.graphicsLayer { alpha = dim }) {
-                        AnimatedContent(if (ui.riding) 1 else if (ui.hovering) 2 else if (ui.crashing) 3 else 0, transitionSpec = { fadeIn(tween(450, 150)) togetherWith fadeOut(tween(250)) }, contentAlignment = Alignment.BottomCenter, label = "bar") { m ->
-                            when (m) { 1 -> RideBar(host) { wake() }; 2 -> HoverBar(host) { wake() }; 3 -> CrashBar(host); else -> MainBar(host) { wake() } }
+                        AnimatedContent(if (ui.riding) 1 else if (ui.hovering) 2 else if (ui.crashing) 3 else if (ui.doorway) 4 else 0, transitionSpec = { fadeIn(tween(450, 150)) togetherWith fadeOut(tween(250)) }, contentAlignment = Alignment.BottomCenter, label = "bar") { m ->
+                            when (m) { 1 -> RideBar(host) { wake() }; 2 -> HoverBar(host) { wake() }; 3 -> CrashBar(host); 4 -> DoorBar(host) { wake() }; else -> MainBar(host) { wake() } }
                         }
                     }
                 }
@@ -298,7 +300,8 @@ private fun MainBar(host: Host, wake: () -> Unit) {
             }
             AnimatedVisibility(!ui.tray, enter = fadeIn(Motion.smooth()) + expandVertically(Motion.smooth()), exit = fadeOut(Motion.snappy()) + shrinkVertically(Motion.smooth())) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (ui.place != Place.ROOM) Action(Glyph.HOVER, "Bend time", false, Modifier.weight(1f)) { wake(); host.tick(1f); host.hover() }
+                    if (ui.place == Place.ROOM) Action(Glyph.DOOR, "Doorway", false, Modifier.weight(1f)) { wake(); host.tick(1f); host.openDoor() }
+                    else Action(Glyph.HOVER, "Bend time", false, Modifier.weight(1f)) { wake(); host.tick(1f); host.hover() }
                     Action(Glyph.CRASH, "Collide", false, Modifier.weight(1f)) { wake(); host.tick(1f); host.collide() }
                 }
             }
@@ -331,7 +334,7 @@ private fun Action(g: Glyph, label: String, strong: Boolean, modifier: Modifier 
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
         val c = if (strong) scheme.onPrimary else Color.White
-        GlyphIcon(g, c, 22.dp); Text(label, color = c, style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
+        if (!tight()) GlyphIcon(g, c, 22.dp); Text(label, color = c, style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
     }
 }
 
@@ -375,9 +378,9 @@ private fun RideBar(host: Host, wake: () -> Unit) {
             Action(Glyph.AGAIN, "Fall into this one", true) { wake(); host.tick(1f); host.fallAgain() }
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            Under(Glyph.AROUND, "Look back", false) { wake(); host.tick(0.7f); host.turnRound() }
+            Under(Glyph.AROUND, if (tight()) "Turn" else "Look back", false) { wake(); host.tick(0.7f); host.turnRound() }
             Under(Glyph.BURN, "Burn", true, ui.heat, hold = { host.burn(it); wake() })
-            Under(Glyph.HOME, "Pull me out", false) { host.tick(0.8f); host.leave() }
+            Under(Glyph.HOME, if (tight()) "Home" else "Pull me out", false) { host.tick(0.8f); host.leave() }
         }
     }
 }
@@ -386,7 +389,7 @@ private fun RideBar(host: Host, wake: () -> Unit) {
 private fun HoverBar(host: Host, wake: () -> Unit) {
     val ui = host.ui
     Row(verticalAlignment = Alignment.Bottom) {
-        Under(Glyph.RISE, "Slow down", false, hold = { host.rise(it); wake() })
+        Under(Glyph.RISE, if (tight()) "Slower" else "Slow down", false, hold = { host.rise(it); wake() })
         Under(Glyph.SINK, "Sink", true, ui.heat, hold = { host.sink(it); wake() })
         Under(Glyph.HOME, "Come up", false) { host.tick(0.8f); host.leave() }
     }
@@ -394,6 +397,15 @@ private fun HoverBar(host: Host, wake: () -> Unit) {
 
 @Composable
 private fun CrashBar(host: Host) = Action(Glyph.CLOSE, "Stop", false) { host.tick(0.8f); host.leave() }
+
+@Composable
+private fun DoorBar(host: Host, wake: () -> Unit) {
+    val ui = host.ui
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (!ui.away) Action(Glyph.CLOSE, "Close it", false) { host.tick(0.8f); host.leave() }
+        Action(Glyph.DOOR, if (ui.away) "Go home" else "Step through", !ui.gliding) { wake(); host.tick(1f); host.stepThrough() }
+    }
+}
 
 /** The way through the hole, drawn as a thread: in past two horizons to the ring, then up into a new universe or on through. */
 @Composable
@@ -544,7 +556,7 @@ private fun Tune(host: Host) {
         Text("Picture detail", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Auto" to null, "Cooler" to 0.40f, "Sharp" to 0.74f, "Full" to 1f).forEach { (n, v) -> Chip(n, ui.detail == v) { host.tick(); ui.detail = v; touch() } } }
         Text(
-            "Light paths: Kerr's equations, solved for every pixel.\nSky: NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. Stars: HYG database by David Nash, CC BY-SA 4.0.\nInside: the paths you fall along are real solutions, both horizons, the ring and the way out included. Most physicists expect a real hole to be wrecked in there, so nobody could make the trip. What the other universes look like is made up.\nBend time: the clocks are exact. The picture of the sky is magnified and dimmed so you can look at it.\nCollide: the spiral and the ringing follow Einstein's equations. The light is bent by both holes, close to right until the last turn. The ripples are drawn many billions of times too strong.",
+            "Light paths: Kerr's equations, solved for every pixel.\nSky: NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. Stars: HYG database by David Nash, CC BY-SA 4.0.\nInside: the paths you fall along are real solutions, both horizons, the ring and the way out included. Most physicists expect a real hole to be wrecked in there, so nobody could make the trip. What the other universes look like is made up.\nBend time: the clocks are exact. The picture of the sky is magnified and dimmed so you can look at it.\nCollide: the spiral and the ringing follow Einstein's equations. The light is bent by both holes, close to right until the last turn. The ripples are drawn many billions of times too strong.\nDoorway: a wormhole from Einstein's equations, with its light paths worked out exactly. Holding one open would take a kind of matter nobody has ever found. The places behind it are made up.",
             style = MaterialTheme.typography.bodySmall, color = Color(0x99FFFFFF), modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
         )
     }

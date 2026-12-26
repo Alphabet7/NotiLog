@@ -42,7 +42,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     val hover = Hover()
     val crash = Crash()
     /** Something is going on that the usual controls would spoil. */
-    val busy get() = ride.on || hover.on || crash.on
+    val busy get() = ride.on || hover.on || crash.on || door.on
+    val door = Door()
     private val skies = Skies(programs)
     val eyeSpot = EyeSpot()
 
@@ -129,6 +130,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     fun drag(dx: Double, dy: Double) {
         if (ride.on) { ride.drag(dx, dy); return }
         if (hover.on) { hover.drag(dx, dy); return }
+        if (door.on) return
         when (place) {
             Place.SPACE -> {
                 val now = SystemClock.elapsedRealtimeNanos(); val dt = ((now - lastDrag) / 1e9).coerceIn(0.004, 0.1); lastDrag = now
@@ -146,6 +148,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     fun pinch(k: Double) {
         if (ride.on) { ride.zoom(k); return }
         if (hover.on) { hover.zoom(k); return }
+        if (door.on) { door.scale(k); return }
         when (place) { Place.SPACE -> distTo = (distTo / k).coerceIn(4.5, 140.0); Place.GLASS -> glassScale = (glassScale * k).coerceIn(0.5, 2.2); Place.ROOM -> controls.massScale = (controls.massScale * k).coerceIn(0.35, 3.0) }
     }
     fun turn(t: Double) { if (place == Place.SPACE) rollTo += t else twist += t }
@@ -169,6 +172,10 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     fun endRide() { if (ride.on) { ride.stop(); axes = rideAxes; fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 90.0; distTo = 46.0 } } }
     fun endHover() { if (hover.on) { hover.stop(); fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 60.0; distTo = 46.0 } } }
     fun today() { hover.reset(); fade = 1.0; keep = false }
+    /** Opens a doorway in the room, two metres ahead. The hole waits where it is. */
+    fun openDoor() { if (!busy && place == Place.ROOM && roomFrame.fresh) { door.begin(roomFrame.pos, roomFrame.axes.c, roomFrame.floorY); feeder.clear(); doorEpoch = roomFrame.epoch; fade = 0.6; keep = false;} }
+    fun closeDoor() { if (door.on) { door.stop(); fade = 1.0; keep = false; hole = null; settled = roomFrame.tracking } }
+    private var doorEpoch = 0
     /** Straight into the next hole, in whatever universe this is. */
     fun fallAgain() { if (ride.on) { ride.again(look.spin); fade = 1.0; keep = false } }
     fun startDevour() { if (devourRun == 0.0) devourRun = 0.0001 }
@@ -197,7 +204,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
         try {
             programs.forget()
-            broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; room?.forget(); skies.forget(); galaxy = null; pbo = 0; pboWait = -1
+            broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; room?.forget(); skies.forget(); galaxy = null; pathTex = 0; doorLow = null; doorPic = null; pbo = 0; pboWait = -1
             stats.renderer = (GLES30.glGetString(GLES30.GL_RENDERER) ?: "?") + " · " + (GLES30.glGetString(GLES30.GL_VERSION) ?: "?")
             Log.i(TAG, "GPU ${stats.renderer}")
             // The emulator's software renderer falls over on this much maths and takes the whole emulator with it.
@@ -216,7 +223,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             val a = IntArray(1); GLES30.glGenVertexArrays(1, a, 0); dustVao = a[0]
             programs["trace"]; programs["taa"]; programs["down"]; programs["up"]; programs["comp"]
             Gl.drainErrors("set-up")
-            programs.warmUp(listOf("sim", "field", "splat", "debris", "camera", "traceRoom", "compRoom", "pano", "traceWorlds", "compWorlds", "inner", "cosmos", "world", "merge", "compAge", "galaxy", "mergeRoom", "compGlass", "dust", "compRoomWorlds"))
+            programs.warmUp(listOf("sim", "field", "splat", "debris", "camera", "traceRoom", "compRoom", "pano", "traceWorlds", "compWorlds", "inner", "cosmos", "world", "merge", "compAge", "galaxy", "mergeRoom", "compGlass", "dust", "compRoomWorlds", "doorLow", "door"))
         } catch (e: Throwable) { fail(e) }
     }
 
@@ -309,6 +316,9 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             deep = ride.inner
         } else if (hover.on) {
             if (!hover.step(eye, dt, look.spin, aspect, tiltX, tiltY)) { dist = eye.r.coerceAtLeast(20.0); distTo = 46.0; az = eye.phi; roll = 0.0; rollTo = 0.35; inc = kotlin.math.acos(eye.mu); vAz = 0.0; vInc = 0.0; fade = 1.0; keep = false; placeSpace(dt, aspect) }
+        } else if (door.on) {
+            if (inRoom) { picture(dt); return }
+            placeSpace(dt, aspect)
         } else when {
             inRoom -> placeRoom(dt)
             place == Place.GLASS -> placeGlass(dt)
@@ -415,7 +425,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         if (place == Place.GLASS && !ride.on) drawDust()
         quality.end()
         if (inRoom && !ride.on && !crash.on && dv <= 0.0) growPano()
-        if (ride.on) skies.prepare(ride.worlds)
+        if (ride.on) skies.prepare(ride.worlds) else if (inRoom && !busy) skies.prepare(arrayOf(door.next.sky))
         if (frame % 240 == 1) Gl.drainErrors("frame $frame")
         if (!firstFrame && frame > 2) firstFrame = true
     }
@@ -661,6 +671,78 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val f = roomFrame
         p.tex("uCamTex", camTex!!.color[0])
         p.m3("uToView", (axes * f.axes).t().gl()); p.f("uViewProj", f.p00.toFloat(), f.p11.toFloat(), f.p02.toFloat(), f.p12.toFloat()); p.m3("uNdcToTex", f.ndcToTex.gl()); p.m3("uToWorld", axes.t().gl())
+    }
+
+    // ------------------------------------------------------------------ the doorway
+
+    private var pathTex = 0; private val pathBuf = java.nio.ByteBuffer.allocateDirect(Door.N * 2 * 16).order(ByteOrder.nativeOrder()).asFloatBuffer()
+    private var doorLow: Target? = null; private var doorPic: Target? = null
+
+    /** The room with a doorway in it, or the far side with your room in it: one pass at full size, a small copy for the glow. */
+    private fun picture(dt: Double) {
+        val f = roomFrame; val door = door
+        if (f.epoch != doorEpoch) { doorEpoch = f.epoch; door.follow(f.pos); panoStale = true }
+        door.step(dt, f.pos, f.floorY)
+        // the room code speaks the hole's language: here its axes are the room's own and its unit is a metre
+        val oldAxes = axes; val oldUnit = unitM; val oldHole = hole
+        axes = M3.I; unitM = 1.0; hole = door.centre
+        val here = door.here; eye.pos = here; roomRays(f)
+        envR = max(3.0, (door.rel.len) * 1.5); door.trace(envR)
+        lookFor = 0; holeR = 0f
+        quality.begin()
+        if (pathTex == 0) {
+            pathTex = Gl.newTexture(); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, pathTex)
+            GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA32F, Door.N, 2, 0, GLES30.GL_RGBA, GLES30.GL_FLOAT, null)
+            Gl.filter(GLES30.GL_TEXTURE_2D, GLES30.GL_NEAREST, GLES30.GL_NEAREST)
+        }
+        pathBuf.clear(); pathBuf.put(door.paths); pathBuf.position(0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, pathTex); GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
+        GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, Door.N, 2, GLES30.GL_RGBA, GLES30.GL_FLOAT, pathBuf)
+
+        val lw = down[0].w; val lh = down[0].h
+        val low = doorLow?.takeIf { it.w == lw && it.h == lh } ?: Target(Gl.texture(lw, lh, "16F")).also { doorLow?.delete(); doorLow = it }
+        low.bind(); val p = programs["doorLow"].use(); doorUniforms(p, lw, lh); Gl.drawQuad()
+        val d = programs["down"]; var src = low.color[0]
+        for (i in down.indices) { down[i].bind(); d.use(); d.tex("uSrc", src); d.f("uPx", 1f / src.w, 1f / src.h); d.f("uFirst", if (i == 0) 1f else 0f); Gl.drawQuad(); src = down[i].color[0] }
+        val u = programs["up"]
+        for (i in up.indices.reversed()) { up[i].bind(); u.use(); u.tex("uSrc", src); u.tex("uHi", down[i].color[0]); u.f("uPx", 1f / src.w, 1f / src.h); u.f("uMix", 0.62f); Gl.drawQuad(); src = up[i].color[0] }
+
+        // a phone that can't keep up draws it smaller and stretches it
+        val k = (quality.scale * 1.7f).coerceIn(0.45f, 1f)
+        val small = if (k > 0.97f) null else { val dw = (w * k).toInt(); val dh = (h * k).toInt(); doorPic?.takeIf { it.w == dw && it.h == dh } ?: Target(Gl.texture(dw, dh, if (hdrSurface) "16F" else "8")).also { doorPic?.delete(); doorPic = it } }
+        if (small != null) small.bind() else { GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0); GLES30.glViewport(0, 0, w, h); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT) }
+        val c = programs["door"].use(); doorUniforms(c, small?.w ?: w, small?.h ?: h)
+        val hdr = if (hdrSurface) headroom.coerceIn(1f, 6f) else 1f
+        c.tex("uBloom", src); c.f("uBloomGain", 0.13f); c.f("uGrain", (clock % 10).toFloat()); c.f("uHdrMax", hdr); c.f("uHdrOut", if (hdrSurface) 1f else 0f)
+        c.f("uExposure", (smooth(0.0, 0.7, intro) * (if (hdr > 1.05f) 0.85 else 1.0)).toFloat()); c.f("uFlash", 0f, 0f, 0f, smooth(0.0, 1.0, fade).toFloat())
+        Gl.drawQuad()
+        if (small != null) {
+            GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, small.fbo); GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, 0)
+            GLES30.glBlitFramebuffer(0, 0, small.w, small.h, 0, 0, w, h, GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_LINEAR); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+        }
+        quality.end()
+        growPano()
+        axes = oldAxes; unitM = oldUnit; hole = oldHole; keep = false
+        if (frame % 240 == 1) Gl.drainErrors("door $frame")
+    }
+
+    private fun doorUniforms(c: Program, ow: Int, oh: Int) {
+        val s = door.place; val u = s.sky; val yaw = door.yaw
+        rays(c); c.tex("uNoise", noise); c.tex("uPlanck", look.planck)
+        c.tex("uMilky", GLES30.GL_TEXTURE_CUBE_MAP, milky); c.tex("uStars", GLES30.GL_TEXTURE_2D_ARRAY, stars); c.m3("uSkyRot", skyRot.t().gl())
+        c.f("uStarGain", 1.25f); c.f("uMilkyGain", 2.4f); c.f("uStarSize", (oh / 2400f).coerceIn(0.85f, 1.35f)); c.f("uOutSize", ow.toFloat(), oh.toFloat())
+        roomUniforms(c, 0.0)
+        c.v("uCamPos", if (door.side == 0) eye.pos else V3.ZERO)
+        c.f("uLive", if (door.side == 0) 1f else 0f); c.f("uRoomDim", max(controls.dim, 0.80).toFloat()); c.f("uRoomLight", 0.34f); c.f("uRoomTemp", s.lamp.toFloat()); c.f("uHoleDist", (door.rel.len - door.radius).coerceAtLeast(0.05).toFloat())
+        // every sky slot has to hold something, or some drivers draw nothing at all
+        for (i in 0..3) { c.tex(SKY[i], GLES30.GL_TEXTURE_CUBE_MAP, if (i == 3) skies.sky(u) else milky); c.m3(ROT[i], (s.tilt.t() * yaw.t()).gl()); c.f(STAR[i], u.stars.x.toFloat(), u.stars.y.toFloat(), u.stars.z.toFloat(), if (i == 0) 1f else 0f) }
+        c.tex("uMap", GLES30.GL_TEXTURE_CUBE_MAP, if (u.world >= 0) skies.map(u) else milky)
+        val at = (yaw * s.at).unit(); val pole = (yaw * s.pole).unit(); val x = (pole cross V3(0.3, 0.9, 0.1)).unit(); val y = pole cross x
+        c.i("uObjIn", 3); c.i("uObjKind", max(u.world, 0)); c.f("uObj", at.x.toFloat(), at.y.toFloat(), at.z.toFloat(), s.size.toFloat()); c.v("uObjPole", pole)
+        c.m3("uObjRot", (M3.rot(V3.Z, clock * 0.004) * M3(x, y, pole).t()).gl()); c.v("uSunDir", (yaw * s.sun).unit()); c.v("uSunCol", s.sunCol); c.f("uSunSize", s.sunSize.toFloat()); c.f("uClock", (clock % 3600).toFloat()); c.f("uObjFade", 1f)
+        c.tex("uPaths", GLES30.GL_TEXTURE_2D, pathTex); c.f("uTurnAt", door.turnAt.toFloat()); c.v("uDoorPos", eye.pos); c.f("uDoorR", door.radius.toFloat()); c.f("uDoorFar", Door.FAR.toFloat()); c.f("uWallR", envR.toFloat()); c.f("uSideNow", door.side.toFloat())
+        c.f("uLakeH", door.above.toFloat()); c.f("uRipple", door.ripple.toFloat()); c.f("uSkyGain", (1.45 * s.gain).toFloat()); c.v("uWaterCol", s.water); c.v("uHazeCol", s.haze)
+        c.m3("uToHole", M3.I.gl()); c.f("uPerM", 1f)
     }
 
     // ------------------------------------------------------------------ two holes

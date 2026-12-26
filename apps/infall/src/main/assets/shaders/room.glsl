@@ -13,7 +13,13 @@ uniform float uRoomDim, uRoomLight, uRoomTemp, uDevour, uHdrRoom;
 
 vec3 toLin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 
+#ifdef DOOR
+uniform float uLive;                       // 0 = you've stepped out: the room is only remembered
+#endif
 vec2 camUv(vec3 d, out float ok) {
+#ifdef DOOR
+    if (uLive < 0.5) { ok = 0.0; return vec2(0.5); }
+#endif
     vec3 v = uToView * d;
     if (v.z > -0.05) { ok = 0.0; return vec2(0.5); }
     vec2 ndc = v.xy * uViewProj.xy / -v.z - uViewProj.zw;

@@ -67,7 +67,7 @@ class Sound(private val engine: Engine) {
         val gasL = Band(260.0, 1.2); val gasR = Band(310.0, 1.2); val tearB = Band(900.0, 0.9)
         val lines = arrayOf(Echo(3527), Echo(4621), Echo(5879), Echo(7103)); val damp = DoubleArray(4)
         val fall = DoubleArray(7); val pad = DoubleArray(10); val key = CHORDS[0].copyOf(); var shep = 0.0; var fallSign = 1.0
-        val jet = Low(420.0); val jetB = Band(1300.0, 0.7); var burn = 0.0; val bowl = DoubleArray(5); var bowlG = 0.0; var wave = 0.0; var waveF = 30.0; var waveG = 0.0; var tick = 0.0; var tickG = 0.0; var tickF = 1.0; var tickEnv = 0.0; var white = 0.0
+        val jet = Low(420.0); val jetB = Band(1300.0, 0.7); var burn = 0.0; val bowl = DoubleArray(5); var bowlG = 0.0; var wave = 0.0; var waveF = 30.0; var waveG = 0.0; var sweep = 0.0; var tick = 0.0; var tickG = 0.0; var tickF = 1.0; var tickEnv = 0.0; var white = 0.0
         val crk = DoubleArray(6); val crkF = DoubleArray(6)
         var gain = 0.0; var drone = 0.0; var gas = 0.0; var tear = 0.0; var fallG = 0.0; var padG = 0.0; var hush = 1.0; var near = 0.0; var orbit = 0.0
         var hitEnv = 0.0; var hitKind = 0; var hitT = 0.0; var t = 0.0
@@ -75,20 +75,20 @@ class Sound(private val engine: Engine) {
             track.play()
             while (running) {
                 val e = engine; val r = e.ride; val spin = e.look.spin
-                val h = e.hover; val c = e.crash; val hov = h.on
+                val h = e.hover; val c = e.crash; val dr = e.door; val hov = h.on
                 val inside = r.leg == Flight.Leg.INSIDE; val ring = r.leg == Flight.Leg.RING; val out_ = r.leg == Flight.Leg.OUT; val other = r.leg == Flight.Leg.BEYOND || r.leg == Flight.Leg.THROUGH
-                val chord = CHORDS[(when { r.leg == Flight.Leg.THROUGH -> r.worlds[2].sky; r.on && (other || out_) -> r.worlds[3].sky; else -> 0 }).coerceIn(0, 4)]
+                val chord = CHORDS[(when { r.leg == Flight.Leg.THROUGH -> r.worlds[2].sky; r.on && (other || out_) -> r.worlds[3].sky; dr.on -> dr.place.sky.sky; else -> 0 }).coerceIn(0, 4)]
                 for (n in 0 until 10) key[n] += (chord[n] - key[n]) * 0.02
                 val dist = if (hov) 5.0 else if (r.on) abs(r.radius) else 22.0 / max(e.holeR.toDouble() * 4.2, 0.12)
                 val tNear = (14.0 / (dist + 8)).coerceIn(0.15, 1.3)
-                val tDrone = when { other -> 0.10; inside || out_ -> 0.16; ring -> 0.22; hov -> 0.30 * (1 - smooth(13.0, 16.0, h.age)) + 0.05; c.on -> 0.20; else -> 0.42 * (0.7 + 0.5 * tNear) }
-                val tGas = if (other || inside || ring || out_) 0.02 else if (hov) 0.05 * h.gas else 0.75 * tNear * (1 + 1.4 * e.feeder.out.flare) * e.look.gas.coerceIn(0.2, 1.5)
+                val tDrone = when { other -> 0.10; inside || out_ -> 0.16; ring -> 0.22; dr.on -> 0.07; hov -> 0.30 * (1 - smooth(13.0, 16.0, h.age)) + 0.05; c.on -> 0.20; else -> 0.42 * (0.7 + 0.5 * tNear) }
+                val tGas = if (other || inside || ring || out_ || dr.on) 0.02 else if (hov) 0.05 * h.gas else 0.75 * tNear * (1 + 1.4 * e.feeder.out.flare) * e.look.gas.coerceIn(0.2, 1.5)
                 val tTear = e.feeder.out.tearing.toDouble()
                 val tFall = if (r.leg == Flight.Leg.FALL) 0.05 + 0.24 * r.depth else if (inside) 0.10 else if (out_) 0.20 else if (h.phase == Hover.Phase.DOWN) 0.12 else 0.0
                 fallSign = if (out_) -1.4 else 1.0
-                val tPad = if (other) (if (r.arrived) 0.55 else 0.40) else if (out_) 0.10 + 0.25 * (r.along - 3).coerceIn(0.0, 1.0) else if (hov) 0.30 * smooth(4.0, 9.0, h.age) * (1 - smooth(12.5, 14.6, h.age)) + 0.6 * h.white else 0.0
+                val tPad = if (other) (if (r.arrived) 0.55 else 0.40) else if (out_) 0.10 + 0.25 * (r.along - 3).coerceIn(0.0, 1.0) else if (dr.on) (if (dr.side == 1) 0.50 else 0.07 + 0.33 * dr.near * dr.near) else if (hov) 0.30 * smooth(4.0, 9.0, h.age) * (1 - smooth(12.5, 14.6, h.age)) + 0.6 * h.white else 0.0
                 val tBowl = if (ring) 0.10 + 0.22 * (1 - abs(r.radius) / 0.5).coerceIn(0.0, 1.0) else if (r.leg == Flight.Leg.THROUGH) 0.08 * exp(r.radius) else 0.0
-                val tBurn = r.heat; val tWaveF = if (c.on) c.tone else 30.0; val tWaveG = if (c.on) 0.10 + 0.75 * c.loud.pow(0.55) else 0.0
+                val tBurn = r.heat; val tWaveF = if (c.on) c.tone else 30.0; val tSweep = if (c.on) c.sweep else 0.0; val tWaveG = if (c.on) 0.10 + 0.75 * c.loud.pow(0.55) else 0.0
                 val tTick = if (h.phase == Hover.Phase.STILL || h.phase == Hover.Phase.DOWN) 0.35 * (1 - smooth(13.5, 15.0, h.age)) else 0.0; val tTickF = (1.0 + 5.2 * h.rate.coerceIn(0.0, 22.0)).pow(1.15); val tWhite = if (hov) h.white * 0.5 else 0.0
                 val tHush = if (inside || out_) 0.30 else 1.0
                 val om = Kerr.orbitSpeed(Kerr.isco(spin), spin) * e.controls.pace / (2 * PI)
@@ -100,7 +100,7 @@ class Sound(private val engine: Engine) {
                     gain += (want - gain) * 0.0002; drone += (tDrone - drone) * k; gas += (tGas - gas) * k; tear += (tTear - tear) * 0.0004
                     fallG += (tFall - fallG) * k; padG += (tPad - padG) * k * 0.7; hush += (tHush - hush) * 0.0001; near += (tNear - near) * k
                     t += 1.0 / RATE; orbit += om / RATE; if (orbit > 1) orbit -= 1.0
-                    burn += (tBurn - burn) * 0.0004; bowlG += (tBowl - bowlG) * k; waveF += (tWaveF - waveF) * 0.0006; waveG += (tWaveG - waveG) * 0.0005; tickG += (tTick - tickG) * k * 2; tickF += (tTickF - tickF) * 0.0002; white += (tWhite - white) * k
+                    burn += (tBurn - burn) * 0.0004; bowlG += (tBowl - bowlG) * k; waveF += (tWaveF - waveF) * 0.0006; waveG += (tWaveG - waveG) * 0.0005; sweep += (tSweep - sweep) * 0.002; tickG += (tTick - tickG) * k * 2; tickF += (tTickF - tickF) * 0.0002; white += (tWhite - white) * k
                     // --- the hum: slightly detuned partials that beat against each other
                     var s = 0.0
                     for (n in 0 until 6) { val f = base * PARTIAL[n] * (1 + 0.0015 * sin(t * (0.11 + n * 0.07) * 2 * PI)); ph[n] += f / RATE; if (ph[n] > 1) ph[n] -= 1.0; s += sin(ph[n] * 2 * PI) * LOUD[n] }
@@ -135,7 +135,7 @@ class Sound(private val engine: Engine) {
                     // --- the ring: struck glass that never stops sounding
                     if (bowlG > 0.0005) for (n in 0 until 5) { bowl[n] += BOWL[n] / RATE; if (bowl[n] > 1) bowl[n] -= 1.0; val v = sin(bowl[n] * 2 * PI) * (0.45 + 0.55 * sin(t * (0.21 + n * 0.13) * 2 * PI + n)) * bowlG * 0.42 / (1 + n * 0.35); if (n % 2 == 0) pl += v else pr += v; pl += v * 0.3; pr += v * 0.3 }
                     // --- the waves themselves, with overtones a small speaker can play
-                    if (waveG > 0.0005) { wave += waveF / RATE; if (wave > 1) wave -= 1.0; val w0 = wave * 2 * PI; val v = (sin(w0) * 0.62 + sin(w0 * 2) * 0.30 + sin(w0 * 4) * 0.17 + sin(w0 * 6) * 0.08) * waveG; pl += v; pr += v }
+                    if (waveG > 0.0005) { wave += waveF / RATE; if (wave > 1) wave -= 1.0; val w0 = wave * 2 * PI; val deep = (70 / waveF).coerceIn(0.0, 1.6); val v = (sin(w0) * 0.50 + sin(w0 * 2) * 0.30 + sin(w0 * 4) * 0.24 + sin(w0 * 8) * 0.20 * deep + sin(w0 * 11) * 0.12 * deep) * waveG * (0.62 + 0.38 * sweep); pl += v * (1 + 0.25 * sweep); pr += v * (1 - 0.25 * sweep) }
                     // --- home's clock: ticks that run together into a shimmer as time out there races away
                     if (tickG > 0.0005) {
                         tick += tickF / RATE; if (tick > 1) { tick -= 1.0; tickEnv = 1.0 }

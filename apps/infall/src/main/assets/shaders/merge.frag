@@ -65,7 +65,7 @@ void main() {
 
     vec3 x = uCamPos, v = dir; float M = uM1 + uM2, R0 = max(2.6 * uSep, 42.0 * M) + 8.0;
     float d0 = dot(x, v), disc0 = d0 * d0 - dot(x, x) + R0 * R0;
-    vec3 col = vec3(0.0); float t = 1.0; bool out_ = false, hit = false;
+    vec3 col = vec3(0.0); float t = 1.0; bool out_ = false, hit = false; int crossed = 0;
     if (dot(x, x) > R0 * R0) { if (disc0 > 0.0 && d0 < 0.0) x += v * (-d0 - sqrt(disc0)); else out_ = true; }
     float jit = fract(ign(gl_FragCoord.xy) + uJitter);
     for (int i = 0; i < MAX_STEPS && !out_; i++) {
@@ -80,14 +80,16 @@ void main() {
         if (x.z * nx.z < 0.0 && t > 0.01) {
             float s = x.z / (x.z - nx.z); vec3 p = x + (nx - x) * s, pv = mix(v, nv, s); p.z = 0.0;
             float rc = length(p.xy);
+            // light that has gone right round a hole makes rings thinner than a pixel: soften them instead of letting them sparkle
+            float soft = crossed > 1 ? 0.30 : 1.0; crossed++;
             vec4 c = vec4(0.0);
-            if (uGasR.x > 0.0) { c = sheet(p, pv, uP1, uV1, uM1, 4.3 * uM1, uGasR.x, uGas, uTemp, 0.0); col += t * c.rgb; t *= 1.0 - c.a; }
-            if (uGasR.y > 0.0) { c = sheet(p, pv, uP2, uV2, uM2, 4.3 * uM2, uGasR.y, uGas, uTemp2, 2.0); col += t * c.rgb; t *= 1.0 - c.a; }
+            if (uGasR.x > 0.0) { c = sheet(p, pv, uP1, uV1, uM1, 4.3 * uM1, uGasR.x, uGas, uTemp, 0.0); col += t * soft * c.rgb; t *= 1.0 - c.a; }
+            if (uGasR.y > 0.0) { c = sheet(p, pv, uP2, uV2, uM2, 4.3 * uM2, uGasR.y, uGas, uTemp2, 2.0); col += t * soft * c.rgb; t *= 1.0 - c.a; }
             // the shared disc, with the pair's spiral arms wound through it
             float arm = 0.62 + 0.75 * pow(0.5 + 0.5 * cos(2.0 * (atan(p.y, p.x) - orbitPhase(uTau)) + 5.5 * log(rc / max(uSep, 1.5) + 0.2)), 2.0);
             float hot = exp(-pow((rc - uShock) / (1.6 + 0.10 * uShock), 2.0)) * step(0.1, uShock);
             c = sheet(p, pv, vec3(0.0), vec3(0.0), M, uGasR.z, 24.0 * M, uGas * arm * 0.8, uTemp * (0.86 + 0.9 * hot), 4.0);
-            c.rgb *= 1.0 + 5.0 * hot; col += t * c.rgb; t *= 1.0 - c.a;
+            c.rgb *= 1.0 + 5.0 * hot; col += t * soft * c.rgb; t *= 1.0 - c.a;
         }
         x = nx; v = nv;
         if (dot(x, x) > R0 * R0 && dot(x, v) > 0.0) out_ = true;

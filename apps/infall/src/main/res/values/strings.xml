@@ -30,4 +30,9 @@
     <string name="cr_wave">Space itself is rippling. Waves like these reach Earth every week, far too faint to see. These are turned up.</string>
     <string name="cr_room">Your room is rippling because space is. Real waves like these pass through you every week, far too faint to feel.</string>
     <string name="cr_end">One hole now, and lighter than the two were. What\'s missing left as waves.</string>
+
+    <string name="dr_open">It\'s a ball, not a hole in a wall. Walk around it, then walk straight in.</string>
+    <string name="dr_through">You\'re standing in it. Look around, then turn back: that ball is your room.</string>
+    <string name="dr_home">Home. Open another one and it leads somewhere else.</string>
+    <string name="dr_made">Light bends round a doorway like this exactly this way. The lake and the sky are made up.</string>
 </resources>

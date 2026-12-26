@@ -178,7 +178,7 @@ class Hover {
         }
         /** "4.6 billion years" */
         fun years(l: Double): String {
-            if (l < -0.4) { val d = 10.0.pow(l) * 365.25; return if (d < 1.0 / 24) "a moment" else if (d < 2) "${max(1, (d * 24).toInt())} hours" else "${d.toInt()} days" }
+            if (l < -0.4) { val d = 10.0.pow(l) * 365.25; return if (d < 1.0 / 24) (d * 86400).toInt().let { "%d:%02d".format(it / 60, it % 60) } else if (d < 2) "${max(1, (d * 24).toInt())} hours" else "${d.toInt()} days" }
             if (l < 3) { val y = 10.0.pow(l); return if (y < 1.5) "1 year" else "${y.toInt()} years" }
             val (div, name) = when { l < 6 -> 3 to "thousand"; l < 9 -> 6 to "million"; l < 12 -> 9 to "billion"; l < 15 -> 12 to "trillion"; else -> return "10" + sup(l.toInt()) + " years" }
             val v = 10.0.pow(l - div); return (if (v < 10) "%.1f".format(java.util.Locale.US, v) else "${v.toInt()}") + " $name years"

@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         when (intent.getStringExtra("act")) {
             "ring", "other" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); fall(); pilot(intent.getStringExtra("act") == "ring") }
             "hover" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); hover(); while (ui.hovering && !ui.deepEnough) delay(50); sink(true) }
+            "door", "far" -> lifecycleScope.launch { while (!engine.roomTracking) delay(50); delay(2500); openDoor(); if (intent.getStringExtra("act") == "far") { delay(300); while (!ui.away) { delay(1500); stepThrough() } } }
             "crash" -> lifecycleScope.launch { while (!(engine.firstFrame && (ui.place != Place.ROOM || engine.roomTracking))) delay(50); collide() }
             "fall" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); fall() }
             "star" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); throwIn(Morsel.STAR, 0.72f, 0.80f, null, null) }
@@ -146,7 +147,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
                     "heat ${stats.heat} · screen ${"%.1f".format(engine.headroom)}× white${if (engine.hdrSurface) " (HDR)" else ""}${if (ui.place == Place.GLASS) if (engine.eyeSpot.seen) " · eyes followed" else " · tilt" else ""}${if (ui.place == Place.ROOM) if (room?.walkable == true) " · walking" else " · turning" else ""}\n${stats.renderer}"
                 roomNote()
             }
-            if (chatty && n % 25 == 0) Log.i(TAG, "stats fps=${stats.fps} gpu=${stats.gpuMs} scale=${stats.scale} size=${stats.width}x${stats.height} place=${ui.place} leg=${engine.ride.leg} r=${engine.ride.radius} way=${engine.ride.me.way} hov=${engine.hover.phase} age=${engine.hover.age} tau=${if (engine.crash.on) engine.crash.tau else 0.0} swallowed=${engine.feeder.out.swallowed} flare=${engine.feeder.out.flare} devour=${engine.devour} ${engine.bearings}")
+            if (chatty && n % 25 == 0) Log.i(TAG, "stats fps=${stats.fps} gpu=${stats.gpuMs} scale=${stats.scale} size=${stats.width}x${stats.height} place=${ui.place} leg=${engine.ride.leg} r=${engine.ride.radius} way=${engine.ride.me.way} hov=${engine.hover.phase} age=${engine.hover.age} door=${if (engine.door.on) "${engine.door.side} ${engine.door.rel.len}" else "-"} tau=${if (engine.crash.on) engine.crash.tau else 0.0} swallowed=${engine.feeder.out.swallowed} flare=${engine.feeder.out.flare} devour=${engine.devour} ${engine.bearings}")
         }
     }
 
@@ -157,7 +158,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     private fun now() {
         val r = engine.ride; val h = engine.hover; val c = engine.crash
         ui.caption = when {
-            ui.riding -> r.caption; ui.hovering && h.on -> h.caption; ui.crashing && c.on -> c.caption
+            ui.riding -> r.caption; ui.hovering && h.on -> h.caption; ui.crashing && c.on -> c.caption; ui.doorway -> engine.door.caption
             still != 0 && SystemClock.elapsedRealtime() < stillTill -> still
             else -> 0
         }
@@ -195,13 +196,21 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
                 ui.stage = when (h.phase) { Hover.Phase.DOWN -> "Going down"; Hover.Phase.UP -> "Coming up"; Hover.Phase.GONE -> "The end"; else -> "At the edge" }
             }
         }
+        if (ui.doorway) {
+            val d = engine.door
+            if (!d.on) { if (doorSince++ > 20) { ui.doorway = false; ui.away = false; awake() } }
+            else {
+                doorSince = 0; ui.away = d.side == 1; ui.gliding = d.gliding; ui.stage = if (ui.away) d.place.sky.name else "A doorway"
+                while (true) when (d.events.poll() ?: break) { 1 -> { touch.swell(1300, 0.9f); sound.hit(5) }; 2 -> { touch.swell(900, 0.7f); sound.hit(1) } }
+            }
+        }
         if (ui.crashing) ui.stage = if (c.tau > 0) "Two black holes" else "One black hole"
     }
-    private var hoverBegan = false
+    private var hoverBegan = false; private var doorSince = 0
 
     private var roomSince = 0L; private var told = 0
     private fun roomNote() {
-        if (ui.place != Place.ROOM || !ui.cameraAllowed) { ui.roomNote = null; ui.roomReady = false; return }
+        if (ui.place != Place.ROOM || !ui.cameraAllowed || ui.doorway) { ui.roomNote = null; ui.roomReady = false; return }
         val track = engine.roomTracking; ui.roomReady = track
         val now = SystemClock.elapsedRealtime()
         if (track && told == 0) { told = 1; roomSince = now }
@@ -296,7 +305,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     override fun hover() {
         if (ui.busy) return
         if (ui.place != Place.SPACE) go(Place.SPACE)
-        ui.hovering = true; hoverBegan = false; calm(); ui.stage = "Going down"; ui.myClock = "0:00"; ui.homeClock = "A moment"; ui.rate = ""; ui.deepEnough = false; ui.ahead = null
+        ui.hovering = true; hoverBegan = false; calm(); ui.stage = "Going down"; ui.myClock = "0:00"; ui.homeClock = "0:00"; ui.rate = ""; ui.deepEnough = false; ui.ahead = null
         view?.queueEvent { engine.beginHover() }; touch.swell(1200, 0.6f); awake()
     }
     override fun sink(on: Boolean) { engine.hover.sinking = on && ui.hovering; if (on) touch.tick(0.8f) }
@@ -310,8 +319,18 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         view?.queueEvent { engine.healRoom(); engine.beginCrash() }; touch.swell(900, 0.5f); awake()
     }
 
+    override fun openDoor() {
+        if (ui.busy || ui.place != Place.ROOM) return
+        ui.doorway = true; ui.away = false; doorSince = -40; calm(); ui.stage = "A doorway"
+        view?.queueEvent { engine.healRoom(); engine.openDoor() }; touch.swell(1500, 0.6f); sound.hit(3); awake()
+    }
+    override fun stepThrough() { if (ui.doorway) view?.queueEvent { engine.door.glide() } }
+
     override fun leave() {
         when {
+            // from the far side back takes you home first
+            ui.doorway && ui.away && !ui.gliding -> stepThrough()
+            ui.doorway -> { ui.doorway = false; ui.away = false; sound.hit(1); view?.queueEvent { engine.closeDoor() }; awake() }
             ui.riding -> comeHome()
             ui.hovering -> { val h = engine.hover; h.sinking = false; if (h.phase == Hover.Phase.UP || h.phase == Hover.Phase.GONE) view?.queueEvent { engine.endHover() } else view?.queueEvent { h.up() } }
             ui.crashing -> { ui.crashing = false; touch.tick(); view?.queueEvent { engine.endCrash() }; awake() }

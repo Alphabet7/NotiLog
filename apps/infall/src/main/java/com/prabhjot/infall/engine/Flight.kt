@@ -110,7 +110,7 @@ class Flight {
         idle = 0.0; swing = 0.0
     }
     /** Points the view sideways, towards the other way out (test runs only). */
-    fun aimAcross() { f = V3(0.25, 0.0, -1.0).unit(); u = (V3(0.0, -1.0, 0.0)).let { (it - f * (it dot f)).unit() }; idle = 0.0 }
+    fun aimAcross() { f = V3(-1.0, 0.0, 0.05).unit(); u = (V3(0.0, -1.0, 0.0)).let { (it - f * (it dot f)).unit() }; idle = 0.0 }
     fun turnRound() { swing = Math.PI; idle = -5.0 }
     fun zoom(k: Double) { zoomTo = (zoomTo * k).coerceIn(0.7, 2.6) }
     private var zoomTo = 1.0; private var zoom = 1.0
@@ -279,7 +279,10 @@ class Flight {
     }
     /** What direction [n] of a local observer looks like to you. */
     private fun seen(n: V3) = Traveller.boost(n, me.beta * -1.0).second.unit()
-    private fun toObject(): V3 { val e = Eye(); placeAxes(e); val d = (objectAt - here()).unit(); return seen(V3(d dot e.er, d dot e.eth, d dot e.eph)) }
+    private fun toObject(): V3 { val e = Eye(); placeAxes(e); val d = (objectAt - here()).unit(); val n = V3(d dot e.er, d dot e.eth, d dot e.eph)
+        // space itself streams past here, and that shifts where things appear
+        val flow = if (me.r > 0) sqrt(2 * me.r / me.sig).coerceAtMost(0.95) * -me.way else 0.0
+        return seen(Traveller.boost(n, V3(-flow, 0.0, 0.0)).second.unit()) }
 
     private fun target(): V3 {
         val r = me.r; val ringward = V3(-1.0, 0.0, -0.22)
@@ -361,7 +364,7 @@ class Flight {
         Leg.INSIDE -> 1 + clamp01((rp - me.r) / (rp - rm))
         Leg.RING -> if (me.way == 1) 2 + 0.5 * clamp01(1 - me.r / rm) else 2.5 + 0.5 * clamp01(me.r / rm)
         Leg.OUT -> 3 + clamp01((me.r - rm) / (rp - rm))
-        Leg.BEYOND -> 4 + clamp01(kotlin.math.ln(me.r / rp) / kotlin.math.ln(27 / rp))
+        Leg.BEYOND -> 4 + 0.999 * clamp01(kotlin.math.ln(me.r / rp) / kotlin.math.ln(27 / rp))
         Leg.THROUGH -> 5 + clamp01(kotlin.math.ln(1 - me.r) / kotlin.math.ln(28.0))
         else -> 0.0
     }

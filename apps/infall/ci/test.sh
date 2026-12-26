@@ -139,6 +139,17 @@ tap "Collide"; sleep 6; back; stays "crash back"; sleep 4; shot 38-crash-stopped
 tap "Window"; sleep 8; tap "Collide"; sleep 9; shot 38-crash-window; alive "crash window"
 }
 
+part_door() {
+say "a doorway in the room"
+adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --ef step 0.12; sleep 26
+tap "Doorway"; for i in 1 2 3 4 5; do sleep 4; shot "36-door-$i"; done; stats 2; alive door
+back; sleep 4; shot 36-door-closed; stays "door closed"
+tap "Doorway"; sleep 12; tap "Step through" || adb shell input tap 340 1120; for i in $(seq -w 1 12); do sleep 3; shot "37-far-$i"; done; stats 3; alive "far side"
+back; for i in 1 2 3 4 5; do sleep 4; shot "37-home-$i"; done; stays "home through the door"; stats 3
+back; sleep 3; stays "door shut"; shot 37-shut
+for w in 3 4; do tap "Doorway"; sleep 12; tap "Step through"; sleep 14; shot "37-world-$w"; adb shell input keyevent HOME; sleep 3; open --es place ROOM; sleep 8; shot "37-world-$w-again"; alive "world $w"; back; sleep 16; back; sleep 3; done
+}
+
 part_crashroom() {
 say "two holes in the room"
 adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --ef step 0.2; sleep 24; shot 39-room-0
@@ -223,6 +234,7 @@ tap "Shape the hole"; sleep 6; shot 87-small-tune; back; sleep 2
 tap "Fall in"; sleep 6; shot 87-small-fall; sleep 30; shot 87-small-fall-2; back; sleep 4
 tap "Bend time"; sleep 22; shot 87-small-hover; back; sleep 8; tap "Collide"; sleep 9; shot 87-small-crash; back; alive "small phone"
 quit; open --ef step 0.3 --es act other; sleep 100; shot 87-small-arrived; alive "small arrived"
+adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --ef step 0.2; sleep 30; shot 87-small-room; tap "Doorway"; sleep 14; shot 87-small-door; alive "small door"
 }
 
 # A real recording. The runner draws only a few frames a second, so every frame advances the scene by exactly 1/30 s
