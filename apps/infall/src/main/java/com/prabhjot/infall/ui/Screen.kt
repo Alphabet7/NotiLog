@@ -310,7 +310,7 @@ private fun Tray(host: Host, wake: () -> Unit) {
             items(Morsel.entries.toList()) { m ->
                 var root by remember { mutableStateOf(Offset.Zero) }
                 Column(
-                    Modifier.width(88.dp).clip(RoundedCornerShape(20.dp)).onGloballyPositioned { root = it.positionInRoot() }.semantics(mergeDescendants = true) { contentDescription = m.title; onClick { host.throwIn(m, 0.5f, 0.2f, null, null); wake(); true } }
+                    Modifier.widthIn(min = 92.dp).clip(RoundedCornerShape(20.dp)).onGloballyPositioned { root = it.positionInRoot() }.semantics(mergeDescendants = true) { contentDescription = m.title; onClick { host.throwIn(m, 0.5f, 0.2f, null, null); wake(); true } }
                         .pointerInput(m) {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
@@ -332,7 +332,7 @@ private fun Tray(host: Host, wake: () -> Unit) {
                 ) {
                     val p = pics[m]
                     if (p != null) Image(p, null, Modifier.size(72.dp)) else Spacer(Modifier.size(72.dp))
-                    Text(m.title, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
+                    Text(m.title, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
                 }
             }
         }
@@ -394,13 +394,13 @@ private fun Dial(host: Host, name: String, value: String, note: String, at: Floa
     Column(Modifier.padding(top = 6.dp)) {
         Row { Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f)); Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
         Slider(x, { x = it; set(it); host.ui.revision++; val s = (it * 24).roundToInt(); if (s != step) { step = s; host.tick(0.25f) } }, onValueChangeFinished = { host.save() }, modifier = Modifier.semantics { contentDescription = name })
-        Text(note, style = MaterialTheme.typography.bodySmall, color = Color(0xB3FFFFFF))
+        Text(note, style = MaterialTheme.typography.bodyMedium, color = Color(0xB3FFFFFF))
     }
 }
 
 @Composable
 private fun Toggle(name: String, note: String?, on: Boolean, set: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { set(!on) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) { Text(name, style = MaterialTheme.typography.titleSmall); if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Color(0xB3FFFFFF)) }
+    Column(Modifier.weight(1f)) { Text(name, style = MaterialTheme.typography.titleSmall); if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = Color(0xB3FFFFFF)) }
     Switch(on, set)
 }
 
@@ -452,7 +452,7 @@ private fun BoxScope.Labels(host: Host) {
         Column(
             Modifier.offset { IntOffset(c.x.roundToInt(), c.y.roundToInt()) }.width(with(density) { boxW.toDp() })
                 .clip(RoundedCornerShape(18.dp)).background(Color(0xE60B0D12)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 9.dp),
-        ) { Text(m.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary); Text(m.text, style = MaterialTheme.typography.bodySmall, color = Color.White) }
+        ) { Text(m.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary); Text(m.text, style = MaterialTheme.typography.bodyMedium, color = Color.White) }
     }
 }
 

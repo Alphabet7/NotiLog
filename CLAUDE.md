@@ -82,6 +82,14 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   viewer with pager, pinch/double-tap zoom, swipe-down dismiss (shared element back to the tile), Media3 video.
   AI search: ML Kit OCR + image labeling in WorkManager (content-URI trigger), Gemini Nano descriptions while
   open, Nano query expansion when a search finds nothing; SQLite FTS4 (`gallery.db`).
+- `infall` (app name "Infall"): a real spinning black hole. Kerr light paths traced per pixel in GLES 3.0 shaders (`assets/shaders`,
+  `#include` resolved by `engine/Gl.kt`), three places: open space, window (front camera's built-in face detector or tilt moves the
+  view into the phone), room (ARCore where available, else Camera2 + gyroscope; `room/`). Feeding (`Feeder.kt`, GPU particles), the
+  fall through the ring into a second universe (`Ride.kt`), live sound (`sense/Sound.kt`), haptics. Ray resolution follows the
+  measured GPU time (`Quality.kt`). Star and Milky Way files are built by `tools/make_sky.py`; credits are in the app's panel.
+  Push to the branch `infall` to run only its own test (`.github/workflows/infall.yml`, `apps/infall/ci/test.sh`): every screen on
+  Android 16 emulators, pictures on the `ci-screens-infall` branch. Intent extras for tests: `place`, `awake`, `chatty`, `panel`,
+  `detail`, `step`.
 - `quota` (app name "Quota"): AI plan usage limits in one place, many accounts per service. Claude (Claude Code OAuth
   client → api.anthropic.com/api/oauth/usage; loopback redirect on the phone, paste-code fallback), ChatGPT (Codex CLI
   OAuth, fixed port 1455 → chatgpt.com/backend-api/wham/usage; normal chat caps aren't exposed), Gemini app

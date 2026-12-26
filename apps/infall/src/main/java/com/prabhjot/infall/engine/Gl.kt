@@ -123,9 +123,13 @@ class Target(vararg val color: Tex, depth: Boolean = false) {
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or if (depth) GLES30.GL_DEPTH_BUFFER_BIT else 0)
     }
 
-    fun bind() {
+    private val all = IntArray(color.size) { GLES30.GL_COLOR_ATTACHMENT0 + it }
+
+    /** Starts drawing into this. Unless [keep] is set the old contents are dropped, which spares phone GPUs from reloading them. */
+    fun bind(keep: Boolean = false) {
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
         GLES30.glViewport(0, 0, w, h)
+        if (!keep) GLES30.glInvalidateFramebuffer(GLES30.GL_FRAMEBUFFER, all.size, all, 0)
     }
 
     fun delete(textures: Boolean = true) {

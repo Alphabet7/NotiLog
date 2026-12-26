@@ -5,7 +5,8 @@ uniform sampler2D uNow, uOld;
 uniform vec3 uRay0, uRayX, uRayY;
 uniform mat3 uToOld;                      // view ray -> last frame's (k, kx, ky)
 uniform float uKeep;
-vec4 enc(vec4 c) { float m = max(c.r, max(c.g, c.b)); return vec4(c.rgb / (1.0 + m), c.a); }
+// a single broken pixel must never spread through the history
+vec4 enc(vec4 c) { if (!(abs(c.r) + abs(c.g) + abs(c.b) + abs(c.a) < 1e9)) c = vec4(0.0); float m = max(c.r, max(c.g, c.b)); return vec4(c.rgb / (1.0 + m), c.a); }
 vec4 dec(vec4 c) { float m = max(c.r, max(c.g, c.b)); return vec4(c.rgb / max(1.0 - m, 0.004), c.a); }
 void main() {
     vec4 c = enc(texture(uNow, vUv)); ivec2 p = ivec2(gl_FragCoord.xy), mx = textureSize(uNow, 0) - 1;

@@ -2,13 +2,17 @@
 # Drives Infall through every screen on the CI emulator, takes pictures and fails on any crash or lost back press.
 set -u
 PKG=com.prabhjot.infall
+ADB=$(command -v adb)
 APK=apps/infall/build/outputs/apk/release/infall-release.apk
 OUT=${OUT:-/tmp/shots}; mkdir -p "$OUT"
 fail=0
 UI="python3 scripts/ui.py"
-say() { echo "== $*"; }
+say() { echo "== $(date +%T) $*"; }
+# If the emulator itself dies there is nothing left to test: say so and show the last log lines.
+adb() { timeout 40 "$ADB" "$@"; }
+emu() { [ "$(timeout 10 "$ADB" get-state 2>/dev/null)" = device ] && return; echo "::error::the emulator itself died ($1)"; tail -40 "$OUT/log.txt"; sudo dmesg | tail -15; pgrep -af qemu | cut -c1-120; exit 3; }
 bad() { echo "::error::$*"; fail=1; adb logcat -d -b crash | head -60; }
-shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; echo "shot $1"; }
+shot() { emu "$1"; adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; echo "$(date +%T) shot $1"; }
 front() { adb shell dumpsys activity activities 2>/dev/null | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q "$PKG"; }
 alive() { adb shell pidof $PKG >/dev/null 2>&1 || { bad "$1: the app died"; return 1; }; }
 stays() { front || bad "$1: the app left the screen"; }
@@ -18,11 +22,13 @@ quit() { adb shell am force-stop $PKG; }
 tap() { $UI tap "$1" || { echo "(could not find '$1')"; return 1; }; }
 
 adb shell settings put global package_verifier_user_consent -1 >/dev/null 2>&1
-adb shell wm size "${SIZE:-540x1200}"; adb shell wm density "${DENSITY:-216}"
+adb shell wm size "${SIZE:-540x1200}"; adb shell wm density "${DENSITY:-193}"
+adb shell settings put system font_scale 1.3
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 0
 adb uninstall $PKG >/dev/null 2>&1
 adb install -r "$APK" || exit 1
 adb logcat -c
+(timeout 1500 "$ADB" logcat -v time Infall:V AndroidRuntime:E libc:F DEBUG:F ActivityManager:W *:S > "$OUT/log.txt" 2>/dev/null &)
 
 part_space() {
 say "open space"
@@ -116,6 +122,15 @@ adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java He
 adb shell monkey -p $PKG --throttle 250 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 42 "${MONKEY:-500}" 2>&1 | tail -3
 sleep 6; adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java Heap" | head -5
 shot 70-after-monkey; adb shell pidof $PKG >/dev/null || echo "(app not running after monkey: it may have been backed out)"
+}
+
+# Hand-over pictures at the phone's real size. Slow here, so every frame advances by a fixed 1/30 s and the picture is sharp.
+part_beauty() {
+say "real size"
+adb shell wm size 1344x2992; adb shell wm density 480; adb shell settings put system font_scale 1.0
+adb shell pm grant $PKG android.permission.CAMERA
+open --ef detail 0.74 --ef step 0.5; sleep 75; shot 80-space
+adb logcat -d -s Infall:* | grep stats | tail -2
 }
 
 for p in ${PART:-space feed refused fall room turn long}; do quit; "part_$p"; done

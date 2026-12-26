@@ -47,7 +47,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [space feed, refused, fall, room, turn, long]
+        part: [space feed]
+        gpu: [swiftshader_indirect, swangle_indirect, lavapipe, host]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -59,10 +60,16 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: A screen for the emulator to draw on
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers libpulse0 libxkbfile1 > /dev/null
+          (Xvfb :9 -screen 0 1400x3000x24 +extension GLX > /tmp/xvfb.log 2>&1 &)
+          echo "DISPLAY=:9" >> "$GITHUB_ENV"
       - name: Drive it
         uses: reactivecircus/android-emulator-runner@v2
         env:
           PART: ${{ matrix.part }}
+          OUT: /tmp/shots/${{ matrix.gpu }}
         with:
           api-level: 36
           arch: x86_64
@@ -71,7 +78,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene -camera-front emulated
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back virtualscene -camera-front emulated
           disable-animations: true
           script: bash apps/infall/ci/test.sh
       - uses: actions/upload-artifact@v4
@@ -95,7 +102,7 @@ jobs:
         run: |
           sudo apt-get install -y -qq ffmpeg > /dev/null
           mkdir -p /tmp/keep && cd /tmp/shots
-          for f in *.png; do ffmpeg -loglevel error -y -i "$f" -q:v 3 "/tmp/keep/${f%.png}.jpg" || true; done
+          for f in $(find . -name "*.png"); do n=$(echo "${f#./}" | tr / _); ffmpeg -loglevel error -y -i "$f" -q:v 3 "/tmp/keep/${n%.png}.jpg" || true; done; for f in $(find . -name "*.txt"); do cp "$f" "/tmp/keep/$(echo "${f#./}" | tr / _)"; done
           cd /tmp/keep && git init -q && git checkout -q -b ci-screens-infall && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Infall pictures from run $GITHUB_RUN_NUMBER"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screens-infall

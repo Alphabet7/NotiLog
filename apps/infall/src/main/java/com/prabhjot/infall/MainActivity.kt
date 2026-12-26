@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         tilt = Tilt(this, engine); face = FaceSpot(this, engine); sound = Sound(engine); touch = Touch(this, engine)
         ui.cameraAllowed = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         ui.hdrPossible = Build.VERSION.SDK_INT >= 34 && display?.isHdr == true && display?.isHdrSdrRatioAvailable == true
-        ui.hdr = ui.hdrPossible && prefs.getBoolean("hdr", true)
+        ui.hdr = ui.hdrPossible && prefs.getBoolean("hdr", false)
         applyHdr()
         testHooks()
         setContent {
@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         if (intent.hasExtra("detail")) ui.detail = intent.getFloatExtra("detail", 0.4f)
         if (intent.getBooleanExtra("panel", false)) ui.panel = true
         chatty = intent.getBooleanExtra("chatty", false)
+        engine.fixedStep = intent.getFloatExtra("frame", 0f).toDouble()
         engine.maxStep = intent.getFloatExtra("step", 0.05f).toDouble().coerceIn(0.05, 1.0)
     }
 

@@ -65,6 +65,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     var onRoomTrouble: (RoomSource) -> Unit = {}
     /** Longest time step, seconds. Slow machines take bigger steps in tests. */
     @Volatile var maxStep = 0.05
+    /** When set, every frame advances by exactly this much, so a slow machine can still record smooth video. */
+    @Volatile var fixedStep = 0.0
 
     private var w = 1; private var h = 1
     private var trace: Target? = null
@@ -260,7 +262,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val now = SystemClock.elapsedRealtimeNanos()
         val raw = if (last == 0L) 1 / 60.0 else (now - last) / 1e9
         last = now
-        val dt = raw.coerceIn(0.001, maxStep)
+        val dt = if (fixedStep > 0) fixedStep else raw.coerceIn(0.001, maxStep)
         clock += dt; frame++
         quality.fixed = fixedScale; quality.heat = heat
         if (quality.frame(raw.coerceAtMost(0.5), targetFps) || !quality.close(trace!!.w / w.toFloat(), (w * quality.scale).toInt() / w.toFloat())) resize()
@@ -341,7 +343,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         if (feeding && feeder.active && feeder.supported) {
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, history[hist].fbo); GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, lit!!.fbo)
             GLES30.glBlitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST)
-            lit!!.bind()
+            lit!!.bind(keep = true)
             feeder.draw(eye, look, t.h, pano)
             source0 = lit!!.color[0]
         }
@@ -363,6 +365,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
 
         // --- 5. sky, room, picture ---
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0); GLES30.glViewport(0, 0, w, h)
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)      // tells phone GPUs not to reload the last picture
         val c = programs[when { deep && inRoom -> "compRoomOther"; ride.on && inRoom -> "compRoomOther"; deep -> "compOther"; inRoom -> "compRoom"; place == Place.GLASS && !ride.on -> "compGlass"; else -> "comp" }].use()
         rays(c)
         c.tex("uTrace", source0); c.tex("uBend", t.color[1]); c.tex("uBloom", src); c.tex("uPlanck", look.planck); c.tex("uNoise", noise)
