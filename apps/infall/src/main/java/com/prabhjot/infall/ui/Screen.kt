@@ -192,7 +192,7 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // news about a new version only while the controls are up, never over the fall
-                val calm = shown && !ui.riding && !ui.labels && !ui.tune
+                val calm = shown && !ui.riding && !ui.labels && !ui.tune && !ui.tray
                 Box(Modifier.animateContentSize(Motion.smooth()).heightIn(max = if (calm) Dp.Unspecified else 0.dp).clipToBounds()) { UpdateBanner("infall") }
                 AnimatedVisibility((shown || ui.labels) && !ui.tune, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
                 if (ui.panel) Performance(ui)
