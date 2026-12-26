@@ -42,4 +42,6 @@ class UiState(val controls: Controls) {
     var lastTap = 0L
     /** Keeps the controls on screen (automatic tests). */
     var stayAwake = false
+    /** Picture only, no controls (recording). */
+    var bare = false
 }

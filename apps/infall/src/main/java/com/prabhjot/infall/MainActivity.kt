@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     private var resumed = false
     private var lastFrame = 0L
     private var arWait: Job? = null
+    private var askedForAr = false
     private var swallowed = 0
     private var chatty = false
     private val tiltHint = "Tilt the phone to look around inside. With the camera, it follows your eyes."
@@ -115,6 +116,12 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         if (intent.hasExtra("detail")) ui.detail = intent.getFloatExtra("detail", 0.4f)
         if (intent.getBooleanExtra("panel", false)) ui.panel = true
         chatty = intent.getBooleanExtra("chatty", false)
+        if (intent.getBooleanExtra("bare", false)) ui.bare = true
+        when (intent.getStringExtra("act")) {
+            "fall" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); fall() }
+            "star" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); throwIn(Morsel.STAR, 0.72f, 0.80f, null, null) }
+            "eat" -> lifecycleScope.launch { while (!engine.roomTracking) delay(50); delay(1500); eatRoom(true) }
+        }
         engine.fixedStep = intent.getFloatExtra("frame", 0f).toDouble()
         engine.maxStep = intent.getFloatExtra("step", 0.05f).toDouble().coerceIn(0.05, 1.0)
     }
@@ -165,6 +172,11 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
             !track -> "Move the phone slowly so it can find your room"
             now - roomSince < 6000 -> if (room?.walkable == true) "Walk around it. It's really there." else "Turn to look around it"
             now - roomSince < 13000 && room?.walkable == true -> "Put your hand in front of it. Or walk right in."
+            engine.lookFor == 1 -> "It's to your right"
+            engine.lookFor == 2 -> "It's to your left"
+            engine.lookFor == 3 -> "Look up"
+            engine.lookFor == 4 -> "Look down"
+            engine.lookFor == 5 -> "It's behind you"
             else -> null
         }
     }
@@ -190,11 +202,12 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         if (room != null) return
         arWait?.cancel()
         arWait = lifecycleScope.launch {
-            var asked = false
             for (i in 0 until 40) {
-                when (ArRoom.prepare(this@MainActivity, !asked)) {
+                when (ArRoom.prepare(this@MainActivity, !askedForAr)) {
                     ArRoom.Companion.Need.READY -> { ArRoom.open(this@MainActivity)?.let { use(it); return@launch }; break }
-                    ArRoom.Companion.Need.INSTALLING -> { asked = true; delay(250) }
+                    ArRoom.Companion.Need.CHECKING -> delay(250)
+                    // the system's own install page is up now; onResume carries on from here
+                    ArRoom.Companion.Need.INSTALLING -> { askedForAr = true; return@launch }
                     ArRoom.Companion.Need.NO -> break
                 }
             }
@@ -204,10 +217,10 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     }
 
     private fun use(r: RoomSource) {
-        try { measure(); r.display(turned(), maxOf(stats.width, 1), maxOf(stats.height, 1)); if (resumed) r.resume(); room = r; engine.room = r }
+        try { room = r; measure(); if (resumed) r.resume(); engine.room = r }
         catch (e: Exception) {
             Log.w(TAG, "room: ${e.message}")
-            runCatching { r.close() }
+            room = null; runCatching { r.close() }
             if (r is ArRoom) use(GyroRoom(this)) else ui.roomNote = "The camera is busy in another app"
         }
     }

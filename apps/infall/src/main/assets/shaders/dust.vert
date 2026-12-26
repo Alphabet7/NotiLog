@@ -19,5 +19,5 @@ void main() {
     float px = size + blur;
     gl_PointSize = clamp(px * 2.0, 2.0, 64.0);
     float d = length(p - uLampPos);
-    vCol = vec4(uLampCol * (size * size / (px * px)) * (0.02 / (d * d + 0.01)), 0.0);
+    vCol = vec4(uLampCol * 0.55 * (size * size / (px * px)) * (0.02 / (d * d + 0.01)), 0.0);
 }

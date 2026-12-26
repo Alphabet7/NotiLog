@@ -5,7 +5,7 @@ uniform vec3 uRight, uUp, uFwd;        // view basis; projection given as tangen
 uniform vec4 uProj;                    // scale x, y, offset x, y : ndc = dir.xy / dir.z * scale + offset
 uniform vec4 uV[4];
 uniform mat3 uR[4];
-uniform samplerCube uPano; uniform float uShards;
+uniform samplerCube uPano; uniform mat3 uToWorld; uniform float uShards;
 uniform int uSolid;                    // 1: intact objects, 0: glowing debris
 uniform float uViewH, uDiscIn, uDiscOut, uTemp, uLight, uSolidGain;
 flat out vec4 vCol;
@@ -75,7 +75,7 @@ void main() {
         gl_PointSize = 2.0 * sz + 2.0;
         vDir = vec3(dir.x, -dir.y, wd / sz);
         vec3 own = skin.rgb * skin.rgb * (0.35 + skin.a * 3.0);
-        if (uShards > 0.5 && t.y >= 192) { vec4 pn = textureLod(uPano, p.xyz, 2.0); own = pn.rgb / max(pn.a, 0.05) * 1.1; }
+        if (uShards > 0.5 && t.y >= 192) { vec4 pn = textureLod(uPano, uToWorld * p.xyz, 2.0); own = pn.rgb / max(pn.a, 0.05) * 1.1; }
         vec3 c = mix(own + heatC * 0.25, heatC * 1.5, sat(v.w * 0.55 + age * 0.004));
         // orbital Doppler, first order
         float dop = 1.0 / max(1.0 + dot(v.xyz, normalize(p.xyz - uCam)), 0.3); dop = dop * dop * dop;

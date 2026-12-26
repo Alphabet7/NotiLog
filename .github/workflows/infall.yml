@@ -47,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [space, feed, refused, fall, room, room2, turn, away, long, beauty]
+        part: [space, feed, refused, fall, room, room2, turn, away, long, beauty, clips, clips2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

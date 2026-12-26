@@ -1,7 +1,8 @@
 // The live room as the sky: the current camera picture where the bent ray ends up inside it,
 // otherwise a picture of the surroundings that builds up as you look around.
 uniform sampler2D uCamTex;
-uniform samplerCube uPano;                 // premultiplied: alpha = how well we know that direction
+uniform samplerCube uPano;                 // in the room's own directions, premultiplied: alpha = how well we know that one
+uniform mat3 uToWorld;                     // hole axes -> room directions
 uniform mat3 uToView;                      // hole axes -> camera view axes (x right, y up, -z forward)
 uniform vec4 uViewProj;                    // P00, P11, P02, P12
 uniform mat3 uNdcToTex;                    // screen position -> camera texture position
@@ -22,9 +23,12 @@ vec2 camUv(vec3 d, out float ok) {
     return uv;
 }
 
+float gKnown = 1.0;
 vec3 pano(vec3 d) {
+    d = uToWorld * d;
     vec4 a = textureLod(uPano, d, 0.0);
     for (int i = 1; i < 5 && a.a < 0.97; i++) a += (1.0 - a.a) * textureLod(uPano, d, float(i) * 1.8);
+    gKnown = smoothstep(0.10, 0.60, a.a);
     if (a.a < 0.6) {
         vec4 m = textureLod(uPano, vec3(1, 0, 0), 9.0) + textureLod(uPano, vec3(-1, 0, 0), 9.0) + textureLod(uPano, vec3(0, 1, 0), 9.0)
                + textureLod(uPano, vec3(0, -1, 0), 9.0) + textureLod(uPano, vec3(0, 0, 1), 9.0) + textureLod(uPano, vec3(0, 0, -1), 9.0);
@@ -70,5 +74,9 @@ vec4 sampleRoom(vec3 d, float dist, float lod) {
     }
     float m = max(c.r, max(c.g, c.b));
     c /= max(1.0 - 0.93 * min(m, 1.0) / uHdrRoom, 0.07);   // undo the film curve so the room looks like itself
-    return vec4(c, uDevour > 0.0 ? smoothstep(-0.004, 0.004, left) : 1.0);
+    float there = uDevour > 0.0 ? smoothstep(-0.004, 0.004, left) : 1.0;
+#ifdef OTHER
+    there *= mix(gKnown, 1.0, ok);         // on the way in, parts of the room nobody has looked at yet are open sky
+#endif
+    return vec4(c, there);
 }

@@ -54,8 +54,8 @@ say "feeding"
 open --ef step 0.4; sleep 14; quit; open --ef step 0.07; sleep 14
 tap "Feed it"; sleep 4; shot 10-tray
 tap "Star"; back; for i in 1 2 3 4 5 6 7 8; do sleep 6; shot "11-star-$i"; done
-tap "Feed it"; sleep 3; adb shell input swipe 330 760 400 330 300; for i in 1 2 3; do sleep 7; shot "12-thrown-$i"; done
-adb shell input swipe 500 760 100 760 300; sleep 3; shot 13-tray-end; tap "RC truck"; back; for i in 1 2 3; do sleep 7; shot "14-truck-$i"; done
+tap "Feed it"; sleep 3; adb shell input swipe 361 850 420 380 300; for i in 1 2 3; do sleep 7; shot "12-thrown-$i"; done
+adb shell input swipe 480 850 60 850 300; sleep 3; shot 13-tray-end; tap "RC truck"; back; for i in 1 2 3; do sleep 7; shot "14-truck-$i"; done
 tap "Feed it"; sleep 2; stays tray; alive feeding
 adb logcat -d -s Infall:* | grep stats | tail -3
 }
@@ -90,8 +90,9 @@ part_room() {
 say "room, camera allowed"
 quit; adb shell pm grant $PKG android.permission.CAMERA; open --ef step 0.4; sleep 10
 tap "Room"; for i in 1 2 3 4; do sleep 8; shot "30-room-$i"; done; alive "room open"
-tap "Feed it"; sleep 3; tap "RC truck"; for i in 1 2 3; do sleep 6; shot "31-room-fed-$i"; done
-back
+quit; open --es place ROOM --ef step 0.07; sleep 20; shot 31-room-before
+tap "Feed it"; sleep 2; adb shell input swipe 480 850 60 850 300; sleep 3; tap "RC truck"; back; for i in 1 2 3 4 5; do sleep 6; shot "31-room-fed-$i"; done
+quit; open --es place ROOM --ef step 0.4; sleep 20
 tap "Let it eat the room"; for i in 1 2 3 4 5; do sleep 9; shot "32-eaten-$i"; done; alive eaten
 back; stays "eaten"; sleep 8; shot 33-room-back
 }
@@ -129,7 +130,7 @@ part_long() {
 say "long run"
 quit; open --ef step 0.4; sleep 10
 adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java Heap" | head -5
-adb shell monkey -p $PKG --throttle 250 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 42 "${MONKEY:-700}" 2>&1 | tail -3
+adb shell monkey -p $PKG --throttle 250 --pct-touch 40 --pct-motion 35 --pct-pinchzoom 25 -s 42 "${MONKEY:-1200}" 2>&1 | tail -3
 sleep 6; adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java Heap" | head -5
 shot 70-after-monkey; adb shell pidof $PKG >/dev/null || echo "(app not running after monkey: it may have been backed out)"
 }
@@ -141,6 +142,23 @@ adb shell wm size 1344x2992; adb shell wm density 480; adb shell settings put sy
 adb shell pm grant $PKG android.permission.CAMERA
 open --ef detail 0.74 --ef step 0.5; sleep 75; shot 80-space
 adb logcat -d -s Infall:* | grep stats | tail -2
+}
+
+# A real recording. The runner draws only a few frames a second, so every frame advances the scene by exactly 1/30 s
+# and the recorded frames are then played back at 30 per second.
+clip() { name=$1; secs=$2; shift 2
+  quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ef frame 0.0333 --ef detail 0.74 "$@"; sleep 1
+  timeout $((secs + 30)) "$ADB" shell screenrecord --bit-rate 16000000 --time-limit "$secs" /sdcard/c.mp4; sleep 2
+  adb pull /sdcard/c.mp4 "$OUT/$name.mp4" >/dev/null; ls -la "$OUT/$name.mp4"; }
+part_clips() {
+adb shell pm grant $PKG android.permission.CAMERA
+adb shell wm size 720x1600; adb shell wm density 257
+clip clip-fall-a 178 --es act fall
+}
+part_clips2() {
+adb shell pm grant $PKG android.permission.CAMERA
+adb shell wm size 720x1600; adb shell wm density 257
+clip clip-star 178 --es act star
 }
 
 for p in ${PART:-space feed refused fall room room2 turn away long}; do quit; "part_$p"; done

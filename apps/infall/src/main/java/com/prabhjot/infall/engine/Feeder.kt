@@ -145,12 +145,12 @@ class Feeder(private val gl: Programs) {
     }
 
     /** Draws objects and debris over the traced picture that is currently bound (needs a depth buffer). */
-    fun draw(e: Eye, look: Look, viewH: Int, pano: Int) {
+    fun draw(e: Eye, look: Look, viewH: Int, pano: Int, toWorld: M3) {
         if (!active || !supported) return
         val p = gl["debris"].use()
         p.tex("uPos", state[cur].color[0]); p.tex("uVel", state[cur].color[1]); p.tex("uSkin", skin); p.tex("uNorm", norm); p.tex("uPlanck", look.planck)
         p.tex("uPano", GLES30.GL_TEXTURE_CUBE_MAP, pano)
-        p.v("uCam", e.pos)
+        p.v("uCam", e.pos); p.m3("uToWorld", toWorld.gl())
         val side = V3.Z cross e.pos
         p.v("uShiftDir", if (side.len > 1e-3) side.unit() * (1.5 * look.spin) else V3.ZERO)
         p.v("uRight", e.right); p.v("uUp", e.up); p.v("uFwd", e.fwd)

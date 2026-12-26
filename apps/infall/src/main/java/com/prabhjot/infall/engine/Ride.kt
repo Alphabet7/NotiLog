@@ -31,6 +31,10 @@ class Ride {
     @Volatile var depth = 0.0
     @Volatile var radius = 46.0
 
+    /** Room mode: turns the hole's axes so that, on the way in, it stays in the same real direction. */
+    var carry = M3.I; private set
+    private var lastIn = V3.X
+
     // free float on the far side
     private var az = 0.0; private var lat = 0.6; private var dist = 6.0; private var vAz = 0.0; private var vLat = 0.0
 
@@ -38,7 +42,7 @@ class Ride {
         leg = Leg.FALL; t = 0.0; r0 = e.r; mu0 = e.mu; phi0 = e.phi
         muEnd = if (mu0 >= 0) 0.80 else -0.80
         fwd = e.fwd; up = e.up; fwd0 = e.fwd; tan0 = tanHalf; dragYaw = 0.0; dragPitch = 0.0; idle = 9.0
-        flash = floatArrayOf(0f, 0f, 0f, 0f); caption = 0
+        flash = floatArrayOf(0f, 0f, 0f, 0f); caption = 0; carry = M3.I; lastIn = -e.er
     }
     fun stop() { leg = Leg.NONE; caption = 0; depth = 0.0; flash = floatArrayOf(0f, 0f, 0f, 0f) }
 
@@ -68,7 +72,7 @@ class Ride {
                 val T = 8.0; val x = clamp01(t / T)
                 r = lerp(rp, rm * 1.03, x * x * (3 - 2 * x)); phi = phi0 + 0.5 + 0.35 * x; tan = 0.95
                 yaw = PI * (smooth(0.10, 0.36, x) - smooth(0.66, 0.90, x)); depth = 1 + x
-                caption = if (x < 0.62) R.string.ride_horizon else 0
+                caption = if (x < 0.62) (if (head != null) R.string.ride_horizon_room else R.string.ride_horizon) else 0
                 white = smooth(0.90, 1.0, x)
                 if (t >= T) next(Leg.RING)
             }
@@ -83,7 +87,7 @@ class Ride {
                 val T = 11.0; val x = clamp01(t / T); val s = x * (2 - x)
                 r = lerp(-1.0, -6.0, s); phi = phi0 + 1.10 + 0.25 * x; tan = lerp(0.95, maxOf(tan0, 0.62), smooth(0.4, 1.0, x)); depth = 3 + x
                 yaw = PI * smooth(0.36, 0.72, x)
-                caption = if (x < 0.40) R.string.ride_beyond else if (x > 0.52) R.string.ride_home else 0
+                caption = if (x < 0.40) R.string.ride_beyond else if (x > 0.52) (if (head != null) R.string.ride_home_room else R.string.ride_home) else 0
                 if (t >= T) { next(Leg.FLOAT); az = phi; lat = PI / 2 - kotlin.math.acos(abs(mu)); dist = 6.0; vAz = 0.05; vLat = 0.0 }
             }
             else -> {
@@ -100,7 +104,12 @@ class Ride {
         e.frame = if (deep) 1 else 0
         e.beta = if (deep) V3(-0.35 * smooth(-2.0, 0.0, r), 0.0, 0.0) else V3(climb(r, r0, a), 0.0, 0.0)
         val tx = maxOf(tan, minTan)
-        if (head != null) e.look(-head.c, head.b, tx, aspect)
+        if (head != null) {
+            val now = -e.er; val ax = lastIn cross now; val s = ax.len
+            if (s > 1e-9) carry = (M3.rot(ax * (1 / s), kotlin.math.atan2(s, lastIn dot now)) * carry).ortho()
+            lastIn = now
+            e.look(carry * -head.c, carry * head.b, tx, aspect)
+        }
         else {
             // aim: towards the hole (inwards along r), turned by the script and by the finger
             val inward = -e.er

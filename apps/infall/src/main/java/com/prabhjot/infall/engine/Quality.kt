@@ -30,7 +30,7 @@ class Quality(private val stats: Stats) {
     private var gpu = 0.0
     private var hold = 0.0
     private var frames = 0; private var clock = 0.0
-    private var slow = 0
+    private var slow = 0; private var good = 0; private var ceiling = levels.lastIndex; private var risen = false
     @Volatile var fixed: Float? = null
     @Volatile var heat = 0
 
@@ -75,12 +75,15 @@ class Quality(private val stats: Stats) {
         val budget = 1000.0 / targetFps * when { heat >= 3 -> 0.40; heat == 2 -> 0.55; else -> 0.74 }
         val was = level
         if (timers && gpu > 0) {
-            if (gpu > budget * 1.12 && level > 0) { level--; if (gpu > budget * 1.8 && level > 0) level-- }
+            // Some drivers exaggerate GPU time. While frames still arrive on time and the phone is cool, don't go below a decent picture.
+            val floor = if (heat < 2 && stats.fps >= targetFps * 0.96) 3 else 0
+            if (gpu > budget * 1.12 && level > floor) { level--; if (gpu > budget * 1.8 && level > floor) level-- }
             else if (level < levels.lastIndex) { val k = levels[level + 1] / levels[level]; if (gpu * k * k < budget * 0.86 && heat < 2) level++ }
         } else if (!timers) {
-            // no GPU clock: only ever step down, and only when it is clearly struggling
-            if (stats.fps > 0 && stats.fps < targetFps * 0.80) slow++ else slow = 0
-            if (slow > 60 && level > 0) { level--; slow = 0 }
+            // no GPU clock: step down when it is clearly struggling, creep up when it isn't, and remember where the ceiling was
+            if (stats.fps > 0 && stats.fps < targetFps * 0.88) { slow++; good = 0 } else { slow = 0; good++ }
+            if (slow > 40 && level > 0) { if (risen) ceiling = level - 1; risen = false; level--; slow = 0 }
+            else if (good > targetFps * 5 && level < ceiling && heat < 2) { level++; risen = true; good = 0 }
         }
         if (level != was) { hold = if (level < was) 0.6 else 2.5; gpu = 0.0; return true }
         return false

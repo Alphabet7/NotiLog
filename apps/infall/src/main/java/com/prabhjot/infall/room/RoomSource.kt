@@ -14,6 +14,7 @@ class RoomFrame {
     var camW = 1920; var camH = 1080
     var oesMatrix: FloatArray? = null
     var floorY: Double? = null
+    var epoch = 0                     // goes up when old directions no longer mean anything
     var depth: FloatArray? = null; var depthW = 0; var depthH = 0; var depthSerial = 0
 }
 

@@ -50,7 +50,7 @@ class GyroRoom(private val context: Context) : RoomSource, SensorEventListener {
     private val w0 = 1920; private val h0 = 1080
 
     override fun resume() {
-        wanted = true
+        wanted = true; turn = null; epoch++; blind = 0
         thread = HandlerThread("infall-camera").also { it.start(); handler = Handler(it.looper) }
         (sensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) ?: sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR))?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         texture?.let { open(it) }
@@ -64,7 +64,14 @@ class GyroRoom(private val context: Context) : RoomSource, SensorEventListener {
     override fun close() { pause(); texture?.release(); texture = null }
     override fun display(rotation: Int, w: Int, h: Int) { this.rotation = rotation; this.w = w; this.h = h }
 
-    override fun onSensorChanged(e: SensorEvent) { val m = FloatArray(9); SensorManager.getRotationMatrixFromVector(m, e.values); turn = m }
+    override fun onSensorChanged(e: SensorEvent) {
+        val m = FloatArray(9); SensorManager.getRotationMatrixFromVector(m, e.values)
+        // Nobody turns half a radian between two readings: the sensor has picked a new idea of north.
+        val o = turn
+        if (o != null && e.timestamp - turnAt < 150_000_000) { var tr = 0.0; for (i in 0..8) tr += m[i] * o[i]; if ((tr - 1) / 2 < 0.87) epoch++ }
+        turn = m; turnAt = e.timestamp
+    }
+    private var turnAt = 0L; @Volatile private var epoch = 0; private var blind = 0
     override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
 
     @SuppressLint("MissingPermission")      // the room is only opened after the permission is granted
@@ -128,7 +135,8 @@ class GyroRoom(private val context: Context) : RoomSource, SensorEventListener {
         fun ax(i: Int) = if (m == null) (if (i == 0) V3.X else if (i == 1) V3.Y else V3.Z) else V3(m[i].toDouble(), m[6 + i].toDouble(), -m[3 + i].toDouble())
         val x = ax(0); val y = ax(1); val z = ax(2)
         val (r, u) = when (rotation) { 1 -> -y to x; 2 -> -x to -y; 3 -> y to -x; else -> x to y }
-        out.axes = M3(r, u, z); out.pos = V3.ZERO; out.tracking = true
+        out.axes = M3(r, u, z); out.pos = V3.ZERO; out.epoch = epoch
+        out.tracking = m != null || blind++ > 60      // a phone without the sensor still gets a hole, straight ahead
         if (abs(r.len - 1) > 0.1) out.axes = M3.I
     }
 }

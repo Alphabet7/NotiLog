@@ -86,7 +86,7 @@ class ArRoom private constructor(private val session: Session) : RoomSource {
     }
 
     companion object {
-        enum class Need { READY, INSTALLING, NO }
+        enum class Need { READY, CHECKING, INSTALLING, NO }
 
         /** Asks for Google Play Services for AR when it's missing. Main thread. */
         fun prepare(a: Activity, ask: Boolean): Need = try {
@@ -94,7 +94,7 @@ class ArRoom private constructor(private val session: Session) : RoomSource {
                 ArCoreApk.Availability.SUPPORTED_INSTALLED -> Need.READY
                 ArCoreApk.Availability.SUPPORTED_NOT_INSTALLED, ArCoreApk.Availability.SUPPORTED_APK_TOO_OLD ->
                     if (!ask) Need.NO else if (ArCoreApk.getInstance().requestInstall(a, true) == ArCoreApk.InstallStatus.INSTALLED) Need.READY else Need.INSTALLING
-                else -> if (s.isTransient) Need.INSTALLING else Need.NO
+                else -> if (s.isTransient) Need.CHECKING else Need.NO
             }
         } catch (e: Exception) { Log.w(TAG, "AR: ${e.message}"); Need.NO }
 

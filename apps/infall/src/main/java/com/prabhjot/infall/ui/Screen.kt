@@ -171,13 +171,14 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
             },
         )
 
+        if (ui.bare) return@Box
         if (ui.labels && !ui.riding) Labels(host)
         ui.ghost?.let { Ghost(it) }
 
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 UpdateBanner("infall")
-                AnimatedVisibility(shown || ui.tune || ui.labels, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
+                AnimatedVisibility((shown || ui.labels) && !ui.tune, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
                 if (ui.panel) Performance(ui)
                 Status(host)
             }
@@ -434,12 +435,12 @@ private fun BoxScope.Labels(host: Host) {
     val cx = ui.holeX * w; val cy = ui.holeY * h
     val ax = ui.axisX; val ay = -ui.axisY      // the spin axis on screen, y down
     val wide = w > h
-    val spots = marks.map { m -> Offset(cx + r * (m.along * ax - m.across * ay), cy + r * (m.along * ay + m.across * ax)) }
+    val spots = marks.map { m -> Offset((cx + r * (m.along * ax - m.across * ay)).coerceIn(w * 0.05f, w * 0.95f), cy + r * (m.along * ay + m.across * ax)) }
     // Each label gets a box clear of the hole: above and below it on a tall screen, left and right on a wide one.
     val order = marks.indices.sortedBy { if (wide) spots[it].x else spots[it].y }
     val boxW = if (wide) w * 0.25f else w * 0.54f
     fun corner(k: Int) = if (wide) Offset(if (k < 3) w * 0.04f else w * 0.71f, h * (if (k < 3) 0.22f + 0.24f * k else 0.32f + 0.28f * (k - 3)))
-        else Offset(if (k % 2 == 0) w * 0.04f else w * 0.42f, h * floatArrayOf(0.12f, 0.225f, 0.33f, 0.71f, 0.82f)[k])
+        else Offset(if (k % 2 == 0) w * 0.04f else w * 0.42f, h * floatArrayOf(0.115f, 0.215f, 0.67f, 0.775f, 0.88f)[k])
     val rows = if (wide) { val (l, rr) = order.take(3) to order.drop(3); l.sortedBy { spots[it].y } + rr.sortedBy { spots[it].y } } else order
     Canvas(Modifier.fillMaxSize()) {
         rows.forEachIndexed { k, i ->

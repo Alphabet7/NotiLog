@@ -14,7 +14,7 @@ vec3 face(vec2 uv, float f) {
     return vec3(-q.x, -q.y, -1.0);
 }
 void main() {
-    float ok; vec2 uv = camUv(normalize(face(vUv, uFace)), ok);
+    float ok; vec2 uv = camUv(normalize(face(vUv, uFace)) * uToWorld, ok);
     if (ok <= 0.0) discard;
     float a = ok * uBlend;
     o = vec4(textureLod(uCamTex, uv, 1.0).rgb * a, a);     // blended over what was there
