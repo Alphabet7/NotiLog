@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
             "eat" -> lifecycleScope.launch { while (!engine.roomTracking) delay(50); delay(1500); eatRoom(true) }
         }
         engine.fixedStep = intent.getFloatExtra("frame", 0f).toDouble()
+        engine.skipRide = intent.getFloatExtra("skip", 0f).toDouble()
         engine.maxStep = intent.getFloatExtra("step", 0.05f).toDouble().coerceIn(0.05, 1.0)
     }
 

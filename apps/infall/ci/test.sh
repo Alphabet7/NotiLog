@@ -147,19 +147,15 @@ adb logcat -d -s Infall:* | grep stats | tail -2
 # A real recording. The runner draws only a few frames a second, so every frame advances the scene by exactly 1/30 s
 # and the recorded frames are then played back at 30 per second.
 clip() { name=$1; secs=$2; shift 2
-  quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ef frame 0.0333 --ef detail 0.74 "$@"; sleep 1
+  adb shell wm size 720x1600; adb shell wm density 257; sleep 4
+  quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ef frame 0.0333 --ef detail 0.64 "$@"; sleep 1
   timeout $((secs + 30)) "$ADB" shell screenrecord --bit-rate 16000000 --time-limit "$secs" /sdcard/c.mp4; sleep 2
   adb pull /sdcard/c.mp4 "$OUT/$name.mp4" >/dev/null; ls -la "$OUT/$name.mp4"; }
-part_clips() {
-adb shell pm grant $PKG android.permission.CAMERA
-adb shell wm size 720x1600; adb shell wm density 257
-clip clip-fall-a 178 --es act fall
-}
-part_clips2() {
-adb shell pm grant $PKG android.permission.CAMERA
-adb shell wm size 720x1600; adb shell wm density 257
-clip clip-star 178 --es act star
-}
+part_clip_fall1() { clip clip-fall-1 175 --es act fall; }
+part_clip_fall2() { clip clip-fall-2 175 --es act fall --ef skip 15; }
+part_clip_fall3() { clip clip-fall-3 175 --es act fall --ef skip 31; }
+part_clip_star() { clip clip-star 175 --es act star; }
+part_clip_eat() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-eat 178 --es act eat --es place ROOM; }
 
 # The repo's shared launch test uses the emulator's software GPU. Infall must not take that emulator down.
 part_soft() {

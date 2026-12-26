@@ -19,6 +19,8 @@ class Ride {
     val on get() = leg != Leg.NONE
     val beyond get() = leg == Leg.FLOAT
     private var t = 0.0
+    /** Seconds since the fall began. */
+    var elapsed = 0.0; private set
     private var r0 = 46.0; private var mu0 = 0.2; private var phi0 = 0.0
     private var muEnd = 0.8
     private var fwd = V3.X; private var up = V3.Z
@@ -39,7 +41,7 @@ class Ride {
     private var az = 0.0; private var lat = 0.6; private var dist = 6.0; private var vAz = 0.0; private var vLat = 0.0
 
     fun start(e: Eye, tanHalf: Double) {
-        leg = Leg.FALL; t = 0.0; r0 = e.r; mu0 = e.mu; phi0 = e.phi
+        leg = Leg.FALL; t = 0.0; elapsed = 0.0; r0 = e.r; mu0 = e.mu; phi0 = e.phi
         muEnd = if (mu0 >= 0) 0.80 else -0.80
         fwd = e.fwd; up = e.up; fwd0 = e.fwd; tan0 = tanHalf; dragYaw = 0.0; dragPitch = 0.0; idle = 9.0
         flash = floatArrayOf(0f, 0f, 0f, 0f); caption = 0; carry = M3.I; lastIn = -e.er
@@ -53,15 +55,15 @@ class Ride {
 
     /** Moves [e]. With [head] set (room mode) the phone decides where to look. Returns true while the deep shader is needed. */
     fun step(e: Eye, dt: Double, a: Double, aspect: Double, head: M3?, minTan: Double): Boolean {
-        t += dt; idle += dt
+        t += dt; idle += dt; elapsed += dt
         if (idle > 3.0) { val k = ease(0.8, dt); dragYaw -= wrapPi(dragYaw) * k; dragPitch -= dragPitch * k }
         val rp = Kerr.horizon(a); val rm = Kerr.inner(a)
         var yaw = 0.0; var tan = tan0; var r: Double; var mu = muEnd; val phi: Double
         var white = 0.0
         when (leg) {
             Leg.FALL -> {
-                val T = 15.0; val x = clamp01(t / T); val s = x * x * (3 - 2 * x) * 0.55 + x * 0.45
-                r = 1 + exp(lerp(ln(r0 - 1), ln(rp - 1), s))
+                val T = 13.5; val x = clamp01(t / T); val s = x * x * (3 - 2 * x) * 0.55 + x * 0.45
+                r = 0.2 + exp(lerp(ln(r0 - 0.2), ln(rp - 0.2), s))      // slow and grand far out, quick at the edge
                 mu = lerp(mu0, muEnd, smooth(0.0, 1.0, ln(r0 / r) / ln(r0 / 3.2)))
                 phi = phi0 + 0.5 * s
                 tan = lerp(tan0, 0.95, smooth(0.25, 0.95, s)); depth = s

@@ -23,6 +23,10 @@ import com.prabhjot.infall.engine.TAG
 import com.prabhjot.infall.engine.V3
 import java.util.concurrent.Executor
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The room without ARCore: plain camera picture plus the gyroscope. The hole hangs in one direction;
@@ -53,6 +57,8 @@ class GyroRoom(private val context: Context) : RoomSource, SensorEventListener {
         wanted = true; turn = null; epoch++; blind = 0
         thread = HandlerThread("infall-camera").also { it.start(); handler = Handler(it.looper) }
         (sensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) ?: sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR))?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+        last = null; heading = 0.0; gyroAt = 0L; movedAt = 0L; heldSaid = 0
+        sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
         texture?.let { open(it) }
     }
     override fun pause() {
@@ -65,12 +71,31 @@ class GyroRoom(private val context: Context) : RoomSource, SensorEventListener {
     override fun display(rotation: Int, w: Int, h: Int) { this.rotation = rotation; this.w = w; this.h = h }
 
     override fun onSensorChanged(e: SensorEvent) {
+        if (e.sensor.type == Sensor.TYPE_GYROSCOPE) {
+            gyroAt = e.timestamp
+            if (sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2]) > 0.015f) movedAt = e.timestamp
+            return
+        }
         val m = FloatArray(9); SensorManager.getRotationMatrixFromVector(m, e.values)
-        // Nobody turns half a radian between two readings: the sensor has picked a new idea of north.
-        val o = turn
-        if (o != null && e.timestamp - turnAt < 150_000_000) { var tr = 0.0; for (i in 0..8) tr += m[i] * o[i]; if ((tr - 1) / 2 < 0.87) epoch++ }
-        turn = m; turnAt = e.timestamp
+        val o = last
+        if (o != null) {
+            // how far this reading turned from the one before, all told and about the vertical
+            fun d(r: Int, c: Int) = (0..2).sumOf { (m[3 * r + it] * o[3 * c + it]).toDouble() }
+            val turned = atan2(d(1, 0) - d(0, 1), d(0, 0) + d(1, 1))
+            // The gyroscope says the phone is at rest: a change of heading is the sensor changing its mind, not a turn. Hold still.
+            if (abs(e.timestamp - gyroAt) < 120_000_000 && e.timestamp - movedAt > 250_000_000) {
+                heading -= turned
+                val deg = Math.toDegrees(heading).toInt(); if (abs(deg - heldSaid) >= 15) { heldSaid = deg; Log.i("Infall", "heading held against the sensor: $deg") }
+            }
+            // Nobody turns half a radian between two readings: it has picked a new idea of north.
+            else if (e.timestamp - turnAt < 150_000_000 && (d(0, 0) + d(1, 1) + d(2, 2) - 1) / 2 < 0.87) epoch++
+        }
+        last = m; turnAt = e.timestamp
+        val c = cos(heading).toFloat(); val q = sin(heading).toFloat()
+        turn = FloatArray(9) { k -> when (k / 3) { 0 -> c * m[k] - q * m[k + 3]; 1 -> q * m[k - 3] + c * m[k]; else -> m[k] } }
     }
+    /** The sensor's own last answer, and how far we have turned its idea of north to keep the room still. */
+    private var last: FloatArray? = null; private var heading = 0.0; private var gyroAt = 0L; private var movedAt = 0L; private var heldSaid = 0
     private var turnAt = 0L; @Volatile private var epoch = 0; private var blind = 0
     override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
 
