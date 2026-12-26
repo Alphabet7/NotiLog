@@ -24,6 +24,7 @@ adb uninstall $PKG >/dev/null 2>&1
 adb install -r "$APK" || exit 1
 adb logcat -c
 
+part_space() {
 say "open space"
 open --ef step 0.4
 sleep 6; shot 01-start-early; sleep 14; shot 02-start; alive start || exit 1
@@ -40,15 +41,21 @@ tap "Quasar"; sleep 10; shot 07-tune-quasar
 adb shell input swipe 270 1050 270 700 400; sleep 3; shot 08-tune-scrolled
 back; stays tune; sleep 12; shot 09-quasar
 tap "Shape the hole"; sleep 2; tap "Ember"; back; stays "tune again"
+}
 
+part_feed() {
 say "feeding"
+open --ef step 0.4; sleep 12
 tap "Feed it"; sleep 5; shot 10-tray
 tap "Star"; for i in 1 2 3 4 5 6; do sleep 6; shot "11-star-$i"; done
 adb shell input swipe 100 900 420 420 250; sleep 5; shot 12-thrown
 back; stays tray; alive feeding
 adb logcat -d -s Infall:* | grep stats | tail -3
+}
 
+part_refused() {
 say "window, camera refused"
+open --ef step 0.4; sleep 12
 tap "Window"; sleep 4; shot 13-window-ask
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -oE 'text="[^"]+"' | head -12
 tap "Don’t allow" || tap "Don't allow"; sleep 8; shot 14-window-tilt; alive window
@@ -61,14 +68,18 @@ back; stays "room refused"; sleep 2; shot 17-back-in-space
 
 say "back leaves from open space"
 back; sleep 2; if front; then bad "back did not leave the app from its main screen"; fi
+}
 
+part_fall() {
 say "fall in"
 quit; open --ef step 0.6; sleep 12
 tap "Fall in"
 for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do sleep 7; shot "20-fall-$i"; done
 adb logcat -d -s Infall:* | grep stats | tail -20
 alive fall; back; stays fall; sleep 6; shot 21-home-again
+}
 
+part_room() {
 say "room, camera allowed"
 quit; adb shell pm grant $PKG android.permission.CAMERA; open --ef step 0.4; sleep 10
 tap "Room"; for i in 1 2 3 4; do sleep 8; shot "30-room-$i"; done; alive "room open"
@@ -78,8 +89,11 @@ tap "Let it eat the room"; for i in 1 2 3 4 5; do sleep 9; shot "32-eaten-$i"; d
 back; stays "eaten"; sleep 8; shot 33-room-back
 tap "Fall in"; for i in 1 2 3 4 5 6 7 8; do sleep 9; shot "34-room-fall-$i"; done; alive "room fall"
 back; stays "room fall"; back; stays "room"; sleep 5; shot 35-space-after-room
+}
 
+part_turn() {
 say "window, camera allowed"
+adb shell pm grant $PKG android.permission.CAMERA; open --ef step 0.4; sleep 12
 tap "Window"; sleep 14; shot 40-window; alive "window open"
 
 say "rotation"
@@ -93,13 +107,18 @@ say "background and back"
 for p in SPACE ROOM GLASS; do
   quit; open --es place $p --ef step 0.4; sleep 12; adb shell input keyevent HOME; sleep 5; open; sleep 10; shot "60-return-$p"; alive "return $p"; stays "return $p"
 done
+}
 
+part_long() {
 say "long run"
 quit; open --ef step 0.4; sleep 10
 adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java Heap" | head -5
 adb shell monkey -p $PKG --throttle 250 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 42 "${MONKEY:-500}" 2>&1 | tail -3
 sleep 6; adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java Heap" | head -5
 shot 70-after-monkey; adb shell pidof $PKG >/dev/null || echo "(app not running after monkey: it may have been backed out)"
+}
+
+for p in ${PART:-space feed refused fall room turn long}; do quit; "part_$p"; done
 [ -n "$(adb logcat -d -b crash)" ] && bad "a crash was logged"
 adb logcat -d -s Infall:* | grep -v stats | tail -60
 exit $fail

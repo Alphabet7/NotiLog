@@ -14,8 +14,8 @@ void main() {
     float t = uEye.z / (uEye.z - p.z);
     vec2 s = uEye.xy + (p.xy - uEye.xy) * t;
     gl_Position = vec4(s / uHalf, 0.0, 1.0);
-    float size = mix(0.00025, 0.0009, h(i + 0.13)) * t / uHalf.y * uViewH * 0.5;
-    float blur = abs(p.z + 0.03) * 0.016 / uHalf.y * uViewH * 0.5;
+    float size = mix(0.00016, 0.00055, pow(h(i + 0.13), 2.0)) * t / uHalf.y * uViewH * 0.5;
+    float blur = abs(p.z + 0.05) * 0.010 / uHalf.y * uViewH * 0.5;
     float px = size + blur;
     gl_PointSize = clamp(px * 2.0, 2.0, 64.0);
     float d = length(p - uLampPos);

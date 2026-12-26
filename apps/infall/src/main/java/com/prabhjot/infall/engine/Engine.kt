@@ -484,7 +484,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         p.f("uEye", seat[0].toFloat(), seat[1].toFloat(), seat[2].toFloat()); p.f("uHalf", halfWidth.toFloat(), halfHeight.toFloat())
         p.f("uClock", clock.toFloat()); p.f("uViewH", h.toFloat()); p.f("uLampPos", 0f, 0f, (-glassDepth).toFloat()); val l = lampF(1.5); p.f("uLampCol", l[0], l[1], l[2])
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
-        GLES30.glBindVertexArray(dustVao); GLES30.glDrawArrays(GLES30.GL_POINTS, 0, 260); GLES30.glBindVertexArray(0)
+        GLES30.glBindVertexArray(dustVao); GLES30.glDrawArrays(GLES30.GL_POINTS, 0, 150); GLES30.glBindVertexArray(0)
         GLES30.glDisable(GLES30.GL_BLEND)
     }
 

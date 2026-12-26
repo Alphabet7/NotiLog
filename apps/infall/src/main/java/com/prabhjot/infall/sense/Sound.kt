@@ -59,7 +59,7 @@ class Sound(private val engine: Engine) {
         } catch (e: Exception) { Log.w(TAG, "sound: ${e.message}"); running = false; return }
         val out = FloatArray(block * 2)
         val rnd = java.util.Random(4)
-        val ph = DoubleArray(16)
+        val ph = DoubleArray(16); val air = DoubleArray(5)
         val lowDrone = Low(90.0); val rumble = Low(38.0); val pinkL = DoubleArray(3); val pinkR = DoubleArray(3)
         val gasL = Band(260.0, 1.2); val gasR = Band(310.0, 1.2); val tearB = Band(900.0, 0.9)
         val lines = arrayOf(Echo(3527), Echo(4621), Echo(5879), Echo(7103)); val damp = DoubleArray(4)
@@ -75,10 +75,10 @@ class Sound(private val engine: Engine) {
                 val dist = if (r.on) abs(r.radius) else 22.0 / max(e.holeR.toDouble() * 4.2, 0.12)
                 val tNear = (14.0 / (dist + 8)).coerceIn(0.15, 1.3)
                 val tDrone = when { other -> 0.10; inside -> 0.16; else -> 0.42 * (0.7 + 0.5 * tNear) }
-                val tGas = if (other || inside || r.leg == Ride.Leg.RING) 0.02 else 0.20 * tNear * (1 + 1.4 * e.feeder.out.flare) * e.look.gas.coerceIn(0.2, 1.5)
+                val tGas = if (other || inside || r.leg == Ride.Leg.RING) 0.02 else 0.75 * tNear * (1 + 1.4 * e.feeder.out.flare) * e.look.gas.coerceIn(0.2, 1.5)
                 val tTear = e.feeder.out.tearing.toDouble()
                 val tFall = if (r.leg == Ride.Leg.FALL) 0.05 + 0.24 * r.depth else if (inside) 0.10 else 0.0
-                val tPad = if (other) 0.30 else if (r.leg == Ride.Leg.RING) 0.12 else 0.0
+                val tPad = if (other) 0.45 else if (r.leg == Ride.Leg.RING) 0.12 else 0.0
                 val tHush = if (inside) 0.30 else 1.0
                 val om = Kerr.orbitSpeed(Kerr.isco(spin), spin) * e.controls.pace / (2 * PI)
                 val base = 36.0 + 16.0 * spin
@@ -92,30 +92,32 @@ class Sound(private val engine: Engine) {
                     // --- the hum: slightly detuned partials that beat against each other
                     var s = 0.0
                     for (n in 0 until 6) { val f = base * PARTIAL[n] * (1 + 0.0015 * sin(t * (0.11 + n * 0.07) * 2 * PI)); ph[n] += f / RATE; if (ph[n] > 1) ph[n] -= 1.0; s += sin(ph[n] * 2 * PI) * LOUD[n] }
-                    s = lowDrone.next(tanh(s * 1.4)) * drone * 1.5
+                    s = lowDrone.next(tanh(s * 1.4)) * drone * 0.85
+                    // the same hum an octave or three up, breathing: this is what a phone's own speaker can play
+                    for (n in 0 until 5) { air[n] += base * OVER[n] * (1 + 0.002 * sin(t * (0.09 + n * 0.05) * 2 * PI)) / RATE; if (air[n] > 1) air[n] -= 1.0; s += sin(air[n] * 2 * PI) * (0.55 + 0.45 * sin(t * (0.07 + n * 0.043) * 2 * PI + n * 2)) * drone * OVERLOUD[n] }
                     // --- gas: pink noise swept by the orbit, louder and brighter as it comes towards you
                     val a = rnd.nextGaussian() * 0.25; val b = rnd.nextGaussian() * 0.25
                     pinkL[0] = 0.997 * pinkL[0] + a * 0.10; pinkL[1] = 0.963 * pinkL[1] + a * 0.30; pinkL[2] = 0.57 * pinkL[2] + a
                     pinkR[0] = 0.997 * pinkR[0] + b * 0.10; pinkR[1] = 0.963 * pinkR[1] + b * 0.30; pinkR[2] = 0.57 * pinkR[2] + b
                     val sw = sin(orbit * 2 * PI)
-                    gasL.f = 210.0 * (1 + 0.45 * sw) * (0.8 + 0.5 * near); gasR.f = 210.0 * (1 - 0.45 * sw) * (0.8 + 0.5 * near)
+                    gasL.f = 430.0 * (1 + 0.45 * sw) * (0.8 + 0.5 * near); gasR.f = 430.0 * (1 - 0.45 * sw) * (0.8 + 0.5 * near)
                     val gl = gasL.next(pinkL[0] + pinkL[1] + pinkL[2] * 0.2) * gas * (1 + 0.5 * sw); val gr = gasR.next(pinkR[0] + pinkR[1] + pinkR[2] * 0.2) * gas * (1 - 0.5 * sw)
-                    val low = rumble.next(a * 6) * (gas * 1.4 + tear * 0.9)
+                    val low = rumble.next(a * 6) * (gas * 0.35 + tear * 0.6)
                     // --- tearing: a crackle of small resonant pops over a groan
                     var cr = 0.0
                     if (tear > 0.02 && rnd.nextDouble() < tear * 0.0032) { val j = rnd.nextInt(6); crk[j] = 0.4 + 0.6 * rnd.nextDouble(); crkF[j] = 180.0 + 2600.0 * rnd.nextDouble() * rnd.nextDouble() }
                     for (j in 0 until 6) if (crk[j] > 1e-4) { ph[8 + j] += crkF[j] / RATE; cr += sin(ph[8 + j] * 2 * PI) * crk[j]; crk[j] *= 0.9982 }
-                    tearB.f = 300.0 + 500 * tear; val groan = tearB.next(b) * tear * 0.5
+                    tearB.f = 300.0 + 500 * tear; val groan = tearB.next(b) * tear * 2.2
                     // --- endless falling tone: seven octaves sliding down, each fading in at the top and out at the bottom
                     var sh = 0.0
                     if (fallG > 0.0005) {
                         shep += (0.055 + 0.05 * r.depth.coerceAtMost(1.0)) / RATE; if (shep > 1) { shep -= 1.0; for (n in 6 downTo 1) fall[n] = fall[n - 1]; fall[0] = 0.0 }
                         for (n in 0 until 7) { val p = (n + shep) / 7; val f = 1760.0 * 2.0.pow(-7 * p); fall[n] += f / RATE; if (fall[n] > 1) fall[n] -= 1.0; sh += sin(fall[n] * 2 * PI) * (0.5 - 0.5 * cos(p * 2 * PI)) }
-                        sh *= fallG * 0.30
+                        sh *= fallG * 0.62
                     }
                     // --- the second universe: a wide, slow chord
                     var pl = 0.0; var pr = 0.0
-                    if (padG > 0.0005) for (n in 0 until 10) { pad[n] += CHORD[n] / RATE; if (pad[n] > 1) pad[n] -= 1.0; val v = sin(pad[n] * 2 * PI) * (0.5 + 0.5 * sin(t * (0.05 + n * 0.017) * 2 * PI + n)) * padG * 0.09; if (n % 2 == 0) { pl += v; pr += v * 0.4 } else { pr += v; pl += v * 0.4 } }
+                    if (padG > 0.0005) for (n in 0 until 10) { pad[n] += CHORD[n] / RATE; if (pad[n] > 1) pad[n] -= 1.0; val v = sin(pad[n] * 2 * PI) * (0.5 + 0.5 * sin(t * (0.05 + n * 0.017) * 2 * PI + n)) * padG * 0.19; if (n % 2 == 0) { pl += v; pr += v * 0.4 } else { pr += v; pl += v * 0.4 } }
                     // --- single events
                     var hv = 0.0
                     if (hitEnv > 1e-4) {
@@ -127,7 +129,7 @@ class Sound(private val engine: Engine) {
                             else -> { hitEnv = exp(-hitT * 0.9); ph[7] += 146.83 / RATE; sin(ph[7] * 2 * PI) * hitEnv * 0.25 }
                         }
                     }
-                    var l = (s + low + gl + cr * tear * 0.16 + groan) * hush + sh + pl + hv; var rr = (s + low + gr + cr * tear * 0.13 + groan) * hush + sh + pr + hv
+                    var l = (s + low + gl + cr * tear * 0.30 + groan) * hush + sh + pl + hv; var rr = (s + low + gr + cr * tear * 0.26 + groan) * hush + sh + pr + hv
                     // --- space: a small feedback delay network, bigger the emptier it gets
                     val d0 = lines[0].read(); val d1 = lines[1].read(); val d2 = lines[2].read(); val d3 = lines[3].read(); val m = (d0 + d1 + d2 + d3) * 0.5; val fb = 0.80 + 0.12 * min(1.0, padG * 3 + fallG)
                     val ins = (l + rr) * 0.16
@@ -144,6 +146,8 @@ class Sound(private val engine: Engine) {
     companion object {
         private const val RATE = 48000
         private val PARTIAL = doubleArrayOf(1.0, 1.004, 1.5, 2.003, 2.997, 4.01)
+        private val OVER = doubleArrayOf(4.0, 6.006, 8.02, 9.0, 12.03)
+        private val OVERLOUD = doubleArrayOf(0.16, 0.11, 0.085, 0.05, 0.035)
         private val LOUD = doubleArrayOf(0.8, 0.7, 0.30, 0.42, 0.18, 0.12)
         // D major ninth, spread wide
         private val CHORD = doubleArrayOf(73.42, 110.0, 146.83, 220.0, 277.18, 329.63, 369.99, 440.0, 554.37, 659.26)
