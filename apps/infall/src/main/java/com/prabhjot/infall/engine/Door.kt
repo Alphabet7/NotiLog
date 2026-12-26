@@ -110,7 +110,7 @@ class Door {
                 val al = if (row == 0) min(turnAt * (1 - x), turnAt * (1 - 2e-6)).coerceAtLeast(1e-6) else max(turnAt + x * (PI - turnAt), turnAt * (1 + 2e-6)).coerceAtMost(PI - 1e-6)
                 val b = r0 * sin(al); var l = l0; var p = -cos(al); var ph = 0.0; var n = 0
                 while (n++ < 260) {
-                    val r2 = l * l + q * q; val r = sqrt(r2); var h = 0.13 * r * min(1.0, 0.3 + abs(l) / r + q / r)
+                    val r2 = l * l + q * q; val r = sqrt(r2); var h = 0.19 * r * min(1.0, 0.3 + abs(l) / r + q / r)
                     var last = false
                     if (p * sg > 0 && sg * l > 0 && sg * l + abs(p) * h >= end) { h = max(end - sg * l, 0.0) / max(abs(p), 1e-3); last = true }
                     val k = b * b
@@ -138,12 +138,12 @@ class Door {
     class Shore(val sky: Universe, val at: V3, val size: Double, val sun: V3, val sunCol: V3, val sunSize: Double, val pole: V3, val haze: V3, val water: V3, val gain: Double, val tilt: M3, val lamp: Double)
 
     companion object {
-        const val N = 512; const val FAR = 60.0
+        const val N = 320; const val FAR = 60.0
         val SHORES = arrayOf(
             Shore(Universe.out(0, false), V3(-0.33, 0.34, -1.0).unit(), 0.32, V3(0.42, 0.26, -0.85).unit(), V3(1.0, 0.95, 0.88), 0.02, V3(0.3, 0.86, 0.42).unit(), V3(0.10, 0.16, 0.20), V3(0.02, 0.07, 0.08), 1.0, M3.rot(V3.X, -PI / 2), 9000.0),
             Shore(Universe.out(0, true), V3(0.26, 0.36, -1.0).unit(), 0.21, V3(-0.62, 0.20, -0.75).unit(), V3(1.0, 0.82, 0.62), 0.02, V3(-0.42, 0.80, 0.30).unit(), V3(0.21, 0.13, 0.10), V3(0.05, 0.05, 0.06), 1.0, M3.rot(V3.X, -1.2), 4200.0),
             Shore(Universe.ring(0), V3(0.0, 0.17, -1.0).unit(), 0.30, V3(0.0, 0.17, -1.0).unit(), V3(1.0, 0.25, 0.07), 0.02, V3(0.2, 0.95, 0.1).unit(), V3(0.23, 0.055, 0.022), V3(0.06, 0.012, 0.008), 0.9, M3.rot(V3.X, -PI / 2), 2300.0),
-            Shore(Universe("The arms", 1, 3.1, 3400.0, 0), V3(-0.55, 0.22, -1.0).unit(), 0.10, V3(0.7, 0.32, -0.5).unit(), V3(1.0, 0.9, 0.75), 0.012, V3(0.5, 0.7, 0.4).unit(), V3(0.13, 0.095, 0.075), V3(0.03, 0.045, 0.06), 1.0, M3.rot(V3.X, -0.95), 5600.0),
+            Shore(Universe("The arms", 1, 3.1, 3400.0, 0), V3(-0.22, 0.33, -1.0).unit(), 0.13, V3(0.7, 0.32, -0.5).unit(), V3(1.0, 0.9, 0.75), 0.012, V3(0.5, 0.7, 0.4).unit(), V3(0.13, 0.095, 0.075), V3(0.03, 0.045, 0.06), 1.0, M3.rot(V3.X, -0.95), 5600.0),
         )
     }
 }

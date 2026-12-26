@@ -1,6 +1,6 @@
 // A doorway: Ellis's wormhole, the simplest one Einstein's equations allow. Its two mouths are the same round window seen
 // from two places. Which way a ray turns depends only on its angle to the mouth, so the paths are worked out once per
-// frame for 1024 angles; here each pixel just looks its own up.
+// frame for a few hundred angles; here each pixel just looks its own up.
 uniform highp sampler2D uPaths;            // row 0: goes through, row 1: comes back. x: how far round, y: angle to the outward direction at the end
 uniform float uTurnAt;                     // angle that separates the two
 uniform vec3 uDoorPos;                     // the eye, seen from the mouth's centre (metres, y up), and
@@ -18,7 +18,7 @@ vec3 throughDoor(vec3 d) {
     float al = atan(s, -c);                                   // 0 = straight at the middle of the mouth
     bool in_ = al < uTurnAt;
     float x = in_ ? 1.0 - al / uTurnAt : (al - uTurnAt) / (PI - uTurnAt);
-    float u = log2(1.0 + x * 4095.0) / 12.0 * 1023.0; int i = int(min(u, 1022.0)); float f = u - float(i); int row = in_ ? 0 : 1;
+    float last = float(textureSize(uPaths, 0).x - 1), u = log2(1.0 + x * 4095.0) / 12.0 * last; int i = int(min(u, last - 1.0)); float f = u - float(i); int row = in_ ? 0 : 1;
     vec4 p = mix(texelFetch(uPaths, ivec2(i, row), 0), texelFetch(uPaths, ivec2(i + 1, row), 0), f);
     float ph = p.x, be = p.y, far = in_ ? (uSideNow < 0.5 ? uDoorFar : uWallR) : (uSideNow < 0.5 ? uWallR : uDoorFar);
     vec3 er = cos(ph) * n + sin(ph) * t, et = -sin(ph) * n + cos(ph) * t;
