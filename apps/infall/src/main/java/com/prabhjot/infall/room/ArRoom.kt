@@ -22,7 +22,7 @@ class ArRoom private constructor(private val session: Session) : RoomSource {
     private var running = false
     private var named = -1
     private var hasDepth = false
-    private var tick = 0
+    private var tick = 0; private var stumbles = 0
     private val view = FloatArray(16); private val proj = FloatArray(16)
     private val ndc = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f); private val uv = FloatArray(6)
     private var shape = Triple(0, 1, 1); private var shapeNew = true
@@ -46,13 +46,18 @@ class ArRoom private constructor(private val session: Session) : RoomSource {
     override fun resume() { if (!running) { session.resume(); running = true; shapeNew = true } }
     override fun pause() { if (running) { running = false; session.pause() } }
     override fun close() { running = false; session.close() }
+    override fun forget() { named = -1 }
     override fun display(rotation: Int, w: Int, h: Int) { shape = Triple(rotation, w, h); shapeNew = true }
 
     override fun frame(oes: Int, out: RoomFrame) {
         if (!running) return
         if (named != oes) { session.setCameraTextureName(oes); named = oes }
         if (shapeNew) { shapeNew = false; session.setDisplayGeometry(shape.first, shape.second, shape.third) }
-        val f = try { session.update() } catch (e: Exception) { Log.w(TAG, "tracking: ${e.message}"); return }
+        val f = try { session.update().also { stumbles = 0 } } catch (e: Exception) {
+            // a hiccup is fine; a tracker that never answers is not: the gyroscope takes over
+            if (++stumbles > 40) throw e
+            Log.w(TAG, "tracking: ${e.message}"); return
+        }
         if (f.timestamp == 0L) return
         val cam = f.camera
         out.fresh = true; out.oesMatrix = null

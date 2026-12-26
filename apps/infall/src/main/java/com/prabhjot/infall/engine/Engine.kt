@@ -176,7 +176,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
         try {
             programs.forget()
-            broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; nebula = 0; pbo = 0; pboWait = -1
+            broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; room?.forget(); nebula = 0; pbo = 0; pboWait = -1
             stats.renderer = (GLES30.glGetString(GLES30.GL_RENDERER) ?: "?") + " · " + (GLES30.glGetString(GLES30.GL_VERSION) ?: "?")
             Log.i(TAG, "GPU ${stats.renderer}")
             // The emulator's software renderer falls over on this much maths and takes the whole emulator with it.

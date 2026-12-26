@@ -152,8 +152,8 @@ clip() { name=$1; secs=$2; shift 2
   timeout $((secs + 30)) "$ADB" shell screenrecord --bit-rate 16000000 --time-limit "$secs" /sdcard/c.mp4; sleep 2
   adb pull /sdcard/c.mp4 "$OUT/$name.mp4" >/dev/null; ls -la "$OUT/$name.mp4"; }
 part_clip_fall1() { clip clip-fall-1 175 --es act fall; }
-part_clip_fall2() { clip clip-fall-2 175 --es act fall --ef skip 15; }
-part_clip_fall3() { clip clip-fall-3 175 --es act fall --ef skip 31; }
+part_clip_fall2() { clip clip-fall-2 175 --es act fall --ef skip 12.5; }
+part_clip_fall3() { clip clip-fall-3 175 --es act fall --ef skip 32; }
 part_clip_star() { clip clip-star 175 --es act star; }
 part_clip_eat() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-eat 178 --es act eat --es place ROOM; }
 

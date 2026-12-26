@@ -3,10 +3,12 @@ package com.prabhjot.infall.engine
 import com.prabhjot.infall.R
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atanh
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tanh
 
 /**
  * The fall: through the horizon, through the inner horizon, through the ring, out into the second universe.
@@ -59,7 +61,7 @@ class Ride {
         if (idle > 3.0) { val k = ease(0.8, dt); dragYaw -= wrapPi(dragYaw) * k; dragPitch -= dragPitch * k }
         val rp = Kerr.horizon(a); val rm = Kerr.inner(a)
         var yaw = 0.0; var tan = tan0; var r: Double; var mu = muEnd; val phi: Double
-        var white = 0.0
+        var white = 0.0; var push = 0.0
         when (leg) {
             Leg.FALL -> {
                 val T = 13.5; val x = clamp01(t / T); val s = x * x * (3 - 2 * x) * 0.55 + x * 0.45
@@ -71,10 +73,13 @@ class Ride {
                 if (t >= T) next(Leg.INSIDE)
             }
             Leg.INSIDE -> {
-                val T = 8.0; val x = clamp01(t / T)
+                val T = 9.5; val x = clamp01(t / T)
                 r = lerp(rp, rm * 1.03, x * x * (3 - 2 * x)); phi = phi0 + 0.5 + 0.35 * x; tan = 0.95
-                yaw = PI * (smooth(0.10, 0.36, x) - smooth(0.66, 0.90, x)); depth = 1 + x
-                caption = if (x < 0.62) (if (head != null) R.string.ride_horizon_room else R.string.ride_horizon) else 0
+                yaw = PI * (smooth(0.06, 0.28, x) - smooth(0.70, 0.90, x)); depth = 1 + x
+                // Straining outwards all the way down: the faster you push against the fall, the smaller and
+                // bluer the circle of sky behind you gets. In a room it stays wide enough to find by turning.
+                push = (if (head != null) 1.3 else 1.9) * smooth(0.04, 0.62, x) * (1 - smooth(0.72, 0.90, x))
+                caption = if (x < 0.66) (if (head != null) R.string.ride_horizon_room else R.string.ride_horizon) else 0
                 white = smooth(0.90, 1.0, x)
                 if (t >= T) next(Leg.RING)
             }
@@ -82,7 +87,7 @@ class Ride {
                 val T = 10.0; val x = clamp01(t / T); val s = x * x * (3 - 2 * x)
                 r = lerp(rm * 0.96, -1.0, s); phi = phi0 + 0.85 + 0.25 * x; tan = 0.95; depth = 2 + x
                 caption = if (t < 5.2) R.string.ride_inner else if (x < 0.93) R.string.ride_ring else 0
-                white = 1 - smooth(0.0, 0.26, x)
+                white = 1 - smooth(0.0, 0.17, x)
                 if (t >= T) next(Leg.BEYOND)
             }
             Leg.BEYOND -> {
@@ -104,7 +109,7 @@ class Ride {
         place(e, r, mu, phi, a)
         val deep = r < rm
         e.frame = if (deep) 1 else 0
-        e.beta = if (deep) V3(-0.35 * smooth(-2.0, 0.0, r), 0.0, 0.0) else V3(climb(r, r0, a), 0.0, 0.0)
+        e.beta = if (deep) V3(-0.35 * smooth(-2.0, 0.0, r), 0.0, 0.0) else V3(tanh(atanh(climb(r, r0, a)) + push), 0.0, 0.0)
         val tx = maxOf(tan, minTan)
         if (head != null) {
             val now = -e.er; val ax = lastIn cross now; val s = ax.len
@@ -126,7 +131,7 @@ class Ride {
             up = (up + (want - up) * (0.25 * dt)).let { (it - fwd * (it dot fwd)).unit() }
             e.look(fwd, up, tx, aspect)
         }
-        flash = floatArrayOf(2.2f, 2.6f, 3.4f, white.toFloat())
+        flash = floatArrayOf(7.0f, 7.6f, 8.6f, white.toFloat())
         return deep
     }
 

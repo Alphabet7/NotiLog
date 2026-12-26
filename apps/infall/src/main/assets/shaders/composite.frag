@@ -90,7 +90,12 @@ void main() {
     vec4 hw = hollow(vUv);
     col = mix(col, hw.rgb + bl * 0.05, hw.a);
 #endif
-    col = mix(col, uFlash.rgb, uFlash.a);
+    if (uFlash.r > 0.0) {
+        // light from every side at once: it closes in from the edges, and clears from the middle
+        float edge = min(length(vUv * 2.0 - 1.0) * 0.72, 1.0);
+        col *= 1.0 + 2.5 * uFlash.a * uFlash.a;
+        col = mix(col, uFlash.rgb, smoothstep(0.0, 1.0, uFlash.a * 2.0 - 1.0 + edge));
+    } else col *= 1.0 - uFlash.a;
     col = tone(col);
     if (uHdrOut > 0.5) { o = vec4(max(col + (hash12(gl_FragCoord.xy + uGrain * 61.7) - 0.5) * 0.004 * sqrt(col + 0.001), 0.0), 1.0); return; }
     col = srgb(col);

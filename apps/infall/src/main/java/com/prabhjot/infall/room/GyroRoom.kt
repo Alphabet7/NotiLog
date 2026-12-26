@@ -68,6 +68,7 @@ class GyroRoom(private val context: Context) : RoomSource, SensorEventListener {
         thread?.quitSafely(); thread = null; handler = null
     }
     override fun close() { pause(); texture?.release(); texture = null }
+    override fun forget() { attached = -1 }
     override fun display(rotation: Int, w: Int, h: Int) { this.rotation = rotation; this.w = w; this.h = h }
 
     override fun onSensorChanged(e: SensorEvent) {

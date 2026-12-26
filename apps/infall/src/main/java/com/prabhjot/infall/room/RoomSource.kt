@@ -25,6 +25,8 @@ interface RoomSource {
     fun pause()
     fun close()
     fun display(rotation: Int, w: Int, h: Int)
+    /** GL thread. The graphics context is a new one: any texture handed over before is gone. */
+    fun forget()
     /** GL thread. Fills [out]; [oes] is the external texture to receive the camera picture. */
     fun frame(oes: Int, out: RoomFrame)
 }
