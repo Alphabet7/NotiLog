@@ -100,9 +100,15 @@ jobs:
           merge-multiple: true
       - name: Keep the pictures on their own branch
         run: |
-          sudo apt-get install -y -qq ffmpeg > /dev/null
-          mkdir -p /tmp/keep && cd /tmp/shots
-          for f in $(find . -name "*.png"); do n=$(echo "${f#./}" | tr / _); ffmpeg -loglevel error -y -i "$f" -q:v 3 "/tmp/keep/${n%.png}.jpg" || true; done; for f in $(find . -name "*.txt"); do cp "$f" "/tmp/keep/$(echo "${f#./}" | tr / _)"; done
+          mkdir -p /tmp/keep && cd /tmp/shots && python3 -m pip install -q pillow
+          python3 -c "
+          import glob
+          from PIL import Image
+          for f in glob.glob('*.png'):
+              try: Image.open(f).convert('RGB').save('/tmp/keep/' + f[:-4] + '.jpg', quality=90)
+              except Exception as e: print(f, e)
+          "
+          cp *.txt *.mp4 /tmp/keep/ 2>/dev/null || true
           cd /tmp/keep && git init -q && git checkout -q -b ci-screens-infall && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Infall pictures from run $GITHUB_RUN_NUMBER"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screens-infall
