@@ -27,7 +27,8 @@ import com.prabhjot.infall.engine.Controls
 import com.prabhjot.infall.engine.Engine
 import com.prabhjot.infall.engine.Morsel
 import com.prabhjot.infall.engine.Place
-import com.prabhjot.infall.engine.Ride
+import com.prabhjot.infall.engine.Flight
+import com.prabhjot.infall.engine.Hover
 import com.prabhjot.infall.engine.Stats
 import com.prabhjot.infall.engine.TAG
 import com.prabhjot.infall.room.ArRoom
@@ -87,9 +88,9 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         load()
         engine = Engine(assets, controls, stats)
         engine.onProblem = { runOnUiThread { ui.problem = it } }
-        engine.onWalkedIn = { runOnUiThread { if (!ui.riding) fall() } }
+        engine.onWalkedIn = { runOnUiThread { if (!ui.busy) fall() } }
         engine.onRoomTrouble = { r -> runOnUiThread { runCatching { r.pause(); r.close() }; if (room === r) { room = null; if (ui.place == Place.ROOM) { if (r is ArRoom) use(GyroRoom(this)) else ui.roomNote = "The camera stopped. Tap Space, then Room." } } } }
-        engine.onWalkedHome = { runOnUiThread { if (ui.riding) comeHome() } }
+        engine.onCrashed = { runOnUiThread { if (ui.crashing) { ui.crashing = false; ui.revision++; sayStill(R.string.cr_end, 9000); awake() } } }
         tilt = Tilt(this, engine); face = FaceSpot(this, engine); sound = Sound(engine); touch = Touch(this, engine)
         ui.cameraAllowed = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         ui.hdrPossible = Build.VERSION.SDK_INT >= 34 && display?.isHdr == true && display?.isHdrSdrRatioAvailable == true
@@ -118,6 +119,9 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         chatty = intent.getBooleanExtra("chatty", false)
         if (intent.getBooleanExtra("bare", false)) ui.bare = true
         when (intent.getStringExtra("act")) {
+            "ring", "other" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); fall(); pilot(intent.getStringExtra("act") == "ring") }
+            "hover" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); hover(); while (ui.hovering && !ui.deepEnough) delay(50); sink(true) }
+            "crash" -> lifecycleScope.launch { while (!(engine.firstFrame && (ui.place != Place.ROOM || engine.roomTracking))) delay(50); collide() }
             "fall" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); fall() }
             "star" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); throwIn(Morsel.STAR, 0.72f, 0.80f, null, null) }
             "eat" -> lifecycleScope.launch { while (!engine.roomTracking) delay(50); delay(1500); eatRoom(true) }
@@ -131,12 +135,9 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         var n = 0
         while (lifecycleScope.isActive) {
             delay(if (resumed) 60 else 400)
-            val r = engine.ride
-            ui.caption = if (ui.riding) r.caption else 0
-            if (ui.riding && r.beyond != ui.beyond) { ui.beyond = r.beyond; if (r.beyond) sound.hit(3) }
+            now()
             engine.fixedScale = ui.detail
             touch.follow(SystemClock.elapsedRealtime())
-            legs()
             val s = engine.feeder.out.swallowed
             if (s != swallowed) { swallowed = s; sound.hit(1); touch.gone() }
             if (ui.labels || n % 4 == 0) { ui.holeX = engine.holeX; ui.holeY = engine.holeY; ui.holeR = engine.holeR; ui.axisX = engine.axisX; ui.axisY = engine.axisY; ui.viewW = maxOf(stats.width, 1); ui.viewH = maxOf(stats.height, 1) }
@@ -145,22 +146,58 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
                     "heat ${stats.heat} · screen ${"%.1f".format(engine.headroom)}× white${if (engine.hdrSurface) " (HDR)" else ""}${if (ui.place == Place.GLASS) if (engine.eyeSpot.seen) " · eyes followed" else " · tilt" else ""}${if (ui.place == Place.ROOM) if (room?.walkable == true) " · walking" else " · turning" else ""}\n${stats.renderer}"
                 roomNote()
             }
-            if (chatty && n % 25 == 0) Log.i(TAG, "stats fps=${stats.fps} gpu=${stats.gpuMs} scale=${stats.scale} size=${stats.width}x${stats.height} place=${ui.place} leg=${engine.ride.leg} r=${engine.ride.radius} swallowed=${engine.feeder.out.swallowed} flare=${engine.feeder.out.flare} devour=${engine.devour} ${engine.bearings}")
+            if (chatty && n % 25 == 0) Log.i(TAG, "stats fps=${stats.fps} gpu=${stats.gpuMs} scale=${stats.scale} size=${stats.width}x${stats.height} place=${ui.place} leg=${engine.ride.leg} r=${engine.ride.radius} way=${engine.ride.me.way} hov=${engine.hover.phase} age=${engine.hover.age} tau=${if (engine.crash.on) engine.crash.tau else 0.0} swallowed=${engine.feeder.out.swallowed} flare=${engine.feeder.out.flare} devour=${engine.devour} ${engine.bearings}")
         }
     }
 
-    private var leg = Ride.Leg.NONE
-    private fun legs() {
-        val l = engine.ride.leg
-        if (l == leg) return
-        leg = l
-        when (l) {
-            Ride.Leg.INSIDE -> touch.gone()
-            Ride.Leg.RING -> { sound.hit(2); touch.swell(1400, 1f) }
-            Ride.Leg.BEYOND -> touch.swell(900, 0.5f)
-            else -> Unit
+    private var still = 0; private var stillTill = 0L
+    private fun sayStill(id: Int, ms: Long) { still = id; stillTill = SystemClock.elapsedRealtime() + ms }
+
+    /** What the ride, the hover or the crash is up to: words, clocks, sound and touch. */
+    private fun now() {
+        val r = engine.ride; val h = engine.hover; val c = engine.crash
+        ui.caption = when {
+            ui.riding -> r.caption; ui.hovering && h.on -> h.caption; ui.crashing && c.on -> c.caption
+            still != 0 && SystemClock.elapsedRealtime() < stillTill -> still
+            else -> 0
         }
+        while (true) when (r.events.poll() ?: break) {
+            1 -> { touch.gone(); sound.hit(4) }
+            2 -> { sound.hit(2); touch.swell(1400, 1f) }
+            3 -> touch.swell(900, 0.7f)
+            4 -> { touch.gone(); sound.hit(5) }
+            5 -> { touch.swell(1100, 0.8f); sound.hit(2) }
+            6 -> { touch.swell(700, 0.35f); sound.hit(3) }
+        }
+        while (true) when (h.events.poll() ?: break) { 2 -> touch.swell(1200, 0.5f); 3 -> sound.hit(3); 4 -> { sound.hit(5); touch.swell(1800, 0.8f) } }
+        var beat = false
+        while (true) when (c.events.poll() ?: break) { 1 -> beat = true; 2 -> { touch.crash(); sound.hit(4) }; 3 -> sound.hit(5) }
+        if (beat) touch.beat(c.strength.toFloat())
+        if (ui.riding && r.on) {
+            ui.along = r.along.toFloat(); ui.arrived = r.arrived; ui.heat = r.heat.toFloat()
+            ui.stage = when (r.leg) {
+                Flight.Leg.FALL -> if (r.depthCount == 0) "Falling" else "Falling again"
+                Flight.Leg.INSIDE -> "Past the horizon"
+                Flight.Leg.RING -> if (r.me.way == 1) "Near the ring" else "Thrown back"
+                Flight.Leg.THROUGH -> if (r.arrived) r.worlds[2].name.ifEmpty { "Somewhere new" } else "Through the ring"
+                Flight.Leg.OUT -> "Inside a white hole"
+                Flight.Leg.BEYOND -> if (r.arrived) r.worlds[3].name.ifEmpty { "Somewhere new" } else "Another universe"
+                else -> ui.stage
+            }
+        }
+        if (ui.hovering) {
+            if (h.phase == Hover.Phase.OFF) { if (hoverBegan) { ui.hovering = false; ui.heat = 0f; ui.ahead = if (h.aged) Hover.years(h.age) else null; if (!h.aged) sayStill(R.string.hov_gone, 6000); awake() } }
+            else {
+                hoverBegan = true
+                val s = h.mine.toInt(); ui.myClock = "%d:%02d".format(s / 60, s % 60); ui.homeClock = Hover.years(h.age).replaceFirstChar { it.uppercase() }
+                ui.rate = when { h.phase == Hover.Phase.UP || h.phase == Hover.Phase.GONE -> ""; else -> Hover.pace(h.rate) + if (h.magnified) "\nThe sky is magnified so you can see it." else "" }
+                ui.magnified = h.magnified; ui.deepEnough = h.phase == Hover.Phase.STILL; ui.heat += ((if (h.sinking) 1f else 0f) - ui.heat) * 0.3f
+                ui.stage = when (h.phase) { Hover.Phase.DOWN -> "Going down"; Hover.Phase.UP -> "Coming up"; Hover.Phase.GONE -> "The end"; else -> "At the edge" }
+            }
+        }
+        if (ui.crashing) ui.stage = if (c.tau > 0) "Two black holes" else "One black hole"
     }
+    private var hoverBegan = false
 
     private var roomSince = 0L; private var told = 0
     private fun roomNote() {
@@ -244,13 +281,51 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     override fun throwIn(m: Morsel, x: Float, y: Float, vx: Float?, vy: Float?) { touch.release(); sound.hit(0); view?.queueEvent { engine.throwIn(m, x.toDouble(), y.toDouble(), vx?.toDouble(), vy?.toDouble()) } }
 
     override fun fall() {
-        if (ui.riding) return
+        if (ui.busy) return
         if (ui.place == Place.GLASS) go(Place.SPACE)
-        ui.riding = true; ui.beyond = false; ui.tray = false; ui.labels = false; ui.tune = false; ui.hint = null; ui.eating = false
+        ui.riding = true; calm(); ui.stage = "Falling"; ui.along = 0f; ui.arrived = false
         view?.queueEvent { engine.healRoom(); engine.beginRide() }
         touch.swell(700, 0.6f); awake()
     }
-    override fun comeHome() { ui.riding = false; ui.beyond = false; sound.hit(1); touch.gone(); view?.queueEvent { engine.endRide() }; awake() }
+    private fun calm() { ui.tray = false; ui.labels = false; ui.tune = false; ui.hint = null; ui.eating = false; ui.heat = 0f; still = 0 }
+    override fun comeHome() { ui.riding = false; ui.heat = 0f; sound.hit(1); touch.gone(); view?.queueEvent { engine.endRide() }; awake() }
+    override fun burn(on: Boolean) { engine.ride.burning = on && ui.riding; if (on) touch.swell(260, 0.5f) }
+    override fun turnRound() { view?.queueEvent { engine.ride.turnRound() } }
+    override fun fallAgain() { if (!ui.riding) return; ui.arrived = false; ui.along = 0f; touch.swell(700, 0.6f); view?.queueEvent { engine.fallAgain() } }
+
+    override fun hover() {
+        if (ui.busy) return
+        if (ui.place != Place.SPACE) go(Place.SPACE)
+        ui.hovering = true; hoverBegan = false; calm(); ui.stage = "Going down"; ui.myClock = "0:00"; ui.homeClock = "A moment"; ui.rate = ""; ui.deepEnough = false; ui.ahead = null
+        view?.queueEvent { engine.beginHover() }; touch.swell(1200, 0.6f); awake()
+    }
+    override fun sink(on: Boolean) { engine.hover.sinking = on && ui.hovering; if (on) touch.tick(0.8f) }
+    override fun rise(on: Boolean) { engine.hover.rising = on && ui.hovering; if (on) touch.tick(0.5f) }
+    override fun today() { ui.ahead = null; view?.queueEvent { engine.today() } }
+
+    override fun collide() {
+        if (ui.busy) return
+        if (ui.place == Place.GLASS) go(Place.SPACE)
+        ui.crashing = true; calm(); ui.stage = "Two black holes"
+        view?.queueEvent { engine.healRoom(); engine.beginCrash() }; touch.swell(900, 0.5f); awake()
+    }
+
+    override fun leave() {
+        when {
+            ui.riding -> comeHome()
+            ui.hovering -> { val h = engine.hover; h.sinking = false; if (h.phase == Hover.Phase.UP || h.phase == Hover.Phase.GONE) view?.queueEvent { engine.endHover() } else view?.queueEvent { h.up() } }
+            ui.crashing -> { ui.crashing = false; touch.tick(); view?.queueEvent { engine.endCrash() }; awake() }
+        }
+    }
+
+    /** Flies one of the other routes by itself, for the automatic test run. */
+    private suspend fun pilot(ring: Boolean) {
+        while (ui.riding) {
+            delay(30); val r = engine.ride
+            if (ring) r.burning = r.leg == Flight.Leg.RING && r.me.way == 1 && r.radius < 0.42
+            else { val push = r.leg == Flight.Leg.OUT; if (push && !r.burning) r.aimAcross(); r.burning = push }
+        }
+    }
 
     override fun eatRoom(on: Boolean) { ui.eating = on; if (on) touch.swell(1200, 0.8f); view?.queueEvent { if (on) engine.startDevour() else engine.healRoom() } }
     override fun tick(s: Float) = touch.tick(s)
@@ -267,7 +342,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
 
     // ------------------------------------------------------------------------------------- phone
 
-    private fun awake() { val on = ui.place != Place.SPACE || ui.riding; if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    private fun awake() { val on = ui.place != Place.SPACE || ui.busy; if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
 
     private fun turned() = display?.rotation ?: 0
 

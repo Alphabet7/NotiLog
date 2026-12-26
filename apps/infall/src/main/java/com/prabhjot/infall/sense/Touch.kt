@@ -7,7 +7,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import com.prabhjot.infall.engine.Engine
-import com.prabhjot.infall.engine.Ride
+import com.prabhjot.infall.engine.Flight
 import kotlin.math.abs
 
 /** Vibration that follows the physics: a crackle while something tears, a thud when it's gone, a swell in the fall. */
@@ -51,9 +51,23 @@ class Touch(context: Context, private val engine: Engine) {
                 } else play(VibrationEffect.createOneShot(14, (30 + 150 * tear).toInt()))
                 next = now + 110
             }
-            r.leg == Ride.Leg.FALL && r.depth > 0.45 -> { val s = ((r.depth - 0.45) / 0.55).toFloat(); one(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.1f + 0.7f * s * s, 10); next = now + (260 - 200 * s).toLong() }
-            r.leg == Ride.Leg.RING && abs(r.radius) < 0.35 -> { one(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.5f, 10); next = now + 70 }
+            r.heat > 0.12 -> { one(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, (0.15f + 0.5f * r.heat.toFloat()) * (0.8f + 0.4f * Math.random().toFloat()), 9); next = now + 62 }
+            r.leg == Flight.Leg.FALL && r.depth > 0.45 -> { val s = ((r.depth - 0.45) / 0.55).toFloat(); one(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.1f + 0.7f * s * s, 10); next = now + (260 - 200 * s).toLong() }
+            engine.hover.sinking && engine.hover.phase == com.prabhjot.infall.engine.Hover.Phase.STILL -> { one(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.22f, 6); next = now + 120 }
+            engine.crash.on && engine.crash.tau < 30 && engine.crash.strength > 0.3 -> { one(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, engine.crash.strength.toFloat(), 14); next = now + 60 }
+            r.leg == Flight.Leg.RING && abs(r.radius) < 0.35 -> { one(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, 0.5f, 10); next = now + 70 }
         }
+    }
+    /** One half-turn of the two holes: a wave going past. */
+    fun beat(s: Float) = one(if (s < 0.3f) VibrationEffect.Composition.PRIMITIVE_LOW_TICK else VibrationEffect.Composition.PRIMITIVE_TICK, (s * 1.6f).coerceIn(0.12f, 1f), (10 + 30 * s).toLong())
+    /** They touch: two blows and a ring that dies away. */
+    fun crash() {
+        if (rich) try {
+            val c = VibrationEffect.startComposition().addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1f).addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, 1f, 40)
+            for (k in 0 until 7) c.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, (0.9f - k * 0.12f).coerceAtLeast(0.06f), 34)
+            play(c.compose()); return
+        } catch (_: Exception) { }
+        play(VibrationEffect.createWaveform(longArrayOf(0, 90, 40, 70, 40, 50, 40, 30), intArrayOf(0, 255, 0, 200, 0, 120, 0, 60), -1))
     }
     fun stop() { vib?.cancel() }
 }

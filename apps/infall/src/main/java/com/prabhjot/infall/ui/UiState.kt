@@ -12,7 +12,24 @@ import com.prabhjot.infall.engine.Place
 class UiState(val controls: Controls) {
     var place by mutableStateOf(Place.SPACE)
     var riding by mutableStateOf(false)
-    var beyond by mutableStateOf(false)
+    var hovering by mutableStateOf(false)
+    var crashing by mutableStateOf(false)
+    /** Something is going on that has controls of its own. */
+    val busy get() = riding || hovering || crashing
+    /** What the top line says while it is. */
+    var stage by mutableStateOf("")
+    var arrived by mutableStateOf(false)
+    /** Where you are on the route through the hole: 1 horizon, 2 inner horizon, 2.5 the ring, 4 out, 5 arrived, 6 past the ring. */
+    var along by mutableFloatStateOf(0f)
+    var heat by mutableFloatStateOf(0f)
+    // the two clocks
+    var myClock by mutableStateOf("")
+    var homeClock by mutableStateOf("")
+    var rate by mutableStateOf("")
+    var magnified by mutableStateOf(false)
+    var deepEnough by mutableStateOf(false)
+    /** How far ahead the sky outside is after a hover, in words. */
+    var ahead by mutableStateOf<String?>(null)
     var caption by mutableIntStateOf(0)
     var tray by mutableStateOf(false)
     var tune by mutableStateOf(false)

@@ -1,12 +1,33 @@
 <resources>
     <string name="app_name">Infall</string>
-    <string name="ride_fall">You\'re falling in. This is how the light would really reach you.</string>
-    <string name="ride_disc">The gas ahead moves at half the speed of light. The bright side is coming at you.</string>
-    <string name="ride_horizon">That was the horizon. Look back: the whole universe is shrinking behind you.</string>
-    <string name="ride_horizon_room">That was the horizon. Turn around: your whole room is shrinking behind you.</string>
-    <string name="ride_home_room">Turn around. That ring is the way home, and your room is still inside it.</string>
-    <string name="ride_inner">The inner horizon. Everything the outside will ever send in arrives at once.</string>
-    <string name="ride_ring">A spinning hole has a ring at its heart, not a point. Go through.</string>
-    <string name="ride_beyond">The equations carry on here. It\'s another universe.</string>
-    <string name="ride_home">That ring is the way home. Your universe is still inside it.</string>
+
+    <string name="fly_start">You\'re falling in. Drag to look around. Hold Burn to push the way you\'re looking.</string>
+    <string name="fly_disc">That gas is moving at half the speed of light. The bright side is coming at you.</string>
+    <string name="fly_horizon">That was the horizon. Look back: your whole universe is closing to a circle.</string>
+    <string name="fly_horizon_room">That was the horizon. Turn around: your whole room is closing to a circle.</string>
+    <string name="fly_eye">That light is from another universe that shares this inside. The equations say it\'s there. Nobody has checked.</string>
+    <string name="fly_choice">There\'s a ring at the heart, not a point. Hold Burn to dive through it, or let go and it throws you back up.</string>
+    <string name="fly_thrown">You\'re on your way back up, but not to where you came from.</string>
+    <string name="fly_ring">You\'re through the ring. Gravity pushes here instead of pulling.</string>
+    <string name="fly_beyond">The equations really do carry on past the ring. The sky here is my own guess.</string>
+    <string name="fly_white">This is a white hole. Burn to either side to choose which universe you come out in.</string>
+    <string name="fly_out">You\'re out. Look back: old light is still pouring from the hole.</string>
+    <string name="fly_arrived">The maths got you here. What it looks like is made up.</string>
+
+    <string name="hov_start">Hold Sink. The closer you get to the edge, the faster time runs everywhere else.</string>
+    <string name="hov_stars">The stars are drifting. No constellation you know is left.</string>
+    <string name="hov_nova">Each flash is a whole star exploding. It\'s over before you can blink.</string>
+    <string name="hov_m31">That\'s the Andromeda galaxy, on its way here.</string>
+    <string name="hov_meet">Andromeda and the Milky Way are passing through each other.</string>
+    <string name="hov_one">Now they\'re one galaxy. The Sun has already burned out.</string>
+    <string name="hov_red">No new stars are being born. Only the small red ones still shine.</string>
+    <string name="hov_last">The last stars are going out.</string>
+    <string name="hov_dark">Nothing shines any more. This is what most of time will look like.</string>
+    <string name="hov_holes">Only black holes are left, and one by one they\'re leaking away too.</string>
+    <string name="hov_gone">Even this hole has evaporated. You were here about a minute.</string>
+
+    <string name="cr_start">A second hole. Every turn costs them energy, so they fall towards each other.</string>
+    <string name="cr_wave">Space itself is rippling. Waves like these reach Earth every week, far too faint to see. These are turned up.</string>
+    <string name="cr_room">Your room is rippling because space is. Real waves like these pass through you every week, far too faint to feel.</string>
+    <string name="cr_end">One hole now, and lighter than the two were. What\'s missing left as waves.</string>
 </resources>

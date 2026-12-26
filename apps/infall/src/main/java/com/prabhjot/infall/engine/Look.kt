@@ -21,14 +21,16 @@ class Look {
     var lamp = floatArrayOf(1f, 0.7f, 0.4f)
     private var lampAt = 0.0
 
-    fun follow(c: Controls, dt: Double, spinFloor: Double, flare: Float) {
+    fun follow(c: Controls, dt: Double, falling: Boolean, flare: Float, fuel: Double = 1.0) {
         val k = ease(3.5, dt)
-        val wantSpin = maxOf(c.spin, spinFloor).coerceIn(0.0, 0.995)
-        spin += (wantSpin - spin) * k; temp += (c.temp - temp) * k; discOut += (c.disc - discOut) * k; gas += (c.gas - gas) * k
+        val wantSpin = if (falling) FALL_SPIN else c.spin.coerceIn(0.0, 0.995)      // the inside needs some spin to have a ring at all
+        spin += (wantSpin - spin) * k; temp += (c.temp - temp) * k; discOut += (c.disc - discOut) * k; gas += (c.gas * fuel - gas) * k
         discIn = Kerr.isco(spin)
         gain = 6.5 * (1 + 0.9 * flare)
         if (kotlin.math.abs(lampAt - temp) > 40) { lamp = Planck.rgb(temp * 0.86); lampAt = temp }
     }
+
+    companion object { const val FALL_SPIN = 0.92 }
 
     fun disc(p: Program) {
         val o = Kerr.iscoOrbit(spin)

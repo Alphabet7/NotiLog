@@ -77,13 +77,72 @@ say "back leaves from open space"
 back; sleep 2; if front; then bad "back did not leave the app from its main screen"; fi
 }
 
+# The controls of a ride sit in one row at the bottom; the screen reader's dump can't be used there because the picture never rests.
+LOOKBACK="${LOOKBACK:-135 1055}"; MID="${MID:-270 1045}"; LEAVE="${LEAVE:-405 1055}"
+hold() { adb shell input swipe $1 $1 "$2"; }
+stats() { adb logcat -d -s Infall:* | grep stats | tail -"${1:-3}" | cut -c1-260; }
+
 part_fall() {
-say "fall in"
+say "fall in, nobody steering"
 quit; open --ef step 0.3; sleep 14
 tap "Fall in"
-for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do sleep 4; shot "20-fall-$i"; done
-adb logcat -d -s Infall:* | grep stats | tail -20
+for i in $(seq -w 1 26); do sleep 3; shot "20-fall-$i"; done
+stats 20
 alive fall; back; stays fall; sleep 6; shot 21-home-again
+}
+
+part_steer() {
+say "fall in and steer"
+quit; open --ef step 0.2; sleep 14
+tap "Fall in"; sleep 5; shot 22-steer-1
+adb shell input swipe 270 600 60 500 500; sleep 2; shot 22-steer-2-looked
+adb shell input tap $LOOKBACK; sleep 6; shot 22-steer-3-back
+hold "$MID" 5000; shot 22-steer-4-burnt
+adb shell input tap $LOOKBACK; sleep 6; (hold "$MID" 9000 &); for i in 5 6 7; do sleep 3; shot "22-steer-$i-burning"; done; alive steer; stats
+for i in 1 2 3 4 5 6; do sleep 5; shot "23-steer-on-$i"; done
+adb shell input tap $LEAVE; sleep 6; shot 24-steer-home; alive "steer home"; stays "steer home"
+tap "Fall in"; sleep 6; back; stays "back from a fall"; tap "Fall in"; sleep 3; back; stays "again"; alive "again"
+}
+
+part_ring() {
+say "through the ring, then on into the next hole"
+quit; open --ef step 0.3 --es act ring
+for i in $(seq -w 1 27); do sleep 4; shot "25-ring-$i"; done; stats 6
+alive ring; back; stays ring
+}
+
+part_other() {
+say "the other way out, then fall again"
+quit; open --ef step 0.3 --es act other
+for i in $(seq -w 1 27); do sleep 4; shot "26-other-$i"; done; stats 6; alive other
+tap "Fall into this one" || adb shell input tap 270 940; for i in 1 2 3 4 5 6 7 8; do sleep 5; shot "27-again-$i"; done; alive again; stats
+back; stays again
+}
+
+part_hover() {
+say "bend time"
+quit; open --ef step 0.25; sleep 14
+tap "Bend time"; for i in 1 2 3 4 5 6; do sleep 3; shot "28-hover-$i"; done
+(timeout 200 "$ADB" shell input swipe $MID $MID 95000 &)
+for i in $(seq -w 1 22); do sleep 3; shot "29-sink-$i"; done; stats 12; alive hover
+sleep 30; shot 29-sink-end; stats 2
+back; sleep 7; shot 29-up; alive "came up"
+quit; open --ef step 0.25; sleep 14; tap "Bend time"; sleep 14; hold "$MID" 14000; adb shell input tap $LEAVE; sleep 9; shot 29-later; stays "hover up"
+back; sleep 3; shot 29-today; stays "back to today"; alive today
+}
+
+part_crash() {
+say "two holes"
+quit; open --ef step 0.2; sleep 14
+tap "Collide"; for i in $(seq -w 1 18); do sleep 3; shot "38-crash-$i"; done; stats 10; alive crash
+tap "Collide"; sleep 6; back; stays "crash back"; sleep 4; shot 38-crash-stopped; alive "crash stopped"
+tap "Window"; sleep 8; tap "Collide"; sleep 9; shot 38-crash-window; alive "crash window"
+}
+
+part_crashroom() {
+say "two holes in the room"
+adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --ef step 0.2; sleep 24; shot 39-room-0
+tap "Collide"; for i in $(seq -w 1 18); do sleep 3; shot "39-roomcrash-$i"; done; stats 10; alive "room crash"; back; stays "room crash"
 }
 
 part_room() {
@@ -153,14 +212,17 @@ tap "Feed it"; sleep 3; shot 86-tab-tray; back; sleep 2
 tap "Shape the hole"; sleep 6; shot 86-tab-tune; back; sleep 2
 tap "Window"; sleep 10; shot 86-tab-window
 tap "Room"; sleep 14; shot 86-tab-room
-tap "Fall in"; sleep 14; shot 86-tab-fall; back; alive "tablet"
+tap "Fall in"; sleep 14; shot 86-tab-fall; back; sleep 3; back; sleep 4
+tap "Bend time"; sleep 22; shot 86-tab-hover; back; sleep 8; tap "Collide"; sleep 9; shot 86-tab-crash; back; alive "tablet"
 }
 part_small() {
 adb shell wm size 720x1280; adb shell wm density 360; adb shell settings put system font_scale 1.3; sleep 6
 open --ef step 0.3; sleep 14; shot 87-small-space
 tap "Feed it"; sleep 3; shot 87-small-tray; back; sleep 2
 tap "Shape the hole"; sleep 6; shot 87-small-tune; back; sleep 2
-tap "Fall in"; sleep 14; shot 87-small-fall; back; alive "small phone"
+tap "Fall in"; sleep 6; shot 87-small-fall; sleep 30; shot 87-small-fall-2; back; sleep 4
+tap "Bend time"; sleep 22; shot 87-small-hover; back; sleep 8; tap "Collide"; sleep 9; shot 87-small-crash; back; alive "small phone"
+quit; open --ef step 0.3 --es act other; sleep 100; shot 87-small-arrived; alive "small arrived"
 }
 
 # A real recording. The runner draws only a few frames a second, so every frame advances the scene by exactly 1/30 s

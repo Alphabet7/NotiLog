@@ -2,13 +2,13 @@
 #include "common.glsl"
 uniform sampler2D uNoise;
 #include "sky.glsl"
-#ifdef OTHER
-#include "other.glsl"
-#endif
 #ifdef ROOM
 #include "room.glsl"
 uniform sampler2D uDepth;                  // real distance in metres, 0 = unknown
 uniform float uHoleDist, uHasDepth;
+#endif
+#ifdef WORLDS
+#include "worlds.glsl"
 #endif
 #ifdef HOLLOW
 #include "hollow.glsl"
@@ -45,7 +45,12 @@ void main() {
         ivec2 t = clamp(i + c, ivec2(0), mx);
         vec4 b = texelFetch(uBend, t, 0);
         vec2 wv = mix(1.0 - f, f, vec2(c));
-        float w = (b.w * b0.w < 0.0 ? 0.0 : 1.0) * wv.x * wv.y * exp(-12.0 * dot(b.xyz - b0.xyz, b.xyz - b0.xyz)) + 1e-5;
+#ifdef WORLDS
+        bool same = floor(b.w * 0.5) == floor(b0.w * 0.5);
+#else
+        bool same = b.w * b0.w >= 0.0;
+#endif
+        float w = (same ? 1.0 : 0.0) * wv.x * wv.y * exp(-12.0 * dot(b.xyz - b0.xyz, b.xyz - b0.xyz)) + 1e-5;
         sum += b * w; ws += w;
     }
     vec4 b = sum / ws;
@@ -54,30 +59,28 @@ void main() {
     vec3 dx = dFdx(d), dy = dFdy(d);
     float pixArea = length(cross(uRayX / uOutSize.x, uRayY / uOutSize.y)) / dot(uRay0 + 0.5 * uRayX + 0.5 * uRayY, uRay0 + 0.5 * uRayX + 0.5 * uRayY);
     if (L.a > 0.002) {
-#ifdef OTHER
-        if (b.w < 0.0) col += L.a * sampleOther(d, dx, dy, -b.w, pixArea); else
-#endif
+#ifdef WORLDS
+        int world = int(b0.w * 0.5); float x = b.w - 2.0 * float(world);
+        col += L.a * sampleWorld(world, d, dx, dy, x / max(1.0 - x, 1e-4), pixArea);
+#else
 #ifdef ROOM
         {
             float foot = max(length(dx), length(dy)) / sqrt(max(pixArea, 1e-12));
             float lod = clamp(log2(max(foot, 1.0)) - 0.2, 0.0, 6.0);
-#ifdef OTHER
-            vec4 rm = sampleRoom(d, uEnvR, lod);
-#else
             vec4 rm = sampleRoom(d, b.w * uEnvR, lod);
-#endif
             vec3 beyond = rm.a < 0.999 ? sampleSky(d, dx, dy, 1.0, pixArea) : vec3(0.0);
             col += L.a * mix(beyond, rm.rgb, rm.a);
         }
 #else
         col += L.a * sampleSky(d, dx, dy, b.w, pixArea);
 #endif
+#endif
     }
     vec3 bl = texture(uBloom, vUv).rgb;
     // glow around bright gas, but no grey haze inside the shadow: on this screen black should be black
     float bm = max(bl.r, max(bl.g, bl.b));
     col = col * (1.0 - uBloomGain) + bl * uBloomGain * bm / (bm + 0.35);
-#if defined(ROOM) && !defined(OTHER)
+#if defined(ROOM) && !defined(WORLDS)
     // Real things standing in front of the hole stay in front of it.
     if (uHasDepth > 0.0) {
         float ok; vec2 cuv = camUv(dir, ok);

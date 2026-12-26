@@ -21,7 +21,8 @@ struct Ray {
 };
 
 uniform float uSpin;
-uniform int uFrame;      // 0 = rain (free fall) frame, 1 = Carter (hovering) frame
+uniform int uFrame;      // 0 = rain (free fall) frame, 1 = Carter (hovering) frame, 2 = at rest far beyond the ring
+uniform float uWay;      // +1 = the frame falls in, -1 = it is thrown out again (time run backwards)
 uniform vec3 uBeta;      // extra camera velocity in the local (r, theta, phi) frame
 uniform float uCamR, uCamMu, uCamPhi;
 
@@ -62,12 +63,19 @@ Ray launch(vec3 d) {
     Ray q;
     float w, tn;                                        // dr/dtau, sin(theta) dphi/dtau (without dragging)
     if (uFrame == 0) {
-        float al = sqrt(2.0 * r / Sig);
+        float al = uWay * sqrt(2.0 * r / Sig);
         q.E = 1.0 + al * n.x;
         q.L = s * (al * a * s * n.x - n.z * sra);
         float k = a * s + n.z * sra;
         q.K = n.y * n.y * Sig + k * k;
-        w = sra * (sS * n.x + sqrt(2.0 * r)) + sqrt(2.0 * r) * a * s * n.z;
+        w = sra * (sS * n.x + uWay * sqrt(2.0 * r)) + uWay * sqrt(2.0 * r) * a * s * n.z;
+    } else if (uFrame == 2) {
+        float D = r * r - 2.0 * r + a * a, f = sqrt(1.0 - 2.0 * r / Sig);
+        q.E = f;
+        q.L = -n.z * sqrt(D) * s / f - 2.0 * a * r * s2 / (Sig * f);
+        float k = a * q.E * s - q.L / s;
+        q.K = n.y * n.y * Sig + k * k;
+        w = sqrt(D * Sig) * n.x;
     } else {
         float D = r * r - 2.0 * r + a * a;
         float P = sqrt(max(D, 0.0) * Sig);

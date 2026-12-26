@@ -6,6 +6,9 @@ uniform sampler2D uField;      // live matter simulation: r = fresh gas, g = hea
 uniform float uIsco, uDiscIn, uDiscOut, uTemp, uDensity, uThick, uTime, uGain;
 uniform float uPix;            // angle of one traced pixel
 uniform vec3 uIscoEL;          // energy, angular momentum, ISCO angular velocity
+float gSoft = 1.0;             // < 1 holds back the blinding blueshift near and inside the hole, so there is something to see
+uniform float uSoft;           // 0 far outside .. 1 inside
+float gTemp;                   // temperature of the disc being drawn (each universe has its own)
 
 #ifndef DISC_SAMPLES
 #define DISC_SAMPLES 6
@@ -78,7 +81,7 @@ vec4 shadeDisc(in Ray q, float jitter) {
     float ds = 2.0 * H / max(abs(dz), 1e-3);
     ds = min(ds, 0.7 * r / max(abs(w), 1e-3));
     ds = min(ds, 0.8 / max(abs(dphi), 1e-3));
-    float g = 1.0 / (gasFreq(q, r, w) * q.p0);
+    float g = pow(max(1.0 / (gasFreq(q, r, w) * q.p0), 1e-4), gSoft);
 
     float lod = clamp(log2(uPix * uCamR / r * 512.0 * 1.6), 0.0, 5.0);
     vec3 col = vec3(0.0); float tr = 1.0;
@@ -95,12 +98,12 @@ vec4 shadeDisc(in Ray q, float jitter) {
         // Page-Thorne style temperature, softened so the outer disc stays visible
         float x = uDiscIn / ri;
         float prof = pow(max(1.0 - sqrt(min(x, 0.985)), 0.0) * x * x * x, 0.25) / 0.4880;
-        float T = uTemp * pow(prof, 1.15) * mix(0.88, 1.06, gs.y) * (1.0 + 0.9 * fld.g);
+        float T = gTemp * pow(prof, 1.15) * mix(0.88, 1.06, gs.y) * (1.0 + 0.9 * fld.g);
         float To = T * g;
-        float lum = (exp(min(25900.0 / uTemp, 60.0)) - 1.0) / (exp(min(25900.0 / To, 60.0)) - 1.0);
+        float lum = (exp(min(25900.0 / gTemp, 60.0)) - 1.0) / (exp(min(25900.0 / To, 60.0)) - 1.0);
         vec3 S = blackbodyHue(To) * beam(lum) * uGain * gs.y;
         // very hot gas is nearly white to the eye; lean into its blue a little so it doesn't read as grey
-        S = max(mix(vec3(dot(S, vec3(0.30, 0.55, 0.15))), S, 1.0 + smoothstep(6500.0, 14000.0, uTemp)), 0.0);
+        S = max(mix(vec3(dot(S, vec3(0.30, 0.55, 0.15))), S, 1.0 + smoothstep(6500.0, 14000.0, gTemp)), 0.0);
         float al = 1.0 - exp(-dens * 2.4 * len / float(DISC_SAMPLES));
         col += tr * al * S;
         tr *= 1.0 - al;

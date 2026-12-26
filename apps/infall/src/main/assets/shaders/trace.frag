@@ -21,10 +21,16 @@ uniform vec3 uUpH, uCamPos;
 #define MAX_STEPS 48
 #endif
 
+uniform float uTame;        // tones the blueshift down when hovering; 1 = as it is
 void main() {
+    gTemp = uTemp;
+#ifdef WORLDS
+    gSoft = 1.0 - 0.5 * uSoft;
+#endif
     vec2 uv = vUv + uSub;
     vec3 dir = normalize(uRay0 + uv.x * uRayX + uv.y * uRayY);
     Ray q = launch(vec3(dot(dir, uEr), dot(dir, uEth), dot(dir, uEph)));
+    q.p0 *= uTame;
     float uCap = 0.998 / (1.0 + sqrt(max(1.0 - uSpin * uSpin, 0.0)));
     float rh = 1.0 + sqrt(max(1.0 - uSpin * uSpin, 0.0));
     // Inside the horizon, light that never came from our side of it is simply dark.
@@ -54,6 +60,9 @@ void main() {
             s = -d.n.z / d.m.z; if (abs(s) < h) kerrStep(d, s);
             if (d.u > 0.0) {
                 vec4 c = shadeDisc(d, jit);
+#ifdef WORLDS
+                c.rgb /= 1.0 + max(c.r, max(c.g, c.b)) * 0.25 * uSoft;
+#endif
                 col += tr * c.rgb; tr *= 1.0 - c.a;
             }
         }
@@ -76,6 +85,11 @@ void main() {
     }
     o1 = vec4(e - dir, dist / uEnvR);
 #else
-    o1 = vec4(e - dir, 1.0 / max(q.p0 * q.E, 1e-3));
+    float sh = 1.0 / max(q.p0 * q.E, 1e-3);
+#ifdef WORLDS
+    o1 = vec4(e - dir, sh / (1.0 + sh));              // same form as the inside: world 0
+#else
+    o1 = vec4(e - dir, sh);
+#endif
 #endif
 }

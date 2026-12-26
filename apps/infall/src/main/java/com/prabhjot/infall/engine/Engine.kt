@@ -38,7 +38,12 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     private val quality = Quality(stats)
     val feeder = Feeder(programs)
     val look = Look()
-    val ride = Ride()
+    val ride = Flight()
+    val hover = Hover()
+    val crash = Crash()
+    /** Something is going on that the usual controls would spoil. */
+    val busy get() = ride.on || hover.on || crash.on
+    private val skies = Skies(programs)
     val eyeSpot = EyeSpot()
 
     // --- set from the main thread ---
@@ -69,7 +74,6 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     private fun yaw(v: V3): Int = Math.toDegrees(kotlin.math.atan2(v.x, v.z)).toInt()
     var onProblem: (String) -> Unit = {}
     var onWalkedIn: () -> Unit = {}
-    var onWalkedHome: () -> Unit = {}
     /** The room's tracker gave up; the app should fall back to another one. */
     var onRoomTrouble: (RoomSource) -> Unit = {}
     /** Longest time step, seconds. Slow machines take bigger steps in tests. */
@@ -91,7 +95,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     private var broken = false
 
     private lateinit var noise: Tex
-    private var milky = 0; private var stars = 0; private var nebula = 0
+    private var milky = 0; private var stars = 0
     private var dustVao = 0
 
     // camera: orbit in open space
@@ -117,14 +121,14 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     private var nudge = V3.ZERO; private var twist = 0.0
     private var envR = 150.0
     private var devourRun = 0.0
-    private var rideAxes = M3.I; private var farClock = 0.0; private var epoch = 0
-    private var far: V3? = null; private var farAt = V3.ZERO; private var camZ = 0.0
+    private var rideAxes = M3.I; private var epoch = 0
     private var exposureAuto = 1.0; private var pbo = 0; private var pboWait = -1
     private val skyRot = M3.rot(V3.X, 0.5) * M3.rot(V3.Z, 2.2)
 
     // --- called through queueEvent ---
     fun drag(dx: Double, dy: Double) {
         if (ride.on) { ride.drag(dx, dy); return }
+        if (hover.on) { hover.drag(dx, dy); return }
         when (place) {
             Place.SPACE -> {
                 val now = SystemClock.elapsedRealtimeNanos(); val dt = ((now - lastDrag) / 1e9).coerceIn(0.004, 0.1); lastDrag = now
@@ -141,6 +145,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     }
     fun pinch(k: Double) {
         if (ride.on) { ride.zoom(k); return }
+        if (hover.on) { hover.zoom(k); return }
         when (place) { Place.SPACE -> distTo = (distTo / k).coerceIn(4.5, 140.0); Place.GLASS -> glassScale = (glassScale * k).coerceIn(0.5, 2.2); Place.ROOM -> controls.massScale = (controls.massScale * k).coerceIn(0.35, 3.0) }
     }
     fun turn(t: Double) { if (place == Place.SPACE) rollTo += t else twist += t }
@@ -148,14 +153,30 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     private var lastDrag = 0L
     fun recenter() { distTo = 46.0; rollTo = 0.35; inc = Math.toRadians(75.0); hole = null; controls.massScale = 1.0; glassScale = 1.0; glassTurn = M3.rot(V3.X, -0.28) * M3.rot(V3.Y, 0.30) }
 
-    fun beginRide() { if (!ride.on) { far = null; rideAxes = axes; ride.start(eye, 1 / eye.projY); feeder.clear() } }
-    fun endRide() { if (ride.on) { ride.stop(); far = null; axes = rideAxes; farClock = 0.0; fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 90.0; distTo = 46.0 } } }
+    fun beginHover() { if (!busy && place == Place.SPACE) { hover.begin(eye, 1 / eye.projY); feeder.clear() } }
+    fun beginCrash() { if (!busy) { crash.begin(place == Place.ROOM); feeder.clear(); fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 96.0; distTo = 74.0; inc = inc.coerceIn(0.95, 2.19) } } }
+    /** What's left is one hole, heavier than the first: bigger from where you stand, and spinning. */
+    private fun crashed() {
+        val k = crash.left; crash.stop(); keep = true
+        if (place == Place.SPACE) { dist /= k; distTo = 46.0 } else { unitM *= k; if (place == Place.ROOM) controls.massScale = (controls.massScale * k).coerceIn(0.35, 3.0) }
+        look.spin = Crash.SPIN; controls.spin = Crash.SPIN; blink = 1.0; onCrashed()
+    }
+    fun endCrash() { if (crash.on) { crash.stop(); fade = 1.0; keep = false; if (place == Place.SPACE) distTo = 46.0 } }
+    var onCrashed: () -> Unit = {}
+    private var blink = 0.0
+    private var rideTurned: M3? = null
+    fun beginRide() { if (!busy) { rideAxes = axes; ride.begin(eye, 1 / eye.projY, look.spin); feeder.clear() } }
+    fun endRide() { if (ride.on) { ride.stop(); axes = rideAxes; fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 90.0; distTo = 46.0 } } }
+    fun endHover() { if (hover.on) { hover.stop(); fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 60.0; distTo = 46.0 } } }
+    fun today() { hover.reset(); fade = 1.0; keep = false }
+    /** Straight into the next hole, in whatever universe this is. */
+    fun fallAgain() { if (ride.on) { ride.again(look.spin); fade = 1.0; keep = false } }
     fun startDevour() { if (devourRun == 0.0) devourRun = 0.0001 }
     fun healRoom() { if (devourRun > 0) devourRun = -minOf(devourRun, 1.0) }
 
     /** Throws something in from screen position ([sx], [sy] from 0 to 1, y up); [vx], [vy] in screen heights per second, or null for a good orbit. */
     fun throwIn(kind: Morsel, sx: Double, sy: Double, vx: Double?, vy: Double?) {
-        if (ride.on) return
+        if (busy) return
         val d = eye.ray0 + eye.rayX * sx + eye.rayY * sy
         val depth = eye.r * 0.80
         val at = eye.pos + d * (depth / (d dot eye.fwd))
@@ -176,7 +197,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
         try {
             programs.forget()
-            broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; room?.forget(); nebula = 0; pbo = 0; pboWait = -1
+            broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; room?.forget(); skies.forget(); galaxy = null; pbo = 0; pboWait = -1
             stats.renderer = (GLES30.glGetString(GLES30.GL_RENDERER) ?: "?") + " · " + (GLES30.glGetString(GLES30.GL_VERSION) ?: "?")
             Log.i(TAG, "GPU ${stats.renderer}")
             // The emulator's software renderer falls over on this much maths and takes the whole emulator with it.
@@ -195,7 +216,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             val a = IntArray(1); GLES30.glGenVertexArrays(1, a, 0); dustVao = a[0]
             programs["trace"]; programs["taa"]; programs["down"]; programs["up"]; programs["comp"]
             Gl.drainErrors("set-up")
-            programs.warmUp(listOf("sim", "field", "splat", "debris", "camera", "traceRoom", "compRoom", "pano", "deep", "nebula", "compOther", "compGlass", "dust", "compRoomOther"))
+            programs.warmUp(listOf("sim", "field", "splat", "debris", "camera", "traceRoom", "compRoom", "pano", "traceWorlds", "compWorlds", "inner", "cosmos", "world", "merge", "compAge", "galaxy", "mergeRoom", "compGlass", "dust", "compRoomWorlds"))
         } catch (e: Throwable) { fail(e) }
     }
 
@@ -220,29 +241,6 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
         GLES30.glTexImage3D(GLES30.GL_TEXTURE_2D_ARRAY, 0, GLES30.GL_RGBA8, 256, 256, 6, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, Gl.bytes(raw))
         Gl.filter(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_NEAREST, GLES30.GL_NEAREST)
-    }
-
-    /** The second universe's gas clouds, painted the first time they're needed, one face per frame. */
-    private var nebulaFace = 0
-    private fun paintNebula(all: Boolean) {
-        if (nebula == 0) {
-            nebula = Gl.newTexture(); nebulaFace = 0
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, nebula)
-            for (i in 0..5) GLES30.glTexImage2D(GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GLES30.GL_RGBA8, 1024, 1024, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
-            Gl.filter(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_LINEAR, GLES30.GL_LINEAR)
-        }
-        if (nebulaFace > 5 || (!all && !programs.isReady("nebula"))) return
-        val f = IntArray(1); GLES30.glGenFramebuffers(1, f, 0)
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, f[0]); GLES30.glViewport(0, 0, 1024, 1024)
-        do {
-            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + nebulaFace, nebula, 0)
-            programs["nebula"].use().f("uFace", nebulaFace.toFloat()); Gl.drawQuad(); nebulaFace++
-        } while (all && nebulaFace < 6)
-        GLES30.glDeleteFramebuffers(1, f, 0)
-        if (nebulaFace == 6) {
-            GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, nebula); GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_CUBE_MAP)
-            Gl.filter(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_LINEAR_MIPMAP_LINEAR, GLES30.GL_LINEAR)
-        }
     }
 
     override fun onSurfaceChanged(unused: GL10?, width: Int, height: Int) {
@@ -277,7 +275,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val now = SystemClock.elapsedRealtimeNanos()
         val raw = if (last == 0L) 1 / 60.0 else (now - last) / 1e9
         last = now
-        val dt = if (fixedStep > 0) (if (ride.on && ride.elapsed < skipRide) 0.25 else fixedStep) else raw.coerceIn(0.001, maxStep)
+        val dt = if (fixedStep > 0) (if (ride.on && ride.elapsed < skipRide) 0.12 else fixedStep) else raw.coerceIn(0.001, maxStep)
         clock += dt; frame++
         quality.fixed = fixedScale; quality.heat = heat
         if (quality.frame(raw.coerceAtMost(0.5), targetFps) || !quality.close(trace!!.w / w.toFloat(), (w * quality.scale).toInt() / w.toFloat())) resize()
@@ -289,7 +287,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         if (source != null) takeRoom(source) else { roomFrame.fresh = false; roomTracking = false }
         val inRoom = place == Place.ROOM && roomFrame.fresh
 
-        look.follow(controls, dt, if (ride.on) 0.92 else 0.0, feeder.out.flare)
+        look.follow(controls, dt, ride.on || hover.on, feeder.out.flare, if (hover.on || hover.aged) hover.gas else 1.0)
         val mt = dt * controls.pace
         look.time += mt
 
@@ -300,20 +298,23 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val base = if (ride.on) rideAxes else axes
         val head = if (inRoom && hole != null) M3(base * roomFrame.axes.a, base * roomFrame.axes.b, base * roomFrame.axes.c) else null
         if (ride.on) {
-            paintNebula(false)
-            val f = far
-            if (f != null && head != null) floatRoom(f, aspect).also { deep = true }
-            else {
-                deep = ride.step(eye, dt, look.spin, aspect, head, if (head != null) 1 / roomFrame.p11 else 0.0)
-                if (head != null) axes = ride.carry * rideAxes
-                if (ride.beyond && head != null && far == null) { far = eye.pos; farAt = roomFrame.pos; camZ = eye.pos.z }
+            // a slow frame is flown in several small steps, so the path is the same on every phone
+            val n = kotlin.math.ceil(dt / 0.055).toInt().coerceIn(1, 24); var turned: M3? = null
+            repeat(n) {
+                ride.step(eye, dt / n, look.spin, aspect, if (head != null) roomFrame.axes else null, axes, if (head != null) 1 / roomFrame.p11 else 0.0, tiltX, tiltY)
+                if (head != null) axes = ride.roomAxes(eye)
+                ride.turned?.let { m -> turned = turned?.let { m * it } ?: m }
             }
-            if (deep && nebulaFace < 6) paintNebula(true)
+            rideTurned = turned
+            deep = ride.inner
+        } else if (hover.on) {
+            if (!hover.step(eye, dt, look.spin, aspect, tiltX, tiltY)) { dist = eye.r.coerceAtLeast(20.0); distTo = 46.0; az = eye.phi; roll = 0.0; rollTo = 0.35; inc = kotlin.math.acos(eye.mu); vAz = 0.0; vInc = 0.0; fade = 1.0; keep = false; placeSpace(dt, aspect) }
         } else when {
             inRoom -> placeRoom(dt)
             place == Place.GLASS -> placeGlass(dt)
             else -> placeSpace(dt, aspect)
         }
+        if (crash.on && !crash.step(dt, eye.pos.len)) crashed()
         findHole()
 
         // --- the room being eaten ---
@@ -323,7 +324,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         if (!inRoom) devourRun = 0.0
 
         quality.begin()
-        val feeding = !deep && !ride.on
+        val feeding = !busy
         if (feeding || feeder.out.flare > 0.01f) feeder.step(mt, look.spin, look.discOut, if (inRoom && feeding) dv.coerceAtLeast(0.0) else 0.0, envR)
 
         // --- 1. follow the light ---
@@ -331,16 +332,20 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val hx = halton(frame % 16 + 1, 2); val hy = halton(frame % 16 + 1, 3)
         val subX = (hx - 0.5) / t.w; val subY = (hy - 0.5) / t.h
         val roomTrace = inRoom && !ride.on
+        val merging = crash.on
         t.bind()
-        val p = programs[if (deep) "deep" else if (roomTrace) "traceRoom" else "trace"].use()
+        val p = programs[if (merging) (if (inRoom) "mergeRoom" else "merge") else if (deep) "inner" else if (ride.on) "traceWorlds" else if (roomTrace) "traceRoom" else "trace"].use()
         rays(p)
         look.disc(p)
         p.tex("uNoise", noise); p.tex("uField", feeder.fieldTex); p.tex("uPlanck", look.planck)
-        p.i("uFrame", eye.frame); p.v("uBeta", eye.beta)
+        p.i("uFrame", eye.frame); p.v("uBeta", eye.beta); p.f("uWay", if (ride.on) ride.me.way.toFloat() else 1f)
+        p.f("uTame", if (hover.on) hover.tame.toFloat() else 1f)
+        if (merging) twoHoles(p)
+        if (ride.on) rideLight(p)
         p.f("uCamR", eye.r.toFloat()); p.f("uCamMu", eye.mu.toFloat()); p.f("uCamPhi", eye.phi.toFloat())
         p.v("uEr", eye.er); p.v("uEth", eye.eth); p.v("uEph", eye.eph)
         p.f("uDelta", 0.24f); p.f("uJitter", halton(frame % 32 + 1, 2).toFloat()); p.f("uSub", subX.toFloat(), subY.toFloat())
-        p.f("uPix", eye.pixelAngle(t.h).toFloat()); p.f("uRingGlow", 0.55f)
+        p.f("uPix", eye.pixelAngle(t.h).toFloat()); p.f("uRingGlow", ride.ringGlow.toFloat())
         if (roomTrace) { p.f("uEnvR", envR.toFloat()); p.f("uFloor", floorM().toFloat()); p.v("uUpH", axes * V3.Y); p.v("uCamPos", eye.pos) }
         Gl.drawQuad()
 
@@ -350,8 +355,9 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val q = programs["taa"].use()
         rays(q)
         q.tex("uNow", t.color[0]); q.tex("uOld", history[hist].color[0])
-        val toOld = M3(old.ray0, old.rayX, old.rayY).inv() * M3(old.er, old.eth, old.eph) * M3(eye.er, eye.eth, eye.eph).t()
-        q.m3("uToOld", toOld.gl()); q.f("uKeep", if (keep) (if (ride.on && !ride.beyond) 0.80f else 0.88f) else 0f)
+        val was = M3(old.er, old.eth, old.eph).let { m -> (if (ride.on) rideTurned else null)?.let { m * it.t() } ?: m }
+        val toOld = M3(old.ray0, old.rayX, old.rayY).inv() * was * M3(eye.er, eye.eth, eye.eph).t()
+        q.m3("uToOld", toOld.gl()); q.f("uKeep", if (keep) (if (ride.on && !ride.arrived) 0.82f else 0.88f) else 0f)
         Gl.drawQuad()
         hist = n; keep = true
         var source0 = history[hist].color[0]
@@ -381,27 +387,35 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         }
 
         // --- 5. sky, room, picture ---
+        val old_ = hover.on || (hover.aged && place == Place.SPACE && !ride.on && !crash.on)
+        if (old_) paintGalaxy()
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0); GLES30.glViewport(0, 0, w, h)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)      // tells phone GPUs not to reload the last picture
-        val c = programs[when { deep && inRoom -> "compRoomOther"; ride.on && inRoom -> "compRoomOther"; deep -> "compOther"; inRoom -> "compRoom"; place == Place.GLASS && !ride.on -> "compGlass"; else -> "comp" }].use()
+        val c = programs[when { ride.on && inRoom -> "compRoomWorlds"; ride.on -> "compWorlds"; old_ -> "compAge"; inRoom -> "compRoom"; place == Place.GLASS && !ride.on -> "compGlass"; else -> "comp" }].use()
         rays(c)
         c.tex("uTrace", source0); c.tex("uBend", t.color[1]); c.tex("uBloom", src); c.tex("uPlanck", look.planck); c.tex("uNoise", noise)
         c.tex("uMilky", GLES30.GL_TEXTURE_CUBE_MAP, milky); c.tex("uStars", GLES30.GL_TEXTURE_2D_ARRAY, stars)
-        c.m3("uSkyRot", skyRot.t().gl())
+        c.m3("uSkyRot", (if (hover.on) hover.sky(skyRot.t(), eye) else skyRot.t()).gl())
+        if (old_) agedSky(c)
         c.f("uTraceSize", t.w.toFloat(), t.h.toFloat()); c.f("uOutSize", w.toFloat(), h.toFloat()); c.f("uSub", subX.toFloat(), subY.toFloat())
-        c.f("uStarGain", 1.25f); c.f("uMilkyGain", 2.4f); c.f("uStarSize", (h / 2400f).coerceIn(0.85f, 1.35f))
+        val few = if (hover.on) hover.turn.toFloat() else 0f
+        c.f("uStarGain", 1.25f + 0.5f * few); c.f("uMilkyGain", 2.4f + 2.6f * few); c.f("uStarSize", (h / 2400f).coerceIn(0.85f, 1.35f))
         val open_ = smooth(0.0, 0.7, intro)
         val hdr = if (hdrSurface) headroom.coerceIn(1f, 6f) else 1f
         c.f("uExposure", (open_ * exposureAuto * (if (hdr > 1.05f) 0.85 else 1.0)).toFloat()); c.f("uBloomGain", 0.13f); c.f("uGrain", (clock % 10).toFloat()); c.f("uHdrMax", hdr); c.f("uHdrOut", if (hdrSurface) 1f else 0f)
         val fl = ride.flash
-        if (fade > 0 && fl[3] <= 0f) c.f("uFlash", 0f, 0f, 0f, smooth(0.0, 1.0, fade).toFloat()) else c.f("uFlash", fl[0], fl[1], fl[2], if (ride.on) fl[3] else 0f)
-        if (deep || (ride.on && inRoom)) other(c)
+        blink = max(0.0, blink - dt / 0.9)
+        if (hover.white > 0) c.f("uFlash", 3.0f, 3.2f, 3.6f, smooth(0.0, 1.0, hover.white).toFloat())
+        else if (blink > 0) c.f("uFlash", 2.6f, 2.2f, 1.7f, (0.62 * blink * blink).toFloat())
+        else if (fade > 0 && fl[3] <= 0f) c.f("uFlash", 0f, 0f, 0f, smooth(0.0, 1.0, fade).toFloat()) else c.f("uFlash", fl[0], fl[1], fl[2], if (ride.on) fl[3] else 0f)
+        if (ride.on) worlds(c)
         if (inRoom) roomUniforms(c, dv)
         if (place == Place.GLASS && !ride.on) glassUniforms(c)
         Gl.drawQuad()
         if (place == Place.GLASS && !ride.on) drawDust()
         quality.end()
-        if (inRoom && !ride.on && dv <= 0.0) growPano()
+        if (inRoom && !ride.on && !crash.on && dv <= 0.0) growPano()
+        if (ride.on) skies.prepare(ride.worlds)
         if (frame % 240 == 1) Gl.drainErrors("frame $frame")
         if (!firstFrame && frame > 2) firstFrame = true
     }
@@ -450,7 +464,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         } else holeR = 0f
         val q = c.unit(); val x = q dot eye.right; val y = q dot eye.up; val z = q dot eye.fwd
         lookFor = when {
-            ride.on || (s != null && s.first in -0.02..1.02 && s.second in -0.02..1.02) -> 0
+            busy || (s != null && s.first in -0.02..1.02 && s.second in -0.02..1.02) -> 0
             z < -0.5 -> 5
             abs(x) >= abs(y) -> if (x > 0) 1 else 2
             else -> if (y > 0) 3 else 4
@@ -578,7 +592,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         eye.local(look.spin); eye.frame = 1; eye.beta = V3.ZERO
         roomRays(f)
         envR = max(3.0, (f.pos - hole!!).len * 1.5) / unitM
-        if (c.len < 3.6 && f.tracking) onWalkedIn()
+        if (c.len < 3.6 && f.tracking && !crash.on) onWalkedIn()
     }
 
     /** The screen's view in the hole's axes, from the camera's real projection. */
@@ -587,19 +601,6 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val tx0 = (-1 + f.p02) / f.p00; val tx1 = (1 + f.p02) / f.p00; val ty0 = (-1 + f.p12) / f.p11; val ty1 = (1 + f.p12) / f.p11
         eye.ray0 = fw + r * tx0 + u * ty0; eye.rayX = r * (tx1 - tx0); eye.rayY = u * (ty1 - ty0)
         eye.right = r; eye.up = u; eye.fwd = fw; eye.projX = f.p00; eye.projY = f.p11; eye.offX = -f.p02; eye.offY = -f.p12
-    }
-
-    /** Beyond the ring, but still in your room: walk around the ring, or back through it. */
-    private fun floatRoom(from: V3, aspect: Double) {
-        val m2 = 0.42
-        val p = from + axes * ((roomFrame.pos - farAt) / m2)
-        val rho = sqrt(p.x * p.x + p.y * p.y)
-        if (camZ != 0.0 && p.z * camZ < 0 && rho < look.spin) { onWalkedHome(); return }
-        camZ = p.z
-        eye.pos = p; eye.sheet = -1; eye.local(look.spin); eye.frame = 1; eye.beta = V3.ZERO
-        roomRays(roomFrame)
-        farClock += 1 / targetFps
-        ride.flash[3] = 0f; ride.caption = if (farClock < 9) R.string.ride_home_room else 0
     }
 
     private fun floorM(): Double { val y = roomFrame.floorY ?: return 0.0; val d = y - (hole ?: return 0.0).y; return if (d < -0.12) d / unitM else 0.0 }
@@ -662,18 +663,60 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         p.m3("uToView", (axes * f.axes).t().gl()); p.f("uViewProj", f.p00.toFloat(), f.p11.toFloat(), f.p02.toFloat(), f.p12.toFloat()); p.m3("uNdcToTex", f.ndcToTex.gl()); p.m3("uToWorld", axes.t().gl())
     }
 
-    // ------------------------------------------------------------------ beyond the ring
+    // ------------------------------------------------------------------ two holes
 
-    private fun other(c: Program) {
-        c.tex("uNebula", GLES30.GL_TEXTURE_CUBE_MAP, nebula)
-        c.m3("uOtherRot", M3.I.gl())
-        val s = if (eye.pos.z >= 0) 1.0 else -1.0
-        val phi = atOf(eye)
-        // composed around the way you come out: the ringed world hangs beside the ring, its sun behind you
-        fun place(x: Double, y: Double, z: Double) = M3.rot(V3.Z, phi0Beyond) * V3(x, y, z * sideBeyond)
-        if (!ride.beyond && eye.r > 0) { phi0Beyond = phi; sideBeyond = s }
-        c.v("uPlanetDir", place(-0.62, 0.70, 0.40).unit()); c.v("uPlanetPole", place(0.30, -0.42, 0.86).unit()); c.v("uSunDir", place(-0.35, -0.75, -0.58).unit()); c.f("uPlanetSize", 0.30f)
+    private fun twoHoles(p: Program) {
+        val c = crash; val g = c.gas(look.discOut)
+        p.v("uCamPos", eye.pos); p.v("uP1", c.p1); p.v("uP2", c.p2); p.v("uV1", c.v1); p.v("uV2", c.v2); p.f("uM1", c.m1.toFloat()); p.f("uM2", c.m2.toFloat())
+        p.f("uSep", c.sep.toFloat()); p.f("uTau", c.tau.toFloat()); p.f("uWave", c.wave.toFloat()); p.f("uShear", c.shear.toFloat()); p.f("uRing", c.ring.toFloat()); p.f("uShock", c.shock.toFloat())
+        p.v("uGasR", g); p.f("uGas", look.gas.toFloat()); p.f("uTemp2", if (look.temp < 8000) 11500f else 4600f); p.f("uSpin", 0f)
+        p.f("uGain", (look.gain * (0.85 + 1.9 * c.strength.pow(5))).toFloat())
     }
-    private var phi0Beyond = 0.0; private var sideBeyond = 1.0
-    private fun atOf(e: Eye) = kotlin.math.atan2(e.pos.y, e.pos.x)
+
+    // ------------------------------------------------------------------ the far future
+
+    private var galaxy: Tex? = null
+    private fun paintGalaxy() {
+        if (galaxy != null) return
+        val t = Target(Gl.texture(1024, 1024, "8"))
+        programs["galaxy"].use(); t.bind(); Gl.drawQuad()
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t.color[0].id); GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
+        Gl.filter(GLES30.GL_TEXTURE_2D, GLES30.GL_LINEAR_MIPMAP_LINEAR, GLES30.GL_LINEAR)
+        t.delete(textures = false); galaxy = t.color[0]
+    }
+    private fun agedSky(c: Program) {
+        c.tex("uGalaxy", galaxy ?: noise)
+        c.f("uAge", hover.age.toFloat()); c.f("uFlow", hover.flow.toFloat()); c.f("uPop", (hover.pop % 4000).toFloat()); c.f("uFew", if (hover.on) hover.turn.toFloat() else 0f)
+        c.v("uM31", Hover.M31); c.v("uM31Pole", Hover.M31_POLE); c.f("uM31Size", hover.m31.toFloat())
+    }
+
+    // ------------------------------------------------------------------ other universes
+
+    private fun tempOf(u: Universe) = (if (u.home) look.temp else u.temp).toFloat()
+
+    private fun rideLight(p: Program) {
+        val w = ride.worlds
+        p.i("uExit", ride.exit); p.f("uPast", ride.pastLight.toFloat()); p.f("uSoft", ride.soft.toFloat())
+        p.f("uTemp", tempOf(w[0])); p.f("uTempB", tempOf(w[1])); p.f("uTempX", tempOf(w[3]))
+    }
+
+    private fun worlds(c: Program) {
+        val w = ride.worlds
+        for (i in 0..3) {
+            val u = w[i]
+            // skies that can't be in view yet don't have to be ready
+            c.tex(SKY[i], GLES30.GL_TEXTURE_CUBE_MAP, if (u.home || !ride.canSee(i)) milky else skies.sky(u))
+            c.m3(ROT[i], ride.turns[i].gl()); c.f(STAR[i], u.stars.x.toFloat(), u.stars.y.toFloat(), u.stars.z.toFloat(), if (u.home) 1f else 0f)
+        }
+        val at = ride.objectIn; val u = w[max(at, 0)]
+        c.i("uObjIn", at); c.i("uObjKind", max(u.world, 0)); c.f("uObjFade", ride.objectFade.toFloat())
+        c.tex("uMap", GLES30.GL_TEXTURE_CUBE_MAP, if (at >= 0 && u.world >= 0) skies.map(u) else milky)
+        val d = ride.objectAt - ride.here(); val far = max(d.len, 1e-3); val n = d / far
+        c.f("uObj", n.x.toFloat(), n.y.toFloat(), n.z.toFloat(), (u.size / far).coerceAtMost(0.9).toFloat())
+        val pole = ride.objectPole; val x = (pole cross V3(0.3, 0.9, 0.1)).unit(); val y = pole cross x; val s = clock * 0.004
+        c.v("uObjPole", pole); c.m3("uObjRot", (M3.rot(V3.Z, s) * M3(x, y, pole).t()).gl()); c.v("uSunDir", ride.sunDir); c.v("uSunCol", u.sun)
+        c.f("uSunSize", 0.02f); c.f("uClock", (clock % 3600).toFloat())
+    }
+
+    private companion object { val SKY = arrayOf("uSky0", "uSky1", "uSky2", "uSky3"); val ROT = arrayOf("uRot0", "uRot1", "uRot2", "uRot3"); val STAR = arrayOf("uStars0", "uStars1", "uStars2", "uStars3") }
 }
