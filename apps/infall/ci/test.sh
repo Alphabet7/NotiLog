@@ -155,7 +155,7 @@ say "film it"
 quit; adb shell rm -rf /sdcard/Movies/Infall; open --ef step 0.1; sleep 14
 tap "Film this" || bad "no film button"; sleep 2; shot 46-film-on
 tap "Collide"; for i in 1 2 3 4 5; do sleep 5; shot "46-film-$i"; done
-adb shell input tap ${FILMSTOP:-505 78}; sleep 4; shot 46-film-saved; tap "Watch" ; sleep 5; shot 46-film-watch; adb shell input keyevent BACK; sleep 2
+adb shell input tap ${FILMSTOP:-494 106}; sleep 5; shot 46-film-saved; tap "Watch" ; sleep 5; shot 46-film-watch; adb shell input keyevent BACK; sleep 2
 adb logcat -d -s Infall:* | grep -i film; adb shell ls -la /sdcard/Movies/Infall
 f=$(adb shell ls /sdcard/Movies/Infall | head -1 | tr -d '\r'); [ -n "$f" ] && adb pull "/sdcard/Movies/Infall/$f" "$OUT/film.mp4" >/dev/null || bad "no film was saved"
 python3 - "$OUT/film.mp4" <<'P' || bad "the film is broken"
@@ -260,22 +260,26 @@ big() { name=$1; wait=$2; n=$3; gap=$4; shift 4
   quit; open --ez bare true --ef frame 0.0333 --ef detail 0.5 "$@"; sleep "$wait"
   for i in $(seq 1 "$n"); do adb exec-out screencap -p > "$OUT/$name-$i.png"; sleep "$gap"; done
   }
-part_big_room() { adb shell pm grant $PKG android.permission.CAMERA; big 82-room 60 2 5 --es place ROOM; }
-part_big_eat() { adb shell pm grant $PKG android.permission.CAMERA; big 83-eat 100 9 20 --es place ROOM --es act eat; }
-part_big_star() { big 81-star 70 9 18 --es act star; }
-part_big_circle() { big 84-circle 60 8 14 --es act fall --ef skip 18.5; }
-part_big_other() { big 85-other 60 9 20 --es act fall --ef skip 26; }
+part_big_ring() { big 81-ring 60 9 30 --es act ring --ef skip 24; }
+part_big_out() { big 82-out 60 9 30 --es act other --ef skip 50; }
+part_big_crash() { big 83-crash 60 9 25 --es act crash --ef skip 16; }
+part_big_crashroom() { adb shell pm grant $PKG android.permission.CAMERA; big 84-roomcrash 70 9 25 --es place ROOM --es act crash --ef skip 14; }
+part_big_door() { adb shell pm grant $PKG android.permission.CAMERA; big 85-door 80 3 15 --es place ROOM --es act door --ef skip 4; big 86-far 100 4 15 --es place ROOM --es act far --ef skip 8; }
+part_big_hover() { big 87-hover 60 10 25 --es act hover --ef skip 14; }
 
 clip() { name=$1; secs=$2; shift 2
   adb shell wm size 720x1600; adb shell wm density 257; sleep 4
   quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ef frame 0.0333 --ef detail 0.64 "$@"; sleep 1
   timeout $((secs + 30)) "$ADB" shell screenrecord --bit-rate 16000000 --time-limit "$secs" /sdcard/c.mp4; sleep 2
   adb pull /sdcard/c.mp4 "$OUT/$name.mp4" >/dev/null; ls -la "$OUT/$name.mp4"; }
-part_clip_fall1() { clip clip-fall-1 175 --es act fall; }
-part_clip_fall2() { clip clip-fall-2 175 --es act fall --ef skip 12.5; }
-part_clip_fall3() { clip clip-fall-3 175 --es act fall --ef skip 32; }
-part_clip_star() { clip clip-star 175 --es act star; }
-part_clip_eat() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-eat 178 --es act eat --es place ROOM; }
+part_clip_in() { clip clip-1-in 175 --es act ring --ef skip 9.5; }
+part_clip_eye() { clip clip-2-eye 175 --es act ring --ef skip 27; }
+part_clip_ember() { clip clip-3-ember 175 --es act ring --ef skip 38; }
+part_clip_out() { clip clip-4-out 175 --es act other --ef skip 63; }
+part_clip_hover() { clip clip-5-hover 175 --es act hover --ef skip 19; }
+part_clip_crash() { clip clip-6-crash 178 --es act crash --ef skip 20; }
+part_clip_crashroom() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-7-roomcrash 178 --es place ROOM --es act crash --ef skip 21; }
+part_clip_door() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-8-door 178 --es place ROOM --es act far; }
 
 # The repo's shared launch test uses the emulator's software GPU. Infall must not take that emulator down.
 part_soft() {

@@ -10,7 +10,7 @@
     <string name="fly_thrown">You\'re on your way back up, but not to where you came from.</string>
     <string name="fly_ring">You\'re through the ring. Gravity pushes here instead of pulling.</string>
     <string name="fly_beyond">The equations really do carry on past the ring. The sky here is my own guess.</string>
-    <string name="fly_white">This is a white hole. Burn to either side to choose which universe you come out in.</string>
+    <string name="fly_white">This is a white hole. Carry on, or look back and hold Burn to come out somewhere else.</string>
     <string name="fly_out">You\'re out. Look back: old light is still pouring from the hole.</string>
     <string name="fly_arrived">The maths got you here. What it looks like is made up.</string>
 

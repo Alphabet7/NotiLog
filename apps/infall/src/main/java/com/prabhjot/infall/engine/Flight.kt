@@ -87,7 +87,7 @@ class Flight {
         r0 = r; mu0 = me.mu; muGoal = if (mu0 >= 0) 0.52 else -0.52
         f = look.unit(); u = (up - f * (up dot f)).unit(); tan = tanHalf; hold = null
         idle = 9.0; swing = 0.0; speed = 0.0; glow = 9.0; planned = false; objectIn = -1; objectFade = 0.0; pastLight = 1.0; exit = 0; inner = false
-        arrived = false; burning = false; heat = 0.0; flash = floatArrayOf(0f, 0f, 0f, 0f); caption = 0; sayUntil = 0.0; turnBack = 0.0; idleAim = V3(-1.0, 0.0, 0.0)
+        arrived = false; sided = false; steered = false; burning = false; heat = 0.0; flash = floatArrayOf(0f, 0f, 0f, 0f); caption = 0; sayUntil = 0.0; turnBack = 0.0; idleAim = V3(-1.0, 0.0, 0.0)
         go(Leg.FALL)
     }
     /** The universe you're in becomes home; its hole leads on to new ones. */
@@ -128,10 +128,14 @@ class Flight {
         val rp = me.outerR; val rm = me.innerR
 
         // --- push
-        if (heat > 0.01) { val q = me.p.len; me.push(nose, dt * heat * (if (me.r in 0.0..rp) 0.42 else 0.60) / (1 + (if ((me.p dot nose) > 0) q * q * 0.35 else 0.0))) }
+        // once you have changed sides inside the white hole you are on your way out, and nothing you do in there can stop it
+        if (heat > 0.01 && !(sided && leg == Leg.OUT)) { val q = me.p.len; me.push(nose, dt * heat * (if (leg == Leg.OUT && nose.x < -0.2) 1.7 else if (me.r in 0.0..rp) 0.42 else 0.60) / (1 + (if ((me.p dot nose) > 0) q * q * 0.35 else 0.0))) }
         else if ((leg == Leg.BEYOND || leg == Leg.THROUGH) && arrived) { val sp = me.p.len; if (sp > 0.18) me.brake(1 - ease(0.8, dt) * (1 - 0.18 / sp)) }
         // let go outside and you simply fall again
         if (leg == Leg.FALL && burnt > 0.0 && heat < 0.05) me.brake(1 - ease(0.45, dt))
+        // let go on the way out and the stream of space carries you clear of the hole
+        if (leg == Leg.BEYOND) { if (burning) steered = true; if (!steered && !arrived) me.brake(1 - ease(1.5, dt)) }
+        if (leg == Leg.OUT && sided) me.brake(1 - ease(1.5, dt))
         if (leg == Leg.FALL && me.r > 70 && me.w > 0) me.push(V3(-1.0, 0.0, 0.0), dt * 0.8)
         guard()
 
@@ -146,13 +150,13 @@ class Flight {
         // --- which part of the map
         if (me.way == 1 && me.w > 0 && me.r < rp) { chart(-1, false); events.add(3) }
         if (me.way == 1 && me.r > rm && me.r < rp - 0.15 && me.bigP(rm) < -0.02) chart(1, true)
-        if (me.way == -1 && me.r > rm + 0.12 && me.r < rp && me.bigP(rp) < -0.02) { chart(-1, true) }
+        if (me.way == -1 && me.r > rm + 0.12 && me.r < rp && me.bigP(rp) < -0.02) { chart(-1, true); sided = true }
         when (leg) {
             Leg.FALL -> if (me.r < rp) { go(Leg.INSIDE); inner = true; events.add(1) }
             Leg.INSIDE -> if (me.r < rm) { go(Leg.RING); events.add(2); glow = 0.0 }
             Leg.RING -> if (me.r < 0) { go(Leg.THROUGH); events.add(4); settleObject(2) } else if (me.r > rm) { go(Leg.OUT); events.add(2); glow = 0.0; objectIn = -1 }
             Leg.THROUGH -> if (me.r > 0) { go(Leg.RING); objectIn = -1; arrived = false; events.add(4) }
-            Leg.OUT -> if (me.r > rp) { go(Leg.BEYOND); exit = 3; events.add(5); settleObject(3) }
+            Leg.OUT -> if (me.r > rp) { go(Leg.BEYOND); steered = false; exit = 3; events.add(5); settleObject(3) }
             Leg.BEYOND -> {
                 // falling back into the hole you came out of: the way back has closed, it leads somewhere new
                 if (me.w < 0 && me.r < 9) pastLight = max(0.0, pastLight - dt / 1.2)
@@ -165,7 +169,7 @@ class Flight {
         depth = when (leg) { Leg.FALL -> clamp01(kotlin.math.ln(r0 / me.r) / kotlin.math.ln(r0 / rp)); else -> 1.0 }
         along = progress(rp, rm)
         glow += dt
-        if (objectIn >= 0) { objectFade = min(1.0, objectFade + dt / 2.5); val d = (objectAt - here()).len; if (!arrived && d < worlds[objectIn].size * 3.5) { arrived = true; events.add(6) }; keepOff() }
+        if (objectIn >= 0) { objectFade = min(1.0, objectFade + dt / 2.5); val d = (objectAt - here()).len; if (!arrived && leg != Leg.FALL && d < worlds[objectIn].size * 3.5) { arrived = true; events.add(6) }; keepOff() }
 
         // --- where the eye is
         placeEye(e)
@@ -211,12 +215,14 @@ class Flight {
             worlds = arrayOf(w[1], w[0], w[2], exitWorld); turns = arrayOf(q[1] * mirror, q[0] * mirror, q[2], M3.I)
         }
     }
+    private var sided = false; private var steered = false
     private var other = false; private var nearest = 99.0
 
     /** In a new universe and heading back down its hole: it is simply home now. */
     private fun adopt() {
         depthCount++; val n = depthCount; val here = worlds[3]
         worlds = arrayOf(here, fresh(Universe.far(n), here), fresh(Universe.ring(n), here), fresh(Universe.out(n, false), here)); other = false
+        sided = false; steered = false
         turns = Array(4) { M3.I }; exit = 0; pastLight = 1.0; objectIn = 0; planned = false; arrived = false; inner = false; burnt = 9.0
         if (me.way == -1) chart(1, false)
         r0 = 30.0; go(Leg.FALL)
@@ -228,7 +234,7 @@ class Flight {
 
     /** Hangs this universe's world beside the path you're on, so there is something worth arriving for. */
     private fun settleObject(slot: Int) {
-        val u0 = worlds[slot]; val q = me.copy(); val goal = 27.0; var i = 0
+        val u0 = worlds[slot]; val q = me.copy(); if (slot == 3) q.brake(0.0); val goal = 27.0; var i = 0
         if (q.r > 0 && q.w < 0) q.w = -q.w
         while (abs(q.r) < goal && i++ < 4000 && !(abs(q.r) > 6 && q.w * q.r < 0)) q.fall(0.02 + abs(q.r) * 0.03)
         val at = flat(q); val q0 = q.copy(); q0.fall(0.5); val dir = (flat(q0) - at).let { if (it.len < 1e-6) at.unit() else it.unit() }

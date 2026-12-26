@@ -84,7 +84,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     @Volatile var maxStep = 0.05
     /** When set, every frame advances by exactly this much, so a slow machine can still record smooth video. */
     @Volatile var fixedStep = 0.0
-    /** Recording only: hurry through this much of the fall first. */
+    /** Recording only: hurry through this many seconds of whatever is going on first. */
     @Volatile var skipRide = 0.0
 
     private var w = 1; private var h = 1
@@ -95,7 +95,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     private var hist = 0; private var keep = false
     private var frame = 0
     private var last = 0L
-    private var clock = 0.0
+    private var clock = 0.0; private var busyFor = 0.0
     private var broken = false
 
     private lateinit var noise: Tex
@@ -285,8 +285,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val now = SystemClock.elapsedRealtimeNanos()
         val raw = if (last == 0L) 1 / 60.0 else (now - last) / 1e9
         last = now
-        val dt = if (fixedStep > 0) (if (ride.on && ride.elapsed < skipRide) 0.12 else fixedStep) else raw.coerceIn(0.001, maxStep)
-        clock += dt; frame++
+        val dt = if (fixedStep > 0) (if (busy && busyFor < skipRide) 0.12 else fixedStep) else raw.coerceIn(0.001, maxStep)
+        clock += dt; frame++; busyFor = if (busy) busyFor + dt else 0.0
         quality.fixed = fixedScale; quality.heat = heat
         if (quality.frame(raw.coerceAtMost(0.5), targetFps) || !quality.close(trace!!.w / w.toFloat(), (w * quality.scale).toInt() / w.toFloat())) resize()
 

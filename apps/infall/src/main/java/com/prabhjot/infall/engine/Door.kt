@@ -109,7 +109,7 @@ class Door {
                 val x = (2.0.pow(i / (N - 1.0) * 12) - 1) / 4095
                 val al = if (row == 0) min(turnAt * (1 - x), turnAt * (1 - 2e-6)).coerceAtLeast(1e-6) else max(turnAt + x * (PI - turnAt), turnAt * (1 + 2e-6)).coerceAtMost(PI - 1e-6)
                 val b = r0 * sin(al); var l = l0; var p = -cos(al); var ph = 0.0; var n = 0
-                while (n++ < 260) {
+                while (n++ < 420) {
                     val r2 = l * l + q * q; val r = sqrt(r2); var h = 0.19 * r * min(1.0, 0.3 + abs(l) / r + q / r)
                     var last = false
                     if (p * sg > 0 && sg * l > 0 && sg * l + abs(p) * h >= end) { h = max(end - sg * l, 0.0) / max(abs(p), 1e-3); last = true }

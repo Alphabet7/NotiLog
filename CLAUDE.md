@@ -84,12 +84,16 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   open, Nano query expansion when a search finds nothing; SQLite FTS4 (`gallery.db`).
 - `infall` (app name "Infall"): a real spinning black hole. Kerr light paths traced per pixel in GLES 3.0 shaders (`assets/shaders`,
   `#include` resolved by `engine/Gl.kt`), three places: open space, window (front camera's built-in face detector or tilt moves the
-  view into the phone), room (ARCore where available, else Camera2 + gyroscope; `room/`). Feeding (`Feeder.kt`, GPU particles), the
-  fall through the ring into a second universe (`Ride.kt`), live sound (`sense/Sound.kt`), haptics. Ray resolution follows the
+  view into the phone), room (ARCore where available, else Camera2 + gyroscope; `room/`). Feeding (`Feeder.kt`, GPU particles).
+  The fall is flown by hand: exact massive geodesics plus thrust (`Geodesic.kt`), staged in `Flight.kt`, traced by `inner.frag`; let go and
+  you come out of a white hole, burn through the ring for another universe (`Universe.kt`, `Skies.kt`, `worlds.glsl`). "Bend time" (`Hover.kt`,
+  `age.glsl`), "Collide" (`Crash.kt`, `merge.frag`), "Doorway" in the room (`Door.kt`, `door.glsl`: Ellis wormhole, 1D path table per frame),
+  "Film this" (`sense/Recorder.kt`: the GL picture and the live sound into MediaCodec, no buttons in it). Only one of these runs at a time
+  (`Engine.busy`). Everything invented is labelled as such in the app. Live sound (`sense/Sound.kt`), haptics. Ray resolution follows the
   measured GPU time (`Quality.kt`). Star and Milky Way files are built by `tools/make_sky.py`; credits are in the app's panel.
   Push to the branch `infall` to run only its own test (`.github/workflows/infall.yml`, `apps/infall/ci/test.sh`): every screen on
   Android 16 emulators, pictures on the `ci-screens-infall` branch. Intent extras for tests: `place`, `awake`, `chatty`, `panel`,
-  `detail`, `step`.
+  `detail`, `step`, `frame`, `bare`, `act` (fall, ring, other, hover, crash, door, far, star, eat), `skip`.
 - `quota` (app name "Quota"): AI plan usage limits in one place, many accounts per service. Claude (Claude Code OAuth
   client → api.anthropic.com/api/oauth/usage; loopback redirect on the phone, paste-code fallback), ChatGPT (Codex CLI
   OAuth, fixed port 1455 → chatgpt.com/backend-api/wham/usage; normal chat caps aren't exposed), Gemini app
