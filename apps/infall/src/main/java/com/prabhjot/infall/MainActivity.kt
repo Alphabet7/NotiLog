@@ -144,7 +144,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
                     "heat ${stats.heat} · screen ${"%.1f".format(engine.headroom)}× white${if (engine.hdrSurface) " (HDR)" else ""}${if (ui.place == Place.GLASS) if (engine.eyeSpot.seen) " · eyes followed" else " · tilt" else ""}${if (ui.place == Place.ROOM) if (room?.walkable == true) " · walking" else " · turning" else ""}\n${stats.renderer}"
                 roomNote()
             }
-            if (chatty && n % 50 == 0) Log.i(TAG, "stats fps=${stats.fps} gpu=${stats.gpuMs} scale=${stats.scale} size=${stats.width}x${stats.height} place=${ui.place} leg=${engine.ride.leg} r=${engine.ride.radius} swallowed=${engine.feeder.out.swallowed} flare=${engine.feeder.out.flare} devour=${engine.devour}")
+            if (chatty && n % 25 == 0) Log.i(TAG, "stats fps=${stats.fps} gpu=${stats.gpuMs} scale=${stats.scale} size=${stats.width}x${stats.height} place=${ui.place} leg=${engine.ride.leg} r=${engine.ride.radius} swallowed=${engine.feeder.out.swallowed} flare=${engine.feeder.out.flare} devour=${engine.devour} ${engine.bearings}")
         }
     }
 

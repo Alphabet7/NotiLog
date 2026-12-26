@@ -145,7 +145,7 @@ class Feeder(private val gl: Programs) {
     }
 
     /** Draws objects and debris over the traced picture that is currently bound (needs a depth buffer). */
-    fun draw(e: Eye, look: Look, viewH: Int, pano: Int, toWorld: M3) {
+    fun draw(e: Eye, look: Look, viewH: Int, pano: Int, toWorld: M3, ambient: Float) {
         if (!active || !supported) return
         val p = gl["debris"].use()
         p.tex("uPos", state[cur].color[0]); p.tex("uVel", state[cur].color[1]); p.tex("uSkin", skin); p.tex("uNorm", norm); p.tex("uPlanck", look.planck)
@@ -157,7 +157,7 @@ class Feeder(private val gl: Programs) {
         p.f("uProj", e.projX.toFloat(), e.projY.toFloat(), e.offX.toFloat(), e.offY.toFloat())
         p.v4("uV", v, 4); p.m3("uR", r, 4)
         p.f("uViewH", viewH.toFloat()); p.f("uDiscIn", look.discIn.toFloat()); p.f("uDiscOut", look.discOut.toFloat())
-        p.f("uTemp", look.temp.toFloat()); p.f("uLight", 6f); p.f("uSolidGain", 1f); p.f("uShards", if (shards) 1f else 0f)
+        p.f("uTemp", look.temp.toFloat()); p.f("uLight", 6f); p.f("uSolidGain", ambient); p.f("uShards", if (shards) 1f else 0f)
         GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glBlendFuncSeparate(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ZERO, GLES30.GL_ONE_MINUS_SRC_ALPHA)
         GLES30.glEnable(GLES30.GL_DEPTH_TEST); GLES30.glDepthFunc(GLES30.GL_LESS); GLES30.glDepthMask(true)

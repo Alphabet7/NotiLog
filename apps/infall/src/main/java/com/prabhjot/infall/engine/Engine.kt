@@ -61,6 +61,12 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     @Volatile var devour = 0f
     /** Room: where to turn to find the hole. 0 in view, 1 right, 2 left, 3 up, 4 down, 5 behind. */
     @Volatile var lookFor = 0
+    /** For tests: which way the phone points and where the hole is from there, degrees. */
+    val bearings: String get() {
+        val back = roomFrame.axes.c; val h = (hole ?: V3.ZERO) - roomFrame.pos
+        return "phone=${yaw(-back)} hole=${yaw(h)} epoch=$epoch tracking=${roomFrame.tracking}"
+    }
+    private fun yaw(v: V3): Int = Math.toDegrees(kotlin.math.atan2(v.x, v.z)).toInt()
     var onProblem: (String) -> Unit = {}
     var onWalkedIn: () -> Unit = {}
     var onWalkedHome: () -> Unit = {}
@@ -353,7 +359,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, history[hist].fbo); GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, lit!!.fbo)
             GLES30.glBlitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST)
             lit!!.bind(keep = true)
-            feeder.draw(eye, look, t.h, pano, axes.t())
+            feeder.draw(eye, look, t.h, pano, axes.t(), if (inRoom) (3 + 9 * controls.dim).toFloat() else 1f)
             source0 = lit!!.color[0]
         }
 
@@ -549,7 +555,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         // Until the tracker finds the room the hole just hangs ahead; then it takes its real place, once.
         if (f.tracking && !settled) { settled = true; hole = null }
         // the sensor lost its bearings (after a pause, say): bring the hole back in front, forget the old surroundings
-        if (f.epoch != epoch) { epoch = f.epoch; hole = null; panoStale = true }
+        if (f.epoch != epoch) { epoch = f.epoch; hole = null; settled = f.tracking; panoStale = true }
         if (hole == null) {
             // a metre ahead, a little below the eye line, disc leaning towards the viewer
             val ahead = V3(-back.x, 0.0, -back.z).let { if (it.len < 0.2) V3(0.0, 0.0, -1.0) else it.unit() }

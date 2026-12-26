@@ -55,7 +55,7 @@ open --ef step 0.4; sleep 14; quit; open --ef step 0.07; sleep 14
 tap "Feed it"; sleep 4; shot 10-tray
 tap "Star"; back; for i in 1 2 3 4 5 6 7 8; do sleep 6; shot "11-star-$i"; done
 tap "Feed it"; sleep 3; adb shell input swipe 361 850 420 380 300; for i in 1 2 3; do sleep 7; shot "12-thrown-$i"; done
-adb shell input swipe 480 850 60 850 300; sleep 3; shot 13-tray-end; tap "RC truck"; back; for i in 1 2 3; do sleep 7; shot "14-truck-$i"; done
+adb shell input swipe 480 850 60 850 300; sleep 3; shot 13-tray-end; tap "RC truck"; for i in 1 2 3 4 5 6 7; do sleep 1; shot "14-truck-$i"; done; back
 tap "Feed it"; sleep 2; stays tray; alive feeding
 adb logcat -d -s Infall:* | grep stats | tail -3
 }
@@ -91,7 +91,7 @@ say "room, camera allowed"
 quit; adb shell pm grant $PKG android.permission.CAMERA; open --ef step 0.4; sleep 10
 tap "Room"; for i in 1 2 3 4; do sleep 8; shot "30-room-$i"; done; alive "room open"
 quit; open --es place ROOM --ef step 0.07; sleep 20; shot 31-room-before
-tap "Feed it"; sleep 2; adb shell input swipe 480 850 60 850 300; sleep 3; tap "RC truck"; back; for i in 1 2 3 4 5; do sleep 6; shot "31-room-fed-$i"; done
+tap "Feed it"; sleep 2; adb shell input swipe 480 850 60 850 300; sleep 3; tap "RC truck"; for i in 1 2 3 4 5 6; do sleep 2; shot "31-room-fed-$i"; done; back; adb logcat -d -s Infall:* | grep stats | cut -c1-24,120-330 | tail -30
 quit; open --es place ROOM --ef step 0.4; sleep 20
 tap "Let it eat the room"; for i in 1 2 3 4 5; do sleep 9; shot "32-eaten-$i"; done; alive eaten
 back; stays "eaten"; sleep 8; shot 33-room-back
