@@ -313,7 +313,7 @@ private fun Tray(host: Host, wake: () -> Unit) {
             items(Morsel.entries.toList()) { m ->
                 var root by remember { mutableStateOf(Offset.Zero) }
                 Column(
-                    Modifier.widthIn(min = 92.dp).clip(RoundedCornerShape(20.dp)).onGloballyPositioned { root = it.positionInRoot() }.semantics(mergeDescendants = true) { contentDescription = m.title; onClick { host.throwIn(m, 0.5f, 0.2f, null, null); wake(); true } }
+                    Modifier.widthIn(min = 92.dp).clip(RoundedCornerShape(20.dp)).onGloballyPositioned { root = it.positionInRoot() }.semantics(mergeDescendants = true) { contentDescription = m.title; onClick { host.throwIn(m, 0.5f, 0.3f, null, null); wake(); true } }
                         .pointerInput(m) {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
@@ -327,7 +327,8 @@ private fun Tray(host: Host, wake: () -> Unit) {
                                     host.ui.ghost = null
                                     if (ok || at.y < root.y - 40) { val vel = v.calculateVelocity(); host.throwIn(m, (at.x / sw).coerceIn(0f, 1f), 1 - (at.y / sh).coerceIn(0f, 1f), vel.x / sh, -vel.y / sh); wake() }
                                 } else if (currentEvent.changes.all { !it.pressed } && currentEvent.changes.none { it.isConsumed }) {
-                                    host.throwIn(m, ((root.x + size.width / 2) / sw).coerceIn(0.05f, 0.95f), 0.16f, null, null); wake()
+                                    // it leaves from just above the tray, where you can watch it go
+                                    host.throwIn(m, ((root.x + size.width / 2) / sw).coerceIn(0.05f, 0.95f), (1 - root.y / sh + 0.05f).coerceIn(0.16f, 0.6f), null, null); wake()
                                 }
                             }
                         }.padding(6.dp),
