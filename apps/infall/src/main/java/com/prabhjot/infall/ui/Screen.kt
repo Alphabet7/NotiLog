@@ -1,0 +1,466 @@
+package com.prabhjot.infall.ui
+
+import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.prabhjot.core.ui.Motion
+import com.prabhjot.core.ui.springPress
+import com.prabhjot.core.update.UpdateBanner
+import com.prabhjot.infall.R
+import com.prabhjot.infall.engine.Morsel
+import com.prabhjot.infall.engine.Place
+import com.prabhjot.infall.engine.Shapes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+/** What the interface can ask the app to do. Implemented by the activity. */
+interface Host {
+    val ui: UiState
+    fun go(place: Place)
+    fun drag(dx: Float, dy: Float)
+    fun pinch(k: Float)
+    fun turn(t: Float)
+    fun recenter()
+    fun throwIn(m: Morsel, x: Float, y: Float, vx: Float?, vy: Float?)
+    fun fall()
+    fun comeHome()
+    fun eatRoom(on: Boolean)
+    fun tick(s: Float = 0.5f)
+    fun setHdr(on: Boolean)
+    fun askCamera()
+    fun save()
+}
+
+@Composable
+fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
+    val ui = host.ui
+    var touched by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var shown by remember { mutableStateOf(true) }
+    fun wake() { touched = System.currentTimeMillis(); shown = true }
+
+    // The controls leave after a while so nothing covers the picture; a tap brings them back.
+    LaunchedEffect(touched, ui.tray, ui.tune, ui.labels, ui.riding, ui.place) {
+        if (!ui.tray && !ui.tune && !ui.labels && !ui.stayAwake) { delay(if (ui.riding) 3500 else 9000); shown = false }
+    }
+
+    // Back undoes the last thing first; from open space it leaves the app.
+    BackHandler(ui.place != Place.SPACE) { host.go(Place.SPACE); wake() }
+    BackHandler(ui.eating) { host.eatRoom(false); wake() }
+    BackHandler(ui.riding) { host.comeHome(); wake() }
+    BackHandler(ui.labels) { ui.labels = false; wake() }
+    BackHandler(ui.tray) { ui.tray = false; wake() }
+    BackHandler(ui.tune) { ui.tune = false; wake() }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        picture()
+        Box(
+            Modifier.fillMaxSize().semantics { contentDescription = "Black hole view" }.pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    var moved = 0f; val start = System.currentTimeMillis(); var many = false
+                    while (true) {
+                        val e = awaitPointerEvent()
+                        if (e.changes.size > 1) many = true
+                        val pan = e.calculatePan(); val zoom = e.calculateZoom(); val rot = e.calculateRotation()
+                        moved += pan.getDistance()
+                        if (moved > 18f || many) {
+                            if (pan != Offset.Zero) host.drag(pan.x / size.width, pan.y / size.height)
+                            if (zoom != 1f) host.pinch(zoom)
+                            if (rot != 0f) host.turn(rot * 0.01745f)
+                            e.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                        if (e.changes.all { it.changedToUp() || !it.pressed }) break
+                    }
+                    if (moved <= 18f && !many) {
+                        val now = System.currentTimeMillis()
+                        if (now - start < 400) {
+                            if (ui.tune) ui.tune = false
+                            else if (now - ui.lastTap < 320) { host.recenter(); wake() }
+                            else if (shown && !ui.labels && !ui.tray) shown = false else wake()
+                            ui.lastTap = now
+                        }
+                    }
+                }
+            },
+        )
+
+        if (ui.labels && !ui.riding) Labels(host)
+        ui.ghost?.let { Ghost(it) }
+
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                UpdateBanner("infall")
+                AnimatedVisibility(shown || ui.tune || ui.labels, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
+                if (ui.panel) Performance(ui)
+                Status(host)
+            }
+            Caption(ui, Modifier.align(Alignment.BottomCenter))
+            Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp).padding(horizontal = 12.dp).padding(bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                AnimatedVisibility(ui.tray && !ui.riding, enter = fadeIn(Motion.smooth()) + slideInVertically(Motion.smooth()) { it / 2 }, exit = fadeOut(Motion.snappy()) + slideOutVertically(Motion.smooth()) { it / 2 }) { Tray(host) { wake() } }
+                AnimatedVisibility((shown || ui.tray) && !ui.tune && !ui.labels, enter = fadeIn(Motion.smooth()) + slideInVertically(Motion.smooth()) { it / 2 }, exit = fadeOut(tween(500)) + slideOutVertically(tween(500)) { it / 3 }) {
+                    if (ui.riding) RideBar(host) else MainBar(host) { wake() }
+                }
+            }
+            AnimatedVisibility(ui.tune, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(Motion.smooth()) { it } + fadeIn(Motion.smooth()), exit = slideOutVertically(Motion.smooth()) { it } + fadeOut(Motion.snappy())) { Tune(host) }
+        }
+        ui.problem?.let { Problem(it) }
+    }
+}
+
+private val pill = RoundedCornerShape(32.dp)
+private fun Modifier.glass() = this.clip(pill).background(Deep).border(1.dp, Color(0x22FFFFFF), pill)
+
+@Composable
+private fun TopBar(host: Host) {
+    val ui = host.ui
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Infall", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, letterSpacing = 1.5.sp, color = Color(0xE6FFFFFF), modifier = Modifier.padding(start = 6.dp))
+        Spacer(Modifier.weight(1f))
+        if (!ui.riding) {
+            RoundButton(Glyph.LABELS, "What am I seeing?", ui.labels) { host.tick(); ui.labels = !ui.labels; ui.tray = false }
+            Spacer(Modifier.width(8.dp))
+            RoundButton(Glyph.TUNE, "Shape the hole", ui.tune) { host.tick(); ui.tune = !ui.tune; ui.tray = false; ui.labels = false }
+        }
+    }
+}
+
+@Composable
+private fun RoundButton(g: Glyph, label: String, on: Boolean, onClick: () -> Unit) {
+    val i = remember { MutableInteractionSource() }
+    Box(
+        Modifier.springPress(i, 0.88f).size(48.dp).clip(CircleShape).background(if (on) MaterialTheme.colorScheme.primary else Deep).border(1.dp, Color(0x22FFFFFF), CircleShape)
+            .clickable(i, null, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { GlyphIcon(g, if (on) MaterialTheme.colorScheme.onPrimary else Color.White, 22.dp) }
+}
+
+@Composable
+private fun MainBar(host: Host, wake: () -> Unit) {
+    val ui = host.ui
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        AnimatedVisibility(ui.place == Place.ROOM && ui.roomReady, enter = fadeIn(Motion.smooth()) + expandVertically(Motion.smooth()), exit = fadeOut(Motion.snappy()) + shrinkVertically(Motion.smooth())) {
+            Action(Glyph.EAT, if (ui.eating) "Put the room back" else "Let it eat the room", ui.eating) { wake(); host.tick(0.8f); host.eatRoom(!ui.eating) }
+        }
+        Row(Modifier.glass().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Tab(Glyph.SPACE, "Space", ui.place == Place.SPACE) { wake(); host.go(Place.SPACE) }
+            Tab(Glyph.WINDOW, "Window", ui.place == Place.GLASS) { wake(); host.go(Place.GLASS) }
+            Tab(Glyph.ROOM, "Room", ui.place == Place.ROOM) { wake(); host.go(Place.ROOM) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Action(Glyph.FEED, "Feed it", ui.tray) { wake(); host.tick(); ui.tray = !ui.tray; ui.labels = false }
+            Action(Glyph.FALL, "Fall in", true) { wake(); host.tick(1f); host.fall() }
+        }
+    }
+}
+
+@Composable
+private fun Tab(g: Glyph, label: String, on: Boolean, onClick: () -> Unit) {
+    val i = remember { MutableInteractionSource() }
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.springPress(i, 0.94f).height(48.dp).clip(RoundedCornerShape(26.dp)).background(if (on) scheme.secondaryContainer else Color.Transparent)
+            .clickable(i, null, onClick = onClick).semantics { selected = on }.padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val c = if (on) scheme.onSecondaryContainer else Color(0xCCFFFFFF)
+        GlyphIcon(g, c, 20.dp); Text(label, color = c, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Action(g: Glyph, label: String, strong: Boolean, onClick: () -> Unit) {
+    val i = remember { MutableInteractionSource() }
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.springPress(i, 0.93f).height(56.dp).clip(pill).background(if (strong) scheme.primary else Deep).border(1.dp, Color(0x22FFFFFF), pill)
+            .clickable(i, null, onClick = onClick).padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        val c = if (strong) scheme.onPrimary else Color.White
+        GlyphIcon(g, c, 22.dp); Text(label, color = c, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+    }
+}
+
+@Composable
+private fun RideBar(host: Host) = Action(Glyph.HOME, if (host.ui.beyond) "Go back through the ring" else "Pull me out", false) { host.tick(0.8f); host.comeHome() }
+
+@Composable
+private fun Caption(ui: UiState, modifier: Modifier) {
+    AnimatedContent(ui.caption, modifier.padding(bottom = 96.dp, start = 28.dp, end = 28.dp).widthIn(max = 460.dp), transitionSpec = { fadeIn(tween(700, 250)) togetherWith fadeOut(tween(450)) }, label = "caption") { c ->
+        if (c != 0) Text(
+            stringResource(c), textAlign = TextAlign.Center, color = Color.White, style = MaterialTheme.typography.titleMedium, lineHeight = 26.sp,
+            modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0x99000000)).padding(horizontal = 20.dp, vertical = 14.dp),
+        ) else Spacer(Modifier.size(1.dp))
+    }
+}
+
+@Composable
+private fun Status(host: Host) {
+    val ui = host.ui
+    val text = when {
+        ui.riding -> null
+        ui.place == Place.ROOM && !ui.cameraAllowed -> if (ui.cameraBlocked) "The camera is switched off for Infall. You can allow it under Permissions." else "Your room needs the camera. Nothing it sees leaves the phone."
+        ui.place == Place.ROOM && ui.roomNote != null -> ui.roomNote
+        ui.hint != null -> ui.hint
+        else -> null
+    }
+    AnimatedContent(text, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) }, label = "status") { t ->
+        if (t != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp, start = 20.dp, end = 20.dp)) {
+            Text(t, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xA6000000)).padding(horizontal = 18.dp, vertical = 10.dp))
+            if (ui.place == Place.ROOM && !ui.cameraAllowed) Action(Glyph.ROOM, if (ui.cameraBlocked) "Open settings" else "Allow the camera", true) { host.askCamera() }
+        } else Spacer(Modifier.size(1.dp))
+    }
+}
+
+// ---------------------------------------------------------------------------------------- feeding
+
+@Composable
+private fun Tray(host: Host, wake: () -> Unit) {
+    val pics by produceState<Map<Morsel, androidx.compose.ui.graphics.ImageBitmap>>(emptyMap()) {
+        value = withContext(Dispatchers.Default) { Morsel.entries.associateWith { m -> Bitmap.createBitmap(Shapes.thumbnail(m, 168), 168, 168, Bitmap.Config.ARGB_8888).asImageBitmap() } }
+    }
+    Column(Modifier.clip(RoundedCornerShape(28.dp)).background(Deep).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(28.dp)).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Flick something up at it, or tap to drop it in", style = MaterialTheme.typography.bodyMedium, color = Color(0xCCFFFFFF), modifier = Modifier.padding(horizontal = 16.dp))
+        LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(Morsel.entries.toList()) { m ->
+                var root by remember { mutableStateOf(Offset.Zero) }
+                Column(
+                    Modifier.width(88.dp).clip(RoundedCornerShape(20.dp)).onGloballyPositioned { root = it.positionInRoot() }.semantics(mergeDescendants = true) { contentDescription = m.title; onClick { host.throwIn(m, 0.5f, 0.2f, null, null); wake(); true } }
+                        .pointerInput(m) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                val sw = host.ui.viewW.toFloat().coerceAtLeast(1f); val sh = host.ui.viewH.toFloat().coerceAtLeast(1f)
+                                val v = VelocityTracker(); v.addPosition(down.uptimeMillis, root + down.position)
+                                val slop = awaitVerticalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
+                                if (slop != null) {
+                                    host.tick(0.7f); host.ui.ghost = GhostState(pics[m], root + slop.position)
+                                    var at = root + slop.position
+                                    val ok = drag(slop.id) { c -> at = root + c.position; v.addPosition(c.uptimeMillis, at); host.ui.ghost = GhostState(pics[m], at); c.consume() }
+                                    host.ui.ghost = null
+                                    if (ok || at.y < root.y - 40) { val vel = v.calculateVelocity(); host.throwIn(m, (at.x / sw).coerceIn(0f, 1f), 1 - (at.y / sh).coerceIn(0f, 1f), vel.x / sh, -vel.y / sh); wake() }
+                                } else if (currentEvent.changes.all { !it.pressed } && currentEvent.changes.none { it.isConsumed }) {
+                                    host.throwIn(m, ((root.x + size.width / 2) / sw).coerceIn(0.05f, 0.95f), 0.16f, null, null); wake()
+                                }
+                            }
+                        }.padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    val p = pics[m]
+                    if (p != null) Image(p, null, Modifier.size(72.dp)) else Spacer(Modifier.size(72.dp))
+                    Text(m.title, style = MaterialTheme.typography.labelMedium, color = Color.White, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+class GhostState(val pic: androidx.compose.ui.graphics.ImageBitmap?, val at: Offset)
+
+@Composable
+private fun Ghost(g: GhostState) { val d = LocalDensity.current; val half = with(d) { 48.dp.toPx() }; g.pic?.let { Image(it, null, Modifier.offset { IntOffset((g.at.x - half).roundToInt(), (g.at.y - half * 1.8f).roundToInt()) }.size(96.dp)) } }
+
+// ---------------------------------------------------------------------------------------- shaping
+
+@Composable
+private fun Tune(host: Host) {
+    val ui = host.ui; val c = ui.controls
+    val scroll = rememberScrollState()
+    ui.revision      // the values below live in plain fields; this redraws them after a change
+    fun touch() { ui.revision++; host.save() }
+    Column(
+        Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(8.dp).clip(RoundedCornerShape(32.dp)).background(Deep).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(32.dp))
+            .heightIn(max = 430.dp).verticalScroll(scroll).padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) { Text("Shape the hole", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f)); RoundButton(Glyph.CLOSE, "Close", false) { ui.tune = false } }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+            Chip("Ember") { host.tick(); c.spin = 0.90; c.temp = 5200.0; c.disc = 16.0; c.gas = 1.0; touch() }
+            Chip("Quasar") { host.tick(); c.spin = 0.97; c.temp = 13000.0; c.disc = 24.0; c.gas = 1.4; touch() }
+            Chip("Bare") { host.tick(); c.gas = 0.0; touch() }
+            Chip("Still") { host.tick(); c.spin = 0.0; c.temp = 4300.0; c.disc = 18.0; c.gas = 0.9; touch() }
+        }
+        Dial(host, "Spin", "${(c.spin * 100).roundToInt()}% of the limit", if (c.spin < 0.05) "Not spinning. The shadow is a perfect circle and the gas has to keep its distance" else "It drags space around with it, so the gas orbits closer and one side of the shadow goes flat", (c.spin / 0.995).toFloat()) { c.spin = it * 0.995 }
+        Dial(host, "Heat of the disc", "${(c.temp / 100).roundToInt() * 100} K", when { c.temp < 4500 -> "Ember red"; c.temp < 7500 -> "Like the surface of the Sun"; c.temp < 14000 -> "White-hot"; else -> "Blue, like a feeding quasar" }, (kotlin.math.ln(c.temp / 2600.0) / kotlin.math.ln(30000 / 2600.0)).toFloat()) { c.temp = 2600.0 * Math.pow(30000 / 2600.0, it.toDouble()) }
+        Dial(host, "Size of the disc", "${"%.1f".format(c.disc / 5.2)}× the shadow", "How far out the glowing gas reaches", ((c.disc - 8) / 28).toFloat()) { c.disc = 8.0 + it * 28 }
+        Dial(host, "Gas", "${(c.gas * 100).roundToInt()}%", if (c.gas < 0.02) "Nothing glows. Only bent starlight gives it away" else "How thick the glowing gas is", (c.gas / 2).toFloat()) { c.gas = it * 2.0 }
+        Dial(host, "Pace of time", "${"%.1f".format(c.pace / 14)}×", "How fast everything orbits", ((c.pace - 2) / 38).toFloat()) { c.pace = 2.0 + it * 38 }
+        if (ui.place == Place.ROOM) {
+            Dial(host, "Size in the room", "${"%.0f".format(c.massScale * 21)} cm across", "The dark part. Pinch does the same", ((c.massScale - 0.35) / 2.65).toFloat()) { c.massScale = 0.35 + it * 2.65 }
+            Dial(host, "Room light", "${(c.dim * 100).roundToInt()}%", "Darker rooms show its glow on the walls", ((c.dim - 0.1) / 0.9).toFloat()) { c.dim = 0.1 + it * 0.9 }
+        }
+        Toggle("Sound", "Made live from what's happening", c.sound) { host.tick(); c.sound = it; touch() }
+        Toggle("Vibration", null, c.haptics) { c.haptics = it; host.tick(); touch() }
+        if (ui.hdrPossible) Toggle("Brighter than white", "Lets the disc use the screen's full brightness", ui.hdr) { host.tick(); host.setHdr(it); touch() }
+        Toggle("Show performance", "Frames per second, ray detail and temperature", ui.panel) { host.tick(); ui.panel = it; touch() }
+        Text("Picture detail", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Auto" to null, "Cooler" to 0.40f, "Sharp" to 0.74f, "Full" to 1f).forEach { (n, v) -> Chip(n, ui.detail == v) { host.tick(); ui.detail = v; touch() } } }
+        Text(
+            "Light paths: Kerr's equations, solved for every pixel.\nSky: NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. Stars: HYG database by David Nash, CC BY-SA 4.0.\nThe second universe is what the equations say lies past the ring. Nobody expects a real hole to let you through.",
+            style = MaterialTheme.typography.bodySmall, color = Color(0x99FFFFFF), modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
+        )
+    }
+}
+
+@Composable
+private fun Dial(host: Host, name: String, value: String, note: String, at: Float, set: (Float) -> Unit) {
+    var x by remember(name) { mutableFloatStateOf(at.coerceIn(0f, 1f)) }
+    var step by remember(name) { mutableStateOf((at * 24).roundToInt()) }
+    LaunchedEffect(at) { x = at.coerceIn(0f, 1f) }
+    Column(Modifier.padding(top = 6.dp)) {
+        Row { Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f)); Text(value, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+        Slider(x, { x = it; set(it); host.ui.revision++; val s = (it * 24).roundToInt(); if (s != step) { step = s; host.tick(0.25f) } }, onValueChangeFinished = { host.save() }, modifier = Modifier.semantics { contentDescription = name })
+        Text(note, style = MaterialTheme.typography.bodySmall, color = Color(0xB3FFFFFF))
+    }
+}
+
+@Composable
+private fun Toggle(name: String, note: String?, on: Boolean, set: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { set(!on) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) { Text(name, style = MaterialTheme.typography.titleSmall); if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = Color(0xB3FFFFFF)) }
+    Switch(on, set)
+}
+
+@Composable
+private fun Chip(label: String, on: Boolean = false, onClick: () -> Unit) {
+    val i = remember { MutableInteractionSource() }
+    Text(label, color = if (on) MaterialTheme.colorScheme.onPrimary else Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.springPress(i, 0.92f).clip(RoundedCornerShape(18.dp)).background(if (on) MaterialTheme.colorScheme.primary else Color(0xFF232833)).clickable(i, null, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp))
+}
+
+// ---------------------------------------------------------------------------------------- reading
+
+@Composable
+private fun Performance(ui: UiState) = Text(ui.numbers, style = MaterialTheme.typography.bodySmall, color = Color.White, modifier = Modifier.padding(horizontal = 14.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xB3000000)).padding(horizontal = 12.dp, vertical = 8.dp).semantics { contentDescription = "Performance" })
+
+private class Mark(val along: Float, val across: Float, val title: String, val text: String)
+private val marks = listOf(
+    Mark(0.0f, 0.0f, "The shadow", "Light that goes in here never comes out."),
+    Mark(1.55f, 0.35f, "The far side of the disc", "It's behind the hole. Bent light lifts it into view."),
+    Mark(0.35f, -1.75f, "The bright side", "This gas is racing towards you, so its light piles up."),
+    Mark(-0.75f, 0.78f, "The photon ring", "Light that circled the hole before it left."),
+    Mark(-2.3f, -0.5f, "The sky, twice", "Every star behind it shows up on both sides."),
+)
+
+@Composable
+private fun BoxScope.Labels(host: Host) {
+    val ui = host.ui
+    if (ui.holeR <= 0f) return
+    val h = ui.viewH.toFloat(); val w = ui.viewW.toFloat(); val r = (ui.holeR * h).coerceIn(w * 0.05f, w * 0.42f)
+    val cx = ui.holeX * w; val cy = ui.holeY * h
+    val ax = ui.axisX; val ay = -ui.axisY      // the spin axis on screen, y down
+    val wide = w > h
+    val spots = marks.map { m -> Offset(cx + r * (m.along * ax - m.across * ay), cy + r * (m.along * ay + m.across * ax)) }
+    // Each label gets a box clear of the hole: above and below it on a tall screen, left and right on a wide one.
+    val order = marks.indices.sortedBy { if (wide) spots[it].x else spots[it].y }
+    val boxW = if (wide) w * 0.25f else w * 0.54f
+    fun corner(k: Int) = if (wide) Offset(if (k < 3) w * 0.04f else w * 0.71f, h * (if (k < 3) 0.22f + 0.24f * k else 0.32f + 0.28f * (k - 3)))
+        else Offset(if (k % 2 == 0) w * 0.04f else w * 0.42f, h * floatArrayOf(0.12f, 0.225f, 0.33f, 0.71f, 0.82f)[k])
+    val rows = if (wide) { val (l, rr) = order.take(3) to order.drop(3); l.sortedBy { spots[it].y } + rr.sortedBy { spots[it].y } } else order
+    Canvas(Modifier.fillMaxSize()) {
+        rows.forEachIndexed { k, i ->
+            val p = spots[i]; val c = corner(k); val from = Offset(c.x + boxW * (if (wide) 0.5f else if (k % 2 == 0) 0.6f else 0.4f), c.y + 30.dp.toPx())
+            drawLine(Color(0xAAFFFFFF), from, p, 1.4.dp.toPx())
+            drawCircle(Color.White, 4.dp.toPx(), p); drawCircle(Color(0x55FFFFFF), 9.dp.toPx(), p)
+        }
+    }
+    val density = LocalDensity.current
+    rows.forEachIndexed { k, i ->
+        val m = marks[i]; val c = corner(k)
+        Column(
+            Modifier.offset { IntOffset(c.x.roundToInt(), c.y.roundToInt()) }.width(with(density) { boxW.toDp() })
+                .clip(RoundedCornerShape(18.dp)).background(Color(0xE60B0D12)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 9.dp),
+        ) { Text(m.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary); Text(m.text, style = MaterialTheme.typography.bodySmall, color = Color.White) }
+    }
+}
+
+@Composable
+private fun BoxScope.Problem(text: String) = Column(
+    Modifier.align(Alignment.Center).padding(24.dp).clip(RoundedCornerShape(28.dp)).background(Brush.verticalGradient(listOf(Color(0xFF1A1D26), Color(0xFF0B0D12)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    Text("The picture stopped", style = MaterialTheme.typography.titleLarge, color = Color.White)
+    Text("This phone's graphics driver refused something. A screenshot of this message is all that's needed to fix it.", color = Color(0xCCFFFFFF), style = MaterialTheme.typography.bodyMedium)
+    Text(text.take(700), color = Ember, style = MaterialTheme.typography.bodySmall)
+}

@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Infall</string>
+    <string name="ride_fall">You\'re falling in. This is how the light would really reach you.</string>
+    <string name="ride_disc">The gas ahead moves at half the speed of light. The bright side is coming at you.</string>
+    <string name="ride_horizon">That was the horizon. Look back: the whole universe is shrinking behind you.</string>
+    <string name="ride_inner">The inner horizon. Everything the outside will ever send in arrives at once.</string>
+    <string name="ride_ring">A spinning hole has a ring at its heart, not a point. Go through.</string>
+    <string name="ride_beyond">The equations carry on here. It\'s another universe.</string>
+    <string name="ride_home">That ring is the way home. Your universe is still inside it.</string>
+</resources>

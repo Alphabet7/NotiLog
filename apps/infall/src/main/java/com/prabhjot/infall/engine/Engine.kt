@@ -1,0 +1,641 @@
+package com.prabhjot.infall.engine
+
+import android.content.res.AssetManager
+import android.graphics.BitmapFactory
+import android.opengl.GLES11Ext
+import android.opengl.GLES30
+import android.opengl.GLSurfaceView
+import android.opengl.GLUtils
+import android.os.SystemClock
+import android.util.Log
+import com.prabhjot.infall.room.RoomFrame
+import com.prabhjot.infall.room.RoomSource
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
+
+enum class Place { SPACE, GLASS, ROOM }
+
+/** Where the viewer's eye is relative to the middle of the screen, in metres (x right, y up, z out). */
+class EyeSpot { @Volatile var x = 0.0; @Volatile var y = 0.0; @Volatile var z = 0.36; @Volatile var seen = false }
+
+/** Draws the whole experience. Everything here runs on the GL thread unless it says otherwise. */
+class Engine(private val assets: AssetManager, val controls: Controls, val stats: Stats) : GLSurfaceView.Renderer {
+    private val programs = Programs(ShaderSource(assets))
+    private val quality = Quality(stats)
+    val feeder = Feeder(programs)
+    val look = Look()
+    val ride = Ride()
+    val eyeSpot = EyeSpot()
+
+    // --- set from the main thread ---
+    @Volatile var place = Place.SPACE
+    @Volatile var room: RoomSource? = null
+    @Volatile var tiltX = 0.0; @Volatile var tiltY = 0.0
+    @Volatile var halfWidth = 0.036; @Volatile var halfHeight = 0.08
+    @Volatile var hdrSurface = false
+    @Volatile var headroom = 1f
+    @Volatile var targetFps = 60.0
+    @Volatile var fixedScale: Float? = null
+    @Volatile var heat = 0
+
+    // --- read by the main thread ---
+    @Volatile var holeX = 0.5f; @Volatile var holeY = 0.5f; @Volatile var holeR = 0.1f
+    @Volatile var firstFrame = false
+    /** The spin axis as it appears on screen (x right, y up). */
+    @Volatile var axisX = 0f; @Volatile var axisY = 1f
+    @Volatile var roomTracking = false; @Volatile var roomSeen = 0f
+    @Volatile var devour = 0f
+    var onProblem: (String) -> Unit = {}
+    var onWalkedIn: () -> Unit = {}
+    var onWalkedHome: () -> Unit = {}
+    /** The room's tracker gave up; the app should fall back to another one. */
+    var onRoomTrouble: (RoomSource) -> Unit = {}
+    /** Longest time step, seconds. Slow machines take bigger steps in tests. */
+    @Volatile var maxStep = 0.05
+
+    private var w = 1; private var h = 1
+    private var trace: Target? = null
+    private lateinit var history: Array<Target>
+    private var lit: Target? = null
+    private var down: Array<Target> = emptyArray(); private var up: Array<Target> = emptyArray()
+    private var hist = 0; private var keep = false
+    private var frame = 0
+    private var last = 0L
+    private var clock = 0.0
+    private var broken = false
+
+    private lateinit var noise: Tex
+    private var milky = 0; private var stars = 0; private var nebula = 0
+    private var dustVao = 0
+
+    // camera: orbit in open space
+    private var az = 0.6; private var inc = Math.toRadians(75.0); private var dist = 46.0; private var roll = 0.35
+    private var vAz = 0.0; private var vInc = 0.0; private var distTo = 46.0; private var rollTo = 0.35
+    private var intro = 0.0
+    private val eye = Eye(); private val old = Eye()
+    private var shownPlace = Place.SPACE
+    private var fade = 0.0
+
+    // behind the glass
+    private var glassTurn = M3.rot(V3.X, -0.28) * M3.rot(V3.Y, 0.30)
+    private var glassSpin = V3.ZERO
+    private val seat = doubleArrayOf(0.0, 0.0, 0.36)
+
+    // the room
+    private val roomFrame = RoomFrame()
+    private var oes = 0; private var camTex: Target? = null
+    private var pano = 0; private var panoFbo = IntArray(6); private var panoFace = 0; private var panoMade = false
+    private var depthTex: Tex? = null; private var depthSerial = -1; private var depthMix = 0.0
+    private var hole: V3? = null; private var axes = M3.I; private var unitM = 0.02
+    private var nudge = V3.ZERO; private var twist = 0.0
+    private var envR = 150.0
+    private var devourRun = 0.0
+    private var far: V3? = null; private var farAt = V3.ZERO; private var camZ = 0.0
+    private var exposureAuto = 1.0; private var pbo = 0; private var pboWait = -1
+    private val skyRot = M3.rot(V3.X, 0.5) * M3.rot(V3.Z, 2.2)
+
+    // --- called through queueEvent ---
+    fun drag(dx: Double, dy: Double) {
+        if (ride.on) { ride.drag(dx, dy); return }
+        when (place) {
+            Place.SPACE -> {
+                val now = SystemClock.elapsedRealtimeNanos(); val dt = ((now - lastDrag) / 1e9).coerceIn(0.004, 0.1); lastDrag = now
+                val ax = -dx * 2.2; val iy = -dy * 2.4
+                az += ax; inc = (inc + iy).coerceIn(0.06, PI - 0.06)
+                vAz = vAz * 0.6 + ax / dt * 0.4; vInc = vInc * 0.6 + iy / dt * 0.4
+            }
+            Place.GLASS -> glassSpin = V3(-dy * 2.2, dx * 2.2, 0.0)
+            Place.ROOM -> hole?.let { hh ->
+                val f = roomFrame; val d = (hh - f.pos).len
+                nudge = nudge + f.axes.a * (dx * 2 * d / f.p00) + f.axes.b * (-dy * 2 * d / f.p11)
+            }
+        }
+    }
+    fun pinch(k: Double) {
+        if (ride.on) { ride.zoom(k); return }
+        when (place) { Place.SPACE -> distTo = (distTo / k).coerceIn(4.5, 140.0); Place.GLASS -> glassScale = (glassScale * k).coerceIn(0.5, 2.2); Place.ROOM -> controls.massScale = (controls.massScale * k).coerceIn(0.35, 3.0) }
+    }
+    fun turn(t: Double) { if (place == Place.SPACE) rollTo += t else twist += t }
+    private var glassScale = 1.0
+    private var lastDrag = 0L
+    fun recenter() { distTo = 46.0; rollTo = 0.35; inc = Math.toRadians(75.0); hole = null; controls.massScale = 1.0; glassScale = 1.0; glassTurn = M3.rot(V3.X, -0.28) * M3.rot(V3.Y, 0.30) }
+
+    fun beginRide() { if (!ride.on) { far = null; ride.start(eye, 1 / eye.projY); feeder.clear() } }
+    fun endRide() { if (ride.on) { ride.stop(); far = null; fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 90.0; distTo = 46.0 } } }
+    fun startDevour() { if (devourRun == 0.0) devourRun = 0.0001 }
+    fun healRoom() { if (devourRun > 0) devourRun = -minOf(devourRun, 1.0) }
+
+    /** Throws something in from screen position ([sx], [sy] from 0 to 1, y up); [vx], [vy] in screen heights per second, or null for a good orbit. */
+    fun throwIn(kind: Morsel, sx: Double, sy: Double, vx: Double?, vy: Double?) {
+        if (ride.on) return
+        val d = eye.ray0 + eye.rayX * sx + eye.rayY * sy
+        val depth = eye.r * 0.80
+        val at = eye.pos + d * (depth / (d dot eye.fwd))
+        val p = if (at.len < kind.tide * 1.25) at.unit() * (kind.tide * 1.25) else at
+        val vel = if (vx == null || vy == null || vx * vx + vy * vy < 0.09) feeder.aim(p, eye.right * (if (sx < 0.5) 1.0 else -1.0) + eye.up * 0.25 + V3.Z.cross(p.unit()) * 0.6, kind)
+        else {
+            val perH = depth * eye.rayY.len / (eye.ray0 + eye.rayX * 0.5 + eye.rayY * 0.5).len / controls.pace
+            val flung = eye.right * (vx * perH) + eye.up * (vy * perH) + eye.fwd * 0.05
+            // the finger sets the direction and speed; a light hand keeps it from missing entirely
+            val aimed = feeder.aim(p, flung, kind)
+            flung * 0.55 + aimed * 0.45
+        }
+        feeder.launch(kind, p, vel)
+    }
+
+    // ---------------------------------------------------------------------------------------------
+
+    override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
+        try {
+            programs.forget()
+            broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; nebula = 0; pbo = 0; pboWait = -1
+            stats.renderer = (GLES30.glGetString(GLES30.GL_RENDERER) ?: "?") + " · " + (GLES30.glGetString(GLES30.GL_VERSION) ?: "?")
+            Log.i(TAG, "GPU ${stats.renderer}")
+            GLES30.glDisable(GLES30.GL_DITHER)
+            quality.create()
+            look.planck = Gl.texture(256, 1, "16F", data = Gl.floats(*Planck.table()))
+            noise = Target(Gl.texture(512, 512, "8", wrapS = GLES30.GL_REPEAT, wrapT = GLES30.GL_REPEAT)).let { t ->
+                programs["noise"].use(); t.bind(); Gl.drawQuad()
+                GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t.color[0].id); GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
+                Gl.filter(GLES30.GL_TEXTURE_2D, GLES30.GL_LINEAR_MIPMAP_LINEAR, GLES30.GL_LINEAR, GLES30.GL_REPEAT, GLES30.GL_REPEAT)
+                t.delete(textures = false); t.color[0]
+            }
+            loadSky()
+            feeder.create()
+            val a = IntArray(1); GLES30.glGenVertexArrays(1, a, 0); dustVao = a[0]
+            programs["trace"]; programs["taa"]; programs["down"]; programs["up"]; programs["comp"]
+            Gl.drainErrors("set-up")
+            programs.warmUp(listOf("sim", "field", "splat", "debris", "camera", "traceRoom", "compRoom", "pano", "deep", "nebula", "compOther", "compGlass", "dust", "compRoomOther"))
+        } catch (e: Throwable) { fail(e) }
+    }
+
+    private fun fail(e: Throwable) {
+        Log.e(TAG, "engine stopped", e)
+        broken = true; stats.problem = e.message; onProblem(e.message ?: e.toString())
+    }
+
+    private fun loadSky() {
+        milky = Gl.newTexture()
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, milky)
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
+        for (i in 0..5) {
+            val b = assets.open("sky/mw$i.webp").use { BitmapFactory.decodeStream(it) }
+            GLUtils.texImage2D(GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, b, 0); b.recycle()
+        }
+        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_CUBE_MAP)
+        Gl.filter(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_LINEAR_MIPMAP_LINEAR, GLES30.GL_LINEAR)
+        stars = Gl.newTexture()
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D_ARRAY, stars)
+        val raw = assets.open("sky/stars.bin").use { it.readBytes() }
+        GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 1)
+        GLES30.glTexImage3D(GLES30.GL_TEXTURE_2D_ARRAY, 0, GLES30.GL_RGBA8, 256, 256, 6, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, Gl.bytes(raw))
+        Gl.filter(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_NEAREST, GLES30.GL_NEAREST)
+    }
+
+    /** The second universe's gas clouds, painted the first time they're needed, one face per frame. */
+    private var nebulaFace = 0
+    private fun paintNebula(all: Boolean) {
+        if (nebula == 0) {
+            nebula = Gl.newTexture(); nebulaFace = 0
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, nebula)
+            for (i in 0..5) GLES30.glTexImage2D(GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GLES30.GL_RGBA8, 1024, 1024, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+            Gl.filter(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_LINEAR, GLES30.GL_LINEAR)
+        }
+        if (nebulaFace > 5 || (!all && !programs.isReady("nebula"))) return
+        val f = IntArray(1); GLES30.glGenFramebuffers(1, f, 0)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, f[0]); GLES30.glViewport(0, 0, 1024, 1024)
+        do {
+            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + nebulaFace, nebula, 0)
+            programs["nebula"].use().f("uFace", nebulaFace.toFloat()); Gl.drawQuad(); nebulaFace++
+        } while (all && nebulaFace < 6)
+        GLES30.glDeleteFramebuffers(1, f, 0)
+        if (nebulaFace == 6) {
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, nebula); GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_CUBE_MAP)
+            Gl.filter(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_LINEAR_MIPMAP_LINEAR, GLES30.GL_LINEAR)
+        }
+    }
+
+    override fun onSurfaceChanged(unused: GL10?, width: Int, height: Int) {
+        w = max(width, 1); h = max(height, 1); stats.width = w; stats.height = h
+        try { resize() } catch (e: Throwable) { fail(e) }
+    }
+
+    private fun resize() {
+        trace?.delete(); if (trace != null) history.forEach { it.delete() }
+        lit?.delete(); down.forEach { it.delete() }; up.forEach { it.delete() }
+        val s = quality.scale
+        val tw = max((w * s).toInt(), 16); val th = max((h * s).toInt(), 16)
+        trace = Target(Gl.texture(tw, th, "16F"), Gl.texture(tw, th, "32F", false))
+        history = Array(2) { Target(Gl.texture(tw, th, "16F")) }
+        lit = Target(Gl.texture(tw, th, "16F"), depth = true)
+        // glow is always built at the same size, so it looks the same at every quality level
+        var bw = w / 4; var bh = h / 4
+        val sizes = ArrayList<Pair<Int, Int>>()
+        while (sizes.size < 7 && min(bw, bh) >= 3) { sizes += bw to bh; bw /= 2; bh /= 2 }
+        down = Array(sizes.size) { Target(Gl.texture(sizes[it].first, sizes[it].second, "16F")) }
+        up = Array(sizes.size - 1) { Target(Gl.texture(sizes[it].first, sizes[it].second, "16F")) }
+        keep = false
+        pboWait = -1
+    }
+
+    override fun onDrawFrame(unused: GL10?) {
+        if (broken) { GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0); GLES30.glClearColor(0f, 0f, 0f, 1f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); return }
+        try { draw() } catch (e: Throwable) { fail(e) }
+    }
+
+    private fun draw() {
+        val now = SystemClock.elapsedRealtimeNanos()
+        val raw = if (last == 0L) 1 / 60.0 else (now - last) / 1e9
+        last = now
+        val dt = raw.coerceIn(0.001, maxStep)
+        clock += dt; frame++
+        quality.fixed = fixedScale; quality.heat = heat
+        if (quality.frame(raw.coerceAtMost(0.5), targetFps) || !quality.close(trace!!.w / w.toFloat(), (w * quality.scale).toInt() / w.toFloat())) resize()
+
+        if (shownPlace != place) { shownPlace = place; keep = false; fade = 1.0; feeder.clear(); if (place == Place.ROOM) hole = null }
+        fade = max(0.0, fade - dt / 0.9)
+        intro = min(1.0, intro + dt / 4.5)
+        val source = room.takeIf { place == Place.ROOM }
+        if (source != null) takeRoom(source) else { roomFrame.fresh = false; roomTracking = false }
+        val inRoom = place == Place.ROOM && roomFrame.fresh
+
+        look.follow(controls, dt, if (ride.on) 0.92 else 0.0, feeder.out.flare)
+        val mt = dt * controls.pace
+        look.time += mt
+
+        // --- where is the eye? ---
+        old.copyFrom(eye)
+        val aspect = w.toDouble() / h
+        var deep = false
+        val head = if (inRoom && hole != null) M3(axes * roomFrame.axes.a, axes * roomFrame.axes.b, axes * roomFrame.axes.c) else null
+        if (ride.on) {
+            paintNebula(false)
+            val f = far
+            if (f != null && head != null) floatRoom(f, aspect).also { deep = true }
+            else {
+                deep = ride.step(eye, dt, look.spin, aspect, head, if (head != null) 1 / roomFrame.p11 else 0.0)
+                if (ride.beyond && head != null && far == null) { far = eye.pos; farAt = roomFrame.pos; camZ = eye.pos.z }
+            }
+            if (deep && nebulaFace < 6) paintNebula(true)
+        } else when {
+            inRoom -> placeRoom(dt)
+            place == Place.GLASS -> placeGlass(dt)
+            else -> placeSpace(dt, aspect)
+        }
+        findHole()
+
+        // --- the room being eaten ---
+        if (devourRun > 0) devourRun = min(devourRun + dt / 26, 1.0) else if (devourRun < 0) devourRun = min(devourRun + dt / 2.2, 0.0)
+        val dv = abs(devourRun).let { it * it * (3 - 2 * it) * 0.4 + it * 0.6 }
+        devour = if (inRoom) dv.toFloat() else 0f
+        if (!inRoom) devourRun = 0.0
+
+        quality.begin()
+        val feeding = !deep && !ride.on
+        if (feeding || feeder.out.flare > 0.01f) feeder.step(mt, look.spin, look.discOut, if (inRoom && feeding) dv.coerceAtLeast(0.0) else 0.0, envR)
+
+        // --- 1. follow the light ---
+        val t = trace!!
+        val hx = halton(frame % 16 + 1, 2); val hy = halton(frame % 16 + 1, 3)
+        val subX = (hx - 0.5) / t.w; val subY = (hy - 0.5) / t.h
+        val roomTrace = inRoom && !ride.on
+        t.bind()
+        val p = programs[if (deep) "deep" else if (roomTrace) "traceRoom" else "trace"].use()
+        rays(p)
+        look.disc(p)
+        p.tex("uNoise", noise); p.tex("uField", feeder.fieldTex); p.tex("uPlanck", look.planck)
+        p.i("uFrame", eye.frame); p.v("uBeta", eye.beta)
+        p.f("uCamR", eye.r.toFloat()); p.f("uCamMu", eye.mu.toFloat()); p.f("uCamPhi", eye.phi.toFloat())
+        p.v("uEr", eye.er); p.v("uEth", eye.eth); p.v("uEph", eye.eph)
+        p.f("uDelta", 0.24f); p.f("uJitter", halton(frame % 32 + 1, 2).toFloat()); p.f("uSub", subX.toFloat(), subY.toFloat())
+        p.f("uPix", eye.pixelAngle(t.h).toFloat()); p.f("uRingGlow", 0.55f)
+        if (roomTrace) { p.f("uEnvR", envR.toFloat()); p.f("uFloor", floorM().toFloat()); p.v("uUpH", axes * V3.Y); p.v("uCamPos", eye.pos) }
+        Gl.drawQuad()
+
+        // --- 2. refine over time ---
+        val n = 1 - hist
+        history[n].bind()
+        val q = programs["taa"].use()
+        rays(q)
+        q.tex("uNow", t.color[0]); q.tex("uOld", history[hist].color[0])
+        val toOld = M3(old.ray0, old.rayX, old.rayY).inv() * M3(old.er, old.eth, old.eph) * M3(eye.er, eye.eth, eye.eph).t()
+        q.m3("uToOld", toOld.gl()); q.f("uKeep", if (keep) (if (ride.on && !ride.beyond) 0.80f else 0.88f) else 0f)
+        Gl.drawQuad()
+        hist = n; keep = true
+        var source0 = history[hist].color[0]
+
+        // --- 3. things that were thrown in ---
+        if (feeding && feeder.active && feeder.supported) {
+            GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, history[hist].fbo); GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, lit!!.fbo)
+            GLES30.glBlitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST)
+            lit!!.bind()
+            feeder.draw(eye, look, t.h, pano)
+            source0 = lit!!.color[0]
+        }
+
+        // --- 4. glow ---
+        val d = programs["down"]
+        var src = source0
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, src.id)
+        for (i in down.indices) {
+            down[i].bind(); d.use(); d.tex("uSrc", src)
+            val px = if (i == 0) max(1f / src.w, 0.5f / down[0].w) else 1f / src.w; val py = if (i == 0) max(1f / src.h, 0.5f / down[0].h) else 1f / src.h
+            d.f("uPx", px, py); d.f("uFirst", if (i == 0) 1f else 0f); Gl.drawQuad(); src = down[i].color[0]
+        }
+        meter()
+        val u = programs["up"]
+        for (i in up.indices.reversed()) {
+            up[i].bind(); u.use(); u.tex("uSrc", src); u.tex("uHi", down[i].color[0]); u.f("uPx", 1f / src.w, 1f / src.h); u.f("uMix", 0.62f); Gl.drawQuad(); src = up[i].color[0]
+        }
+
+        // --- 5. sky, room, picture ---
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0); GLES30.glViewport(0, 0, w, h)
+        val c = programs[when { deep && inRoom -> "compRoomOther"; ride.on && inRoom -> "compRoomOther"; deep -> "compOther"; inRoom -> "compRoom"; place == Place.GLASS && !ride.on -> "compGlass"; else -> "comp" }].use()
+        rays(c)
+        c.tex("uTrace", source0); c.tex("uBend", t.color[1]); c.tex("uBloom", src); c.tex("uPlanck", look.planck); c.tex("uNoise", noise)
+        c.tex("uMilky", GLES30.GL_TEXTURE_CUBE_MAP, milky); c.tex("uStars", GLES30.GL_TEXTURE_2D_ARRAY, stars)
+        c.m3("uSkyRot", skyRot.t().gl())
+        c.f("uTraceSize", t.w.toFloat(), t.h.toFloat()); c.f("uOutSize", w.toFloat(), h.toFloat()); c.f("uSub", subX.toFloat(), subY.toFloat())
+        c.f("uStarGain", 1.25f); c.f("uMilkyGain", 2.4f); c.f("uStarSize", (h / 2400f).coerceIn(0.85f, 1.35f))
+        val open_ = smooth(0.0, 0.7, intro)
+        val hdr = if (hdrSurface) headroom.coerceIn(1f, 6f) else 1f
+        c.f("uExposure", (open_ * exposureAuto * (if (hdr > 1.05f) 0.85 else 1.0)).toFloat()); c.f("uBloomGain", 0.13f); c.f("uGrain", (clock % 10).toFloat()); c.f("uHdrMax", hdr); c.f("uHdrOut", if (hdrSurface) 1f else 0f)
+        val fl = ride.flash
+        if (fade > 0 && fl[3] <= 0f) c.f("uFlash", 0f, 0f, 0f, smooth(0.0, 1.0, fade).toFloat()) else c.f("uFlash", fl[0], fl[1], fl[2], if (ride.on) fl[3] else 0f)
+        if (deep || (ride.on && inRoom)) other(c)
+        if (inRoom) roomUniforms(c, dv)
+        if (place == Place.GLASS && !ride.on) glassUniforms(c)
+        Gl.drawQuad()
+        if (place == Place.GLASS && !ride.on) drawDust()
+        quality.end()
+        if (inRoom && !ride.on && dv <= 0.0) growPano()
+        if (frame % 240 == 1) Gl.drainErrors("frame $frame")
+        if (!firstFrame && frame > 2) firstFrame = true
+    }
+
+    private fun rays(p: Program) { p.v("uRay0", eye.ray0); p.v("uRayX", eye.rayX); p.v("uRayY", eye.rayY) }
+
+    private fun halton(i: Int, b: Int): Double { var f = 1.0; var r = 0.0; var n = i; while (n > 0) { f /= b; r += f * (n % b); n /= b }; return r }
+
+    /** Reads the average brightness a few frames late, without making the GPU wait, and adapts like an eye. */
+    private fun meter() {
+        val t = down.lastOrNull() ?: return
+        val size = t.w * t.h * 16
+        if (pbo == 0) { val a = IntArray(1); GLES30.glGenBuffers(1, a, 0); pbo = a[0] }
+        if (pboWait < 0) {
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, pbo)
+            GLES30.glBufferData(GLES30.GL_PIXEL_PACK_BUFFER, size, null, GLES30.GL_STREAM_READ)
+            GLES30.glPixelStorei(GLES30.GL_PACK_ALIGNMENT, 4)
+            GLES30.glReadPixels(0, 0, t.w, t.h, GLES30.GL_RGBA, GLES30.GL_FLOAT, 0)
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+            pboWait = 5
+        } else if (pboWait-- == 0) {
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, pbo)
+            val b = GLES30.glMapBufferRange(GLES30.GL_PIXEL_PACK_BUFFER, 0, size, GLES30.GL_MAP_READ_BIT) as? ByteBuffer
+            if (b != null) {
+                val f = b.order(ByteOrder.nativeOrder()).asFloatBuffer(); var s = 0.0; val n = t.w * t.h
+                for (i in 0 until n) { val v = max(f.get(i * 4), max(f.get(i * 4 + 1), f.get(i * 4 + 2))).toDouble(); if (v.isFinite()) s += min(v, 60.0) }
+                s /= n
+                val want = (0.42 / (0.20 + s)).pow(0.75).coerceIn(0.10, 1.15)
+                exposureAuto += (want - exposureAuto) * 0.16
+                GLES30.glUnmapBuffer(GLES30.GL_PIXEL_PACK_BUFFER)
+            }
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
+            GLES30.glGetError()
+        }
+    }
+
+    private fun findHole() {
+        val side = V3.Z cross eye.pos
+        val c = -eye.pos + (if (side.len > 1e-6) side.unit() * (1.9 * look.spin) else V3.ZERO)
+        val s = if (ride.on) null else eye.project(c.unit())
+        if (s != null) {
+            holeX = s.first.toFloat(); holeY = (1 - s.second).toFloat()
+            holeR = (tan(asin(min(5.1 / max(eye.r, 5.2), 0.99))) * eye.projY * 0.5).toFloat()
+            val ax = V3(0.0, 0.0, 1.0); val sx = ax dot eye.right; val sy = ax dot eye.up; val l = max(sqrt(sx * sx + sy * sy), 1e-3)
+            axisX = (sx / l).toFloat(); axisY = (sy / l).toFloat()
+        } else holeR = 0f
+    }
+
+    // ------------------------------------------------------------------ open space
+
+    private fun placeSpace(dt: Double, aspect: Double) {
+        az += vAz * dt; inc = (inc + vInc * dt).coerceIn(0.06, PI - 0.06)
+        vAz += (0.035 - vAz) * ease(1.5, dt); vInc -= vInc * ease(2.2, dt)
+        dist += (distTo - dist) * ease(if (intro < 1) 1.1 else 5.0, dt); roll += (rollTo - roll) * ease(4.0, dt)
+        val open_ = 1 - (1 - intro).pow(3)
+        val d = dist * lerp(2.1, 1.0, open_); val i = lerp(1.52, inc, open_)
+        val a = az + tiltX * 0.10; val ii = (i + tiltY * 0.08).coerceIn(0.05, PI - 0.05)
+        val pos = V3(d * sin(ii) * cos(a), d * sin(ii) * sin(a), d * cos(ii))
+        eye.pos = pos; eye.sheet = 1; eye.local(look.spin); eye.frame = 1; eye.beta = V3.ZERO
+        val side = (V3.Z cross pos).unit()
+        val target = side * (1.75 * look.spin * min(d / 14.0, 1.0))
+        val f = (target - pos).unit()
+        var u = (V3.Z - f * (V3.Z dot f)).unit()
+        u = M3.rot(f, -(roll + (1 - open_) * 0.55)) * u
+        eye.look(f, u, if (aspect < 1) 0.466 else 0.30, aspect)
+    }
+
+    // ------------------------------------------------------------------ behind the glass
+
+    private fun glassUnit() = 0.0031 * glassScale * (halfWidth / 0.036).coerceIn(0.8, 2.4)
+    private val glassDepth get() = 0.125 * (halfWidth / 0.036).coerceIn(0.8, 2.4)
+
+    private fun placeGlass(dt: Double) {
+        val e = eyeSpot; val k = ease(if (e.seen) 16.0 else 5.0, dt)
+        // without a face the tilt of the phone stands in for the moving head
+        val wx = if (e.seen) e.x else tiltX * 0.16; val wy = if (e.seen) e.y else 0.02 + tiltY * 0.16; val wz = if (e.seen) e.z else 0.36
+        seat[0] += (wx - seat[0]) * k; seat[1] += (wy - seat[1]) * k; seat[2] += (wz.coerceIn(0.14, 1.2) - seat[2]) * k
+        glassSpin = glassSpin * exp(-2.0 * dt)
+        glassTurn = (M3.rot(V3.X, glassSpin.x * dt) * M3.rot(V3.Y, glassSpin.y * dt) * glassTurn).ortho()
+        val m = glassUnit(); val q = glassTurn.t()         // hole axes from screen axes; hole's z axis = screen up, tilted
+        val toHole = M3(V3(1.0, 0.0, 0.0), V3(0.0, 0.0, 1.0), V3(0.0, -1.0, 0.0))   // screen (x, y up, z out) -> (x, -z, y)
+        val b = toHole * q
+        val eyeM = V3(seat[0], seat[1], seat[2]); val h0 = V3(0.0, 0.0, -glassDepth)
+        eye.pos = b * ((eyeM - h0) / m); eye.sheet = 1; eye.local(look.spin); eye.frame = 1; eye.beta = V3.ZERO
+        val hw = halfWidth; val hh = halfHeight
+        eye.ray0 = b * (V3(-hw, -hh, 0.0) - eyeM) / eyeM.z; eye.rayX = b * V3(2 * hw, 0.0, 0.0) / eyeM.z; eye.rayY = b * V3(0.0, 2 * hh, 0.0) / eyeM.z
+        eye.right = b * V3.X; eye.up = b * V3.Y; eye.fwd = b * V3(0.0, 0.0, -1.0)
+        eye.projX = eyeM.z / hw; eye.projY = eyeM.z / hh; eye.offX = eyeM.x / hw; eye.offY = eyeM.y / hh
+    }
+
+    private fun lampF(k: Double): FloatArray { val g = (k * (0.7 + 0.5 * feeder.out.flare) * (0.94 + 0.06 * sin(clock * 7.3) * sin(clock * 3.1))).toFloat(); return floatArrayOf(look.lamp[0] * g, look.lamp[1] * g, look.lamp[2] * g) }
+
+    private fun glassUniforms(c: Program) {
+        c.f("uEye", seat[0].toFloat(), seat[1].toFloat(), seat[2].toFloat()); c.f("uHalf", halfWidth.toFloat(), halfHeight.toFloat())
+        c.f("uLampPos", 0f, 0f, (-glassDepth).toFloat()); val l = lampF(9.0); c.f("uLampCol", l[0], l[1], l[2]); c.f("uWall", (glassDepth * 0.62).toFloat())
+    }
+
+    private fun drawDust() {
+        val p = programs["dust"].use()
+        p.f("uEye", seat[0].toFloat(), seat[1].toFloat(), seat[2].toFloat()); p.f("uHalf", halfWidth.toFloat(), halfHeight.toFloat())
+        p.f("uClock", clock.toFloat()); p.f("uViewH", h.toFloat()); p.f("uLampPos", 0f, 0f, (-glassDepth).toFloat()); val l = lampF(1.5); p.f("uLampCol", l[0], l[1], l[2])
+        GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE)
+        GLES30.glBindVertexArray(dustVao); GLES30.glDrawArrays(GLES30.GL_POINTS, 0, 260); GLES30.glBindVertexArray(0)
+        GLES30.glDisable(GLES30.GL_BLEND)
+    }
+
+    // ------------------------------------------------------------------ in the room
+
+    private fun takeRoom(s: RoomSource) {
+        if (oes == 0) {
+            oes = Gl.newTexture()
+            GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oes)
+            Gl.filter(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, GLES30.GL_LINEAR, GLES30.GL_LINEAR)
+        }
+        try { s.frame(oes, roomFrame) } catch (e: Exception) { Log.w(TAG, "room tracker", e); room = null; onRoomTrouble(s); return }
+        val f = roomFrame
+        roomTracking = f.tracking
+        if (!f.fresh) return
+        if (camTex == null || camTex!!.w != f.camW || camTex!!.h != f.camH) { camTex?.delete(); camTex = Target(Gl.texture(f.camW, f.camH, "8")) }
+        if (!panoMade) makePano()
+        camTex!!.bind()
+        val p = programs["camera"].use()
+        p.tex("uOes", GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oes)
+        val m = f.oesMatrix
+        if (m == null) { p.f("uTx", 1f, 0f, 0f); p.f("uTy", 0f, 1f, 0f) } else { p.f("uTx", m[0], m[4], m[12]); p.f("uTy", m[1], m[5], m[13]) }
+        Gl.drawQuad()
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, camTex!!.color[0].id); GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
+        Gl.filter(GLES30.GL_TEXTURE_2D, GLES30.GL_LINEAR_MIPMAP_LINEAR, GLES30.GL_LINEAR)
+        val dp = f.depth
+        if (dp != null && f.depthSerial != depthSerial) {
+            depthSerial = f.depthSerial
+            if (depthTex == null || depthTex!!.w != f.depthW || depthTex!!.h != f.depthH) {
+                depthTex?.delete(); val id = Gl.newTexture(); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, id)
+                GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_R16F, f.depthW, f.depthH, 0, GLES30.GL_RED, GLES30.GL_FLOAT, null)
+                Gl.filter(GLES30.GL_TEXTURE_2D, GLES30.GL_LINEAR, GLES30.GL_LINEAR); depthTex = Tex(GLES30.GL_TEXTURE_2D, id, f.depthW, f.depthH)
+            }
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, depthTex!!.id); GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
+            GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, f.depthW, f.depthH, GLES30.GL_RED, GLES30.GL_FLOAT, Gl.floats(*dp))
+        }
+    }
+
+    private fun placeRoom(dt: Double) {
+        val f = roomFrame
+        val back = f.axes.c
+        if (hole == null) {
+            // a metre ahead, a little below the eye line, disc leaning towards the viewer
+            val ahead = V3(-back.x, 0.0, -back.z).let { if (it.len < 0.2) V3(0.0, 0.0, -1.0) else it.unit() }
+            val dir = V3(-back.x, (-back.y).coerceIn(-0.45, 0.45), -back.z).unit()
+            hole = f.pos + dir * 1.15
+            val side = ahead cross V3.Y
+            val axis = M3.rot(side, -0.30) * M3.rot(ahead, 0.26) * V3.Y
+            val x = (axis cross ahead).unit(); val y = axis cross x
+            axes = M3(x, y, axis).t(); nudge = V3.ZERO; twist = 0.0
+        }
+        val k = ease(9.0, dt)
+        hole = hole!! + nudge * k; nudge = nudge * (1 - k)
+        if (abs(twist) > 1e-4) { val v = (hole!! - f.pos).unit(); val tw = twist * k; twist -= tw; axes = (axes * M3.rot(v, tw)).t().ortho().t() }
+        unitM += (0.020 * controls.massScale - unitM) * ease(5.0, dt)
+        val c = axes * ((f.pos - hole!!) / unitM)
+        eye.sheet = 1
+        eye.pos = if (c.len < 2.2) c.unit() * 2.2 else c
+        eye.local(look.spin); eye.frame = 1; eye.beta = V3.ZERO
+        roomRays(f)
+        envR = max(3.0, (f.pos - hole!!).len * 1.5) / unitM
+        if (c.len < 3.6 && f.tracking) onWalkedIn()
+    }
+
+    /** The screen's view in the hole's axes, from the camera's real projection. */
+    private fun roomRays(f: RoomFrame) {
+        val r = axes * f.axes.a; val u = axes * f.axes.b; val fw = -(axes * f.axes.c)
+        val tx0 = (-1 + f.p02) / f.p00; val tx1 = (1 + f.p02) / f.p00; val ty0 = (-1 + f.p12) / f.p11; val ty1 = (1 + f.p12) / f.p11
+        eye.ray0 = fw + r * tx0 + u * ty0; eye.rayX = r * (tx1 - tx0); eye.rayY = u * (ty1 - ty0)
+        eye.right = r; eye.up = u; eye.fwd = fw; eye.projX = f.p00; eye.projY = f.p11; eye.offX = -f.p02; eye.offY = -f.p12
+    }
+
+    /** Beyond the ring, but still in your room: walk around the ring, or back through it. */
+    private fun floatRoom(from: V3, aspect: Double) {
+        val m2 = 0.42
+        val p = from + axes * ((roomFrame.pos - farAt) / m2)
+        val rho = sqrt(p.x * p.x + p.y * p.y)
+        if (camZ != 0.0 && p.z * camZ < 0 && rho < look.spin) { onWalkedHome(); return }
+        camZ = p.z
+        eye.pos = p; eye.sheet = -1; eye.local(look.spin); eye.frame = 1; eye.beta = V3.ZERO
+        roomRays(roomFrame)
+        ride.flash[3] = 0f; ride.caption = 0
+    }
+
+    private fun floorM(): Double { val y = roomFrame.floorY ?: return 0.0; val d = y - (hole ?: return 0.0).y; return if (d < -0.12) d / unitM else 0.0 }
+
+    private fun roomUniforms(c: Program, dv: Double) {
+        val f = roomFrame
+        c.tex("uCamTex", camTex!!.color[0]); c.tex("uPano", GLES30.GL_TEXTURE_CUBE_MAP, pano)
+        val ax = axes * f.axes
+        c.m3("uToView", ax.t().gl()); c.f("uViewProj", f.p00.toFloat(), f.p11.toFloat(), f.p02.toFloat(), f.p12.toFloat()); c.m3("uNdcToTex", f.ndcToTex.gl())
+        c.v("uCamPos", if (ride.on) V3.ZERO else eye.pos); c.v("uUpH", axes * V3.Y); c.f("uEnvR", envR.toFloat()); c.f("uFloor", floorM().toFloat())
+        val flick = 0.93 + 0.07 * sin(clock * 6.1) * sin(clock * 2.3 + 1)
+        c.f("uRoomDim", controls.dim.toFloat()); c.f("uRoomLight", (0.95 * flick * (1 + 0.9 * feeder.out.flare) * controls.massScale.pow(0.5)).toFloat()); c.f("uRoomTemp", (look.temp * 0.72).toFloat())
+        c.f("uDevour", dv.toFloat()); c.f("uHdrRoom", if (hdrSurface) headroom.coerceIn(1f, 6f) else 1f)
+        val dt = depthTex
+        depthMix = if (dt != null && f.depth != null && f.tracking) min(depthMix + 0.03, 1.0) else max(depthMix - 0.05, 0.0)
+        c.tex("uDepth", dt ?: noise); c.f("uHasDepth", if (dt != null) depthMix.toFloat() else 0f)
+        c.f("uHoleDist", ((hole ?: V3.ZERO) - f.pos).len.toFloat())
+    }
+
+    private fun makePano() {
+        pano = Gl.newTexture()
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, pano)
+        for (i in 0..5) GLES30.glTexImage2D(GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GLES30.GL_RGBA8, 512, 512, 0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, null)
+        GLES30.glGenFramebuffers(6, panoFbo, 0)
+        for (i in 0..5) {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, panoFbo[i])
+            GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, pano, 0)
+            GLES30.glClearColor(0f, 0f, 0f, 0f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+        }
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, pano); GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_CUBE_MAP)
+        Gl.filter(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_LINEAR_MIPMAP_LINEAR, GLES30.GL_LINEAR)
+        panoMade = true; roomSeen = 0f
+    }
+
+    /** Adds what the camera sees to the picture of the surroundings, two faces a frame. */
+    private fun growPano() {
+        if (!roomFrame.tracking || hole == null || !programs.isReady("pano")) return
+        val first = roomSeen < 0.02f
+        GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+        GLES30.glViewport(0, 0, 512, 512)
+        val p = programs["pano"]
+        repeat(if (first) 6 else 2) {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, panoFbo[panoFace])
+            p.use(); p.tex("uNoise", noise); p.tex("uPlanck", look.planck)
+            roomUniformsLight(p); p.f("uFace", panoFace.toFloat()); p.f("uBlend", if (first) 1f else 0.35f)
+            Gl.drawQuad(); panoFace = (panoFace + 1) % 6
+        }
+        GLES30.glDisable(GLES30.GL_BLEND)
+        if (panoFace == 0) { GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, pano); GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_CUBE_MAP) }
+        roomSeen = min(1f, roomSeen + 0.02f)
+    }
+    private fun roomUniformsLight(p: Program) {
+        val f = roomFrame
+        p.tex("uCamTex", camTex!!.color[0])
+        p.m3("uToView", (axes * f.axes).t().gl()); p.f("uViewProj", f.p00.toFloat(), f.p11.toFloat(), f.p02.toFloat(), f.p12.toFloat()); p.m3("uNdcToTex", f.ndcToTex.gl())
+    }
+
+    // ------------------------------------------------------------------ beyond the ring
+
+    private fun other(c: Program) {
+        c.tex("uNebula", GLES30.GL_TEXTURE_CUBE_MAP, nebula)
+        c.m3("uOtherRot", M3.I.gl())
+        val s = if (eye.pos.z >= 0) 1.0 else -1.0
+        val phi = atOf(eye)
+        // composed around the way you come out: the ringed world hangs beside the ring, its sun behind you
+        fun place(x: Double, y: Double, z: Double) = M3.rot(V3.Z, phi0Beyond) * V3(x, y, z * sideBeyond)
+        if (!ride.beyond && eye.r > 0) { phi0Beyond = phi; sideBeyond = s }
+        c.v("uPlanetDir", place(-0.62, 0.70, 0.40).unit()); c.v("uPlanetPole", place(0.30, -0.42, 0.86).unit()); c.v("uSunDir", place(-0.35, -0.75, -0.58).unit()); c.f("uPlanetSize", 0.30f)
+    }
+    private var phi0Beyond = 0.0; private var sideBeyond = 1.0
+    private fun atOf(e: Eye) = kotlin.math.atan2(e.pos.y, e.pos.x)
+}
