@@ -64,7 +64,7 @@ class Ride {
         var white = 0.0; var push = 0.0
         when (leg) {
             Leg.FALL -> {
-                val T = 13.5; val x = clamp01(t / T); val s = x * x * (3 - 2 * x) * 0.55 + x * 0.45
+                val T = 12.5; val x = clamp01(t / T); val s = x * x * (3 - 2 * x) * 0.55 + x * 0.45
                 r = 0.2 + exp(lerp(ln(r0 - 0.2), ln(rp - 0.2), s))      // slow and grand far out, quick at the edge
                 mu = lerp(mu0, muEnd, smooth(0.0, 1.0, ln(r0 / r) / ln(r0 / 3.2)))
                 phi = phi0 + 0.5 * s
@@ -75,10 +75,10 @@ class Ride {
             Leg.INSIDE -> {
                 val T = 9.5; val x = clamp01(t / T)
                 r = lerp(rp, rm * 1.03, x * x * (3 - 2 * x)); phi = phi0 + 0.5 + 0.35 * x; tan = 0.95
-                yaw = PI * (smooth(0.06, 0.28, x) - smooth(0.70, 0.90, x)); depth = 1 + x
+                yaw = PI * (smooth(0.0, 0.22, x) - smooth(0.70, 0.90, x)); depth = 1 + x
                 // Straining outwards all the way down: the faster you push against the fall, the smaller and
                 // bluer the circle of sky behind you gets. In a room it stays wide enough to find by turning.
-                push = (if (head != null) 1.3 else 1.9) * smooth(0.04, 0.62, x) * (1 - smooth(0.72, 0.90, x))
+                push = (if (head != null) 1.3 else 1.9) * smooth(0.02, 0.56, x) * (1 - smooth(0.72, 0.90, x))
                 caption = if (x < 0.66) (if (head != null) R.string.ride_horizon_room else R.string.ride_horizon) else 0
                 white = smooth(0.90, 1.0, x)
                 if (t >= T) next(Leg.RING)
