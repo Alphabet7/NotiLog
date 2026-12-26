@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -29,6 +30,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,15 +62,18 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -76,6 +82,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -84,6 +91,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prabhjot.core.ui.Motion
@@ -122,6 +130,12 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
     var touched by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var shown by remember { mutableStateOf(ui.stayAwake) }
     fun wake() { touched = System.currentTimeMillis(); shown = true }
+
+    // Little pictures of the things you can throw, drawn ahead of time so the tray never opens empty.
+    val pics = produceState<Map<Morsel, ImageBitmap>>(emptyMap()) {
+        delay(600)
+        for (m in Morsel.entries) value = value + (m to withContext(Dispatchers.Default) { Bitmap.createBitmap(Shapes.thumbnail(m, 168), 168, 168, Bitmap.Config.ARGB_8888).asImageBitmap() })
+    }
 
     // The first seconds belong to the picture alone.
     LaunchedEffect(Unit) { delay(2800); wake() }
@@ -177,14 +191,16 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
 
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                UpdateBanner("infall")
+                // news about a new version only while the controls are up, never over the fall
+                val calm = shown && !ui.riding && !ui.labels && !ui.tune
+                Box(Modifier.animateContentSize(Motion.smooth()).heightIn(max = if (calm) Dp.Unspecified else 0.dp).clipToBounds()) { UpdateBanner("infall") }
                 AnimatedVisibility((shown || ui.labels) && !ui.tune, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
                 if (ui.panel) Performance(ui)
                 Status(host)
             }
             Caption(ui, Modifier.align(Alignment.BottomCenter))
             Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp).padding(horizontal = 12.dp).padding(bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AnimatedVisibility(ui.tray && !ui.riding, enter = fadeIn(Motion.smooth()) + slideInVertically(Motion.smooth()) { it / 2 }, exit = fadeOut(Motion.snappy()) + slideOutVertically(Motion.smooth()) { it / 2 }) { Tray(host) { wake() } }
+                AnimatedVisibility(ui.tray && !ui.riding, enter = fadeIn(Motion.smooth()) + slideInVertically(Motion.smooth()) { it / 2 }, exit = fadeOut(Motion.snappy()) + slideOutVertically(Motion.smooth()) { it / 2 }) { Tray(host, pics) { wake() } }
                 AnimatedVisibility((shown || ui.tray) && !ui.tune && !ui.labels, enter = fadeIn(Motion.smooth()) + slideInVertically(Motion.smooth()) { it / 2 }, exit = fadeOut(tween(500)) + slideOutVertically(tween(500)) { it / 3 }) {
                     if (ui.riding) RideBar(host) else MainBar(host) { wake() }
                 }
@@ -194,6 +210,10 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
         ui.problem?.let { Problem(it) }
     }
 }
+
+/** True when large text on a narrow screen leaves no room for the little pictures. */
+@Composable
+private fun tight() = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 330f
 
 private val pill = RoundedCornerShape(32.dp)
 private fun Modifier.glass() = this.clip(pill).background(Deep).border(1.dp, Color(0x22FFFFFF), pill)
@@ -247,11 +267,12 @@ private fun Tab(g: Glyph, label: String, on: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.springPress(i, 0.94f).height(48.dp).clip(RoundedCornerShape(26.dp)).background(if (on) scheme.secondaryContainer else Color.Transparent)
-            .clickable(i, null, onClick = onClick).semantics { selected = on }.padding(horizontal = 16.dp),
+            .clickable(i, null, onClick = onClick).semantics { selected = on }.padding(horizontal = if (tight()) 12.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val c = if (on) scheme.onSecondaryContainer else Color(0xCCFFFFFF)
-        GlyphIcon(g, c, 20.dp); Text(label, color = c, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        if (!tight()) GlyphIcon(g, c, 20.dp)
+        Text(label, color = c, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
     }
 }
 
@@ -261,11 +282,11 @@ private fun Action(g: Glyph, label: String, strong: Boolean, onClick: () -> Unit
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier.springPress(i, 0.93f).height(56.dp).clip(pill).background(if (strong) scheme.primary else Deep).border(1.dp, Color(0x22FFFFFF), pill)
-            .clickable(i, null, onClick = onClick).padding(horizontal = 24.dp),
+            .clickable(i, null, onClick = onClick).padding(horizontal = if (tight()) 16.dp else 24.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         val c = if (strong) scheme.onPrimary else Color.White
-        GlyphIcon(g, c, 22.dp); Text(label, color = c, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        GlyphIcon(g, c, 22.dp); Text(label, color = c, style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
     }
 }
 
@@ -303,10 +324,8 @@ private fun Status(host: Host) {
 // ---------------------------------------------------------------------------------------- feeding
 
 @Composable
-private fun Tray(host: Host, wake: () -> Unit) {
-    val pics by produceState<Map<Morsel, androidx.compose.ui.graphics.ImageBitmap>>(emptyMap()) {
-        value = withContext(Dispatchers.Default) { Morsel.entries.associateWith { m -> Bitmap.createBitmap(Shapes.thumbnail(m, 168), 168, 168, Bitmap.Config.ARGB_8888).asImageBitmap() } }
-    }
+private fun Tray(host: Host, drawn: State<Map<Morsel, ImageBitmap>>, wake: () -> Unit) {
+    val pics by drawn
     Column(Modifier.clip(RoundedCornerShape(28.dp)).background(Deep).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(28.dp)).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Flick something up at it, or tap to drop it in", style = MaterialTheme.typography.bodyMedium, color = Color(0xCCFFFFFF), modifier = Modifier.padding(horizontal = 16.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -350,6 +369,7 @@ private fun Ghost(g: GhostState) { val d = LocalDensity.current; val half = with
 
 // ---------------------------------------------------------------------------------------- shaping
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Tune(host: Host) {
     val ui = host.ui; val c = ui.controls
@@ -362,7 +382,7 @@ private fun Tune(host: Host) {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) { Text("Shape the hole", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f)); RoundButton(Glyph.CLOSE, "Close", false) { ui.tune = false } }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
             Chip("Ember") { host.tick(); c.spin = 0.90; c.temp = 5200.0; c.disc = 16.0; c.gas = 1.0; touch() }
             Chip("Quasar") { host.tick(); c.spin = 0.98; c.temp = 24000.0; c.disc = 20.0; c.gas = 1.0; touch() }
             Chip("Bare") { host.tick(); c.gas = 0.0; touch() }
@@ -411,7 +431,7 @@ private fun Toggle(name: String, note: String?, on: Boolean, set: (Boolean) -> U
 @Composable
 private fun Chip(label: String, on: Boolean = false, onClick: () -> Unit) {
     val i = remember { MutableInteractionSource() }
-    Text(label, color = if (on) MaterialTheme.colorScheme.onPrimary else Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.springPress(i, 0.92f).clip(RoundedCornerShape(18.dp)).background(if (on) MaterialTheme.colorScheme.primary else Color(0xFF232833)).clickable(i, null, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp))
+    Text(label, maxLines = 1, softWrap = false, color = if (on) MaterialTheme.colorScheme.onPrimary else Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.springPress(i, 0.92f).clip(RoundedCornerShape(18.dp)).background(if (on) MaterialTheme.colorScheme.primary else Color(0xFF232833)).clickable(i, null, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp))
 }
 
 // ---------------------------------------------------------------------------------------- reading
