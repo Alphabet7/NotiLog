@@ -73,6 +73,9 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         return "phone=${yaw(-back)} hole=${yaw(h)} epoch=$epoch tracking=${roomFrame.tracking}"
     }
     private fun yaw(v: V3): Int = Math.toDegrees(kotlin.math.atan2(v.x, v.z)).toInt()
+    /** Every finished picture, still on the drawing thread: size and whether its colours are linear. */
+    @Volatile var onPicture: ((Int, Int, Boolean) -> Unit)? = null
+    @Volatile var onNewContext: () -> Unit = {}
     var onProblem: (String) -> Unit = {}
     var onWalkedIn: () -> Unit = {}
     /** The room's tracker gave up; the app should fall back to another one. */
@@ -203,7 +206,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
 
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
         try {
-            programs.forget()
+            programs.forget(); onNewContext()
             broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; room?.forget(); skies.forget(); galaxy = null; pathTex = 0; doorLow = null; doorPic = null; pbo = 0; pboWait = -1
             stats.renderer = (GLES30.glGetString(GLES30.GL_RENDERER) ?: "?") + " · " + (GLES30.glGetString(GLES30.GL_VERSION) ?: "?")
             Log.i(TAG, "GPU ${stats.renderer}")
@@ -275,7 +278,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
 
     override fun onDrawFrame(unused: GL10?) {
         if (broken) { GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0); GLES30.glClearColor(0f, 0f, 0f, 1f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); return }
-        try { draw() } catch (e: Throwable) { fail(e) }
+        try { draw(); onPicture?.invoke(w, h, hdrSurface) } catch (e: Throwable) { fail(e) }
     }
 
     private fun draw() {

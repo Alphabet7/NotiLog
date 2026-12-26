@@ -60,7 +60,7 @@ void main() {
     dir = normalize(dir + hs * (cos(ps) * (a1 * e1 - a2 * e2) + sin(ps) * (a1 * e2 + a2 * e1)));
     // and the spiral of waves round the pair, met where the light passes closest
     vec3 bv = uCamPos - dir * dot(uCamPos, dir); float b = length(bv), tr = uTau + b;
-    float wv = uWave * strain(tr) * smoothstep(uSep * 0.7 + 4.0, uSep * 1.4 + 12.0, b) * 14.0 / (b + 14.0), wp = 2.0 * atan(bv.y, bv.x) - 2.0 * orbitPhase(tr);
+    float wv = uWave * strain(tr) * smoothstep(uSep * 0.7 + 4.0, uSep * 1.4 + 12.0, b) * 14.0 / (b + 14.0) * smoothstep(0.0, 0.30, dot(bv.xy, bv.xy) / max(b * b, 1e-3)), wp = 2.0 * atan(bv.y, bv.x) - 2.0 * orbitPhase(tr);
     vec3 ripple = bv / max(b, 1e-3) * wv * cos(wp);
 
     vec3 x = uCamPos, v = dir; float M = uM1 + uM2, R0 = max(2.6 * uSep, 42.0 * M) + 8.0;

@@ -31,6 +31,8 @@ class Sound(private val engine: Engine) {
     @Volatile private var running = false
     private var thread: Thread? = null
     @Volatile var level = 1f
+    /** Hears every block that is played. */
+    @Volatile var ear: ((FloatArray) -> Unit)? = null
     private val hits = java.util.concurrent.ConcurrentLinkedQueue<Int>()
 
     /** 0 = whoosh of a throw, 1 = swallowed, 2 = flash at the inner horizon, 3 = arrival, 4 = a deep blow, 5 = a bell that opens out */
@@ -165,6 +167,7 @@ class Sound(private val engine: Engine) {
                     l += d0 + d2 * 0.7; rr += d1 + d3 * 0.7
                     out[i * 2] = (tanh(l * 0.9) * gain * 0.85).toFloat(); out[i * 2 + 1] = (tanh(rr * 0.9) * gain * 0.85).toFloat()
                 }
+                ear?.invoke(out)
                 track.write(out, 0, out.size, AudioTrack.WRITE_BLOCKING)
             }
         } catch (e: Exception) { Log.w(TAG, "sound stopped: ${e.message}") } finally { try { track.pause(); track.flush(); track.release() } catch (_: Exception) { } }

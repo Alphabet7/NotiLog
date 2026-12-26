@@ -138,6 +138,8 @@ interface Host {
     fun today()
     fun collide()
     fun openDoor()
+    fun film(on: Boolean)
+    fun watch(share: Boolean)
     fun stepThrough()
     /** Ends whatever is going on and puts you back outside. */
     fun leave()
@@ -173,6 +175,8 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
     BackHandler(ui.eating) { host.eatRoom(false); wake() }
     BackHandler(ui.ahead != null && ui.place == Place.SPACE) { host.today(); wake() }
     BackHandler(ui.busy) { host.leave(); wake() }
+    BackHandler(ui.filming != null) { host.film(false); wake() }
+    BackHandler(ui.saved != null) { ui.saved = null; wake() }
     BackHandler(ui.labels) { ui.labels = false; wake() }
     BackHandler(ui.tray) { ui.tray = false; wake() }
     BackHandler(ui.tune) { ui.tune = false; wake() }
@@ -219,7 +223,7 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
                 // news about a new version only while the controls are up, never over the fall
                 val calm = shown && !ui.busy && !ui.labels && !ui.tune && !ui.tray
                 Box(Modifier.animateContentSize(Motion.smooth()).heightIn(max = if (calm) Dp.Unspecified else 0.dp).clipToBounds()) { UpdateBanner("infall") }
-                AnimatedVisibility((shown || ui.labels || ui.busy) && !ui.tune, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
+                AnimatedVisibility((shown || ui.labels || ui.busy || ui.filming != null) && !ui.tune, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
                 if (ui.panel) Performance(ui)
                 AnimatedVisibility(ui.riding, enter = fadeIn(tween(900)), exit = fadeOut(tween(300))) { Route(ui) }
                 AnimatedVisibility(ui.hovering, enter = fadeIn(tween(900)), exit = fadeOut(tween(300))) { Clocks(ui) }
@@ -255,8 +259,13 @@ private fun Modifier.glass() = this.clip(pill).background(Deep).border(1.dp, Col
 private fun TopBar(host: Host) {
     val ui = host.ui
     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        AnimatedContent(if (ui.busy) ui.stage else "Infall", Modifier.weight(1f), transitionSpec = { fadeIn(tween(500, 200)) togetherWith fadeOut(tween(300)) }, label = "stage") { Text(it, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, letterSpacing = 1.5.sp, color = Color(0xE6FFFFFF), modifier = Modifier.padding(start = 6.dp)) }
+        AnimatedContent(if (ui.busy) ui.stage else "Infall", Modifier.weight(1f), transitionSpec = { fadeIn(tween(500, 200)) togetherWith fadeOut(tween(300)) }, label = "stage") { Text(it, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium, letterSpacing = 1.5.sp, color = Color(0xE6FFFFFF), maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp)) }
+        if (!ui.labels) {
+            ui.filming?.let { Text(it, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = Color.White, modifier = Modifier.padding(end = 8.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x99000000)).padding(horizontal = 10.dp, vertical = 4.dp)) }
+            RoundButton(if (ui.filming != null) Glyph.STOP else Glyph.FILM, if (ui.filming != null) "Stop filming" else "Film this", false) { host.film(ui.filming == null) }
+        }
         if (!ui.busy) {
+            if (!ui.labels) Spacer(Modifier.width(8.dp))
             RoundButton(Glyph.LABELS, "What am I seeing?", ui.labels) { host.tick(); ui.labels = !ui.labels; ui.tray = false }
             Spacer(Modifier.width(8.dp))
             RoundButton(Glyph.TUNE, "Shape the hole", ui.tune) { host.tick(); ui.tune = !ui.tune; ui.tray = false; ui.labels = false }
@@ -459,6 +468,7 @@ private fun Caption(ui: UiState) {
 private fun Status(host: Host) {
     val ui = host.ui
     val text = when {
+        ui.saved != null -> "Saved to your gallery, without the buttons"
         ui.busy && !(ui.crashing && ui.place == Place.ROOM) -> null
         ui.place == Place.ROOM && !ui.cameraAllowed -> if (ui.cameraBlocked) "The camera is switched off for Infall. You can allow it under Permissions." else "Your room needs the camera. Nothing it sees leaves the phone."
         ui.place == Place.ROOM && ui.roomNote != null -> ui.roomNote
@@ -468,7 +478,11 @@ private fun Status(host: Host) {
     AnimatedContent(text, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) }, label = "status") { t ->
         if (t != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp, start = 20.dp, end = 20.dp)) {
             Text(t, color = Color.White, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(Color(0xA6000000)).padding(horizontal = 18.dp, vertical = 10.dp))
-            if (ui.place == Place.ROOM && !ui.cameraAllowed) Action(Glyph.ROOM, if (ui.cameraBlocked) "Open settings" else "Allow the camera", true) { host.askCamera() }
+            if (ui.saved != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Action(Glyph.PLAY, "Watch", true) { host.watch(false) }
+                Action(Glyph.SHARE, "Share", false) { host.watch(true) }
+            }
+            else if (ui.place == Place.ROOM && !ui.cameraAllowed) Action(Glyph.ROOM, if (ui.cameraBlocked) "Open settings" else "Allow the camera", true) { host.askCamera() }
         } else Spacer(Modifier.size(1.dp))
     }
 }

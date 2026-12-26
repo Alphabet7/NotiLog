@@ -18,6 +18,9 @@ class UiState(val controls: Controls) {
     /** On the far side of it. */
     var away by mutableStateOf(false)
     var gliding by mutableStateOf(false)
+    /** Filming: how long already, in words; null when it isn't. */
+    var filming by mutableStateOf<String?>(null)
+    var saved by mutableStateOf<android.net.Uri?>(null)
     /** Something is going on that has controls of its own. */
     val busy get() = riding || hovering || crashing || doorway
     /** What the top line says while it is. */

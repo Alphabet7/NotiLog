@@ -35,6 +35,7 @@ import com.prabhjot.infall.room.ArRoom
 import com.prabhjot.infall.room.GyroRoom
 import com.prabhjot.infall.room.RoomSource
 import com.prabhjot.infall.sense.FaceSpot
+import com.prabhjot.infall.sense.Recorder
 import com.prabhjot.infall.sense.Sound
 import com.prabhjot.infall.sense.Tilt
 import com.prabhjot.infall.sense.Touch
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     private lateinit var face: FaceSpot
     private lateinit var sound: Sound
     private lateinit var touch: Touch
+    private lateinit var recorder: Recorder
     private var view: InfallView? = null
     private var room: RoomSource? = null
     private var resumed = false
@@ -91,7 +93,10 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         engine.onWalkedIn = { runOnUiThread { if (!ui.busy) fall() } }
         engine.onRoomTrouble = { r -> runOnUiThread { runCatching { r.pause(); r.close() }; if (room === r) { room = null; if (ui.place == Place.ROOM) { if (r is ArRoom) use(GyroRoom(this)) else ui.roomNote = "The camera stopped. Tap Space, then Room." } } } }
         engine.onCrashed = { runOnUiThread { if (ui.crashing) { ui.crashing = false; ui.revision++; sayStill(R.string.cr_end, 9000); awake() } } }
-        tilt = Tilt(this, engine); face = FaceSpot(this, engine); sound = Sound(engine); touch = Touch(this, engine)
+        recorder = Recorder(this) { uri -> runOnUiThread { ui.filming = null; if (uri != null) { ui.saved = uri; touch.release(); lifecycleScope.launch { delay(12000); if (ui.saved == uri) ui.saved = null } } else { ui.hint = "The film couldn't be saved"; lifecycleScope.launch { delay(4000); ui.hint = null } } } }
+        engine.onPicture = { w, h, l -> if (recorder.on) recorder.frame(w, h, l) }
+        engine.onNewContext = { recorder.forget() }
+        tilt = Tilt(this, engine); face = FaceSpot(this, engine); sound = Sound(engine).also { it.ear = { b -> if (recorder.on) recorder.hear(b) } }; touch = Touch(this, engine)
         ui.cameraAllowed = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         ui.hdrPossible = Build.VERSION.SDK_INT >= 34 && display?.isHdr == true && display?.isHdrSdrRatioAvailable == true
         ui.hdr = ui.hdrPossible && prefs.getBoolean("hdr", false)
@@ -137,6 +142,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         while (lifecycleScope.isActive) {
             delay(if (resumed) 60 else 400)
             now()
+            if (recorder.on) { val s = recorder.seconds.toInt(); ui.filming = "%d:%02d".format(s / 60, s % 60) }
             engine.fixedScale = ui.detail
             touch.follow(SystemClock.elapsedRealtime())
             val s = engine.feeder.out.swallowed
@@ -319,6 +325,19 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         view?.queueEvent { engine.healRoom(); engine.beginCrash() }; touch.swell(900, 0.5f); awake()
     }
 
+    override fun film(on: Boolean) {
+        ui.saved = null
+        if (on) { if (recorder.begin(stats.width, stats.height)) { ui.filming = "0:00"; touch.gone() } else ui.hint = "This phone's video encoder said no" }
+        else { recorder.end(); touch.tick() }
+        awake()
+    }
+    override fun watch(share: Boolean) {
+        val u = ui.saved ?: return
+        val i = if (share) Intent.createChooser(Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null)
+            else Intent(Intent.ACTION_VIEW).setDataAndType(u, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try { startActivity(i) } catch (e: Exception) { ui.hint = "No app here can open it" }
+    }
+
     override fun openDoor() {
         if (ui.busy || ui.place != Place.ROOM) return
         ui.doorway = true; ui.away = false; doorSince = -40; calm(); ui.stage = "A doorway"
@@ -361,7 +380,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
 
     // ------------------------------------------------------------------------------------- phone
 
-    private fun awake() { val on = ui.place != Place.SPACE || ui.busy; if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    private fun awake() { val on = ui.place != Place.SPACE || ui.busy || ui.filming != null; if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
 
     private fun turned() = display?.rotation ?: 0
 
@@ -408,6 +427,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
 
     override fun onPause() {
         resumed = false
+        recorder.end()
         view?.onPause(); room?.pause(); face.stop(); tilt.pause(); sound.stop(); touch.stop()
         getSystemService(PowerManager::class.java).removeThermalStatusListener(thermal)
         super.onPause()

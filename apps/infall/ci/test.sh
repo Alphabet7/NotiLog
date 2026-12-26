@@ -150,6 +150,21 @@ back; sleep 3; stays "door shut"; shot 37-shut
 for w in 3 4; do tap "Doorway"; sleep 12; tap "Step through"; sleep 14; shot "37-world-$w"; adb shell input keyevent HOME; sleep 3; open --es place ROOM; sleep 8; shot "37-world-$w-again"; alive "world $w"; back; sleep 16; back; sleep 3; done
 }
 
+part_film() {
+say "film it"
+quit; adb shell rm -rf /sdcard/Movies/Infall; open --ef step 0.1; sleep 14
+tap "Film this" || bad "no film button"; sleep 2; shot 46-film-on
+tap "Collide"; for i in 1 2 3 4 5; do sleep 5; shot "46-film-$i"; done
+adb shell input tap ${FILMSTOP:-505 78}; sleep 4; shot 46-film-saved; tap "Watch" ; sleep 5; shot 46-film-watch; adb shell input keyevent BACK; sleep 2
+adb logcat -d -s Infall:* | grep -i film; adb shell ls -la /sdcard/Movies/Infall
+f=$(adb shell ls /sdcard/Movies/Infall | head -1 | tr -d '\r'); [ -n "$f" ] && adb pull "/sdcard/Movies/Infall/$f" "$OUT/film.mp4" >/dev/null || bad "no film was saved"
+python3 - "$OUT/film.mp4" <<'P' || bad "the film is broken"
+import sys
+b=open(sys.argv[1],'rb').read(); print(len(b),'bytes; moov',b.find(b'moov')>0,'video',b.count(b'vide'),'sound',b.count(b'soun')); sys.exit(0 if b.find(b'moov')>0 and len(b)>200000 else 1)
+P
+alive film
+}
+
 part_crashroom() {
 say "two holes in the room"
 adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --ef step 0.2; sleep 24; shot 39-room-0
