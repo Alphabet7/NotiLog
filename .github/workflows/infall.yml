@@ -47,8 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [space feed]
-        gpu: [swiftshader_indirect, swangle_indirect, lavapipe, host]
+        part: [space, feed, refused, fall, room, room2, turn, away, long, beauty]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -60,6 +59,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Mesa on the runner draws the picture: slow, but complete and stable (the emulator's own software GPU crashes on it).
       - name: A screen for the emulator to draw on
         run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 mesa-vulkan-drivers libpulse0 libxkbfile1 > /dev/null
@@ -69,7 +69,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           PART: ${{ matrix.part }}
-          OUT: /tmp/shots/${{ matrix.gpu }}
+          OUT: /tmp/shots
         with:
           api-level: 36
           arch: x86_64
@@ -78,7 +78,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           force-avd-creation: false
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back virtualscene -camera-front emulated
+          emulator-options: -no-window -gpu host -noaudio -no-boot-anim -camera-back virtualscene -camera-front emulated
           disable-animations: true
           script: bash apps/infall/ci/test.sh
       - uses: actions/upload-artifact@v4

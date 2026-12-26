@@ -10,7 +10,7 @@ UI="python3 scripts/ui.py"
 say() { echo "== $(date +%T) $*"; }
 # If the emulator itself dies there is nothing left to test: say so and show the last log lines.
 adb() { timeout 40 "$ADB" "$@"; }
-emu() { [ "$(timeout 10 "$ADB" get-state 2>/dev/null)" = device ] && return; echo "::error::the emulator itself died ($1)"; tail -40 "$OUT/log.txt"; sudo dmesg | tail -15; pgrep -af qemu | cut -c1-120; exit 3; }
+emu() { [ "$(timeout 10 "$ADB" get-state 2>/dev/null)" = device ] && return; echo "::error::the emulator itself died ($1)"; tail -40 "$OUT"/log-*.txt; sudo dmesg | tail -15; pgrep -af qemu | cut -c1-120; exit 3; }
 bad() { echo "::error::$*"; fail=1; adb logcat -d -b crash | head -60; }
 shot() { emu "$1"; adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null; echo "$(date +%T) shot $1"; }
 front() { adb shell dumpsys activity activities 2>/dev/null | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q "$PKG"; }
@@ -28,7 +28,7 @@ adb shell settings put system accelerometer_rotation 0; adb shell settings put s
 adb uninstall $PKG >/dev/null 2>&1
 adb install -r "$APK" || exit 1
 adb logcat -c
-(timeout 1500 "$ADB" logcat -v time Infall:V AndroidRuntime:E libc:F DEBUG:F ActivityManager:W *:S > "$OUT/log.txt" 2>/dev/null &)
+(timeout 1500 "$ADB" logcat -v time Infall:V AndroidRuntime:E libc:F DEBUG:F ActivityManager:W *:S > "$OUT/log-${PART:-all}.txt" 2>/dev/null &)
 
 part_space() {
 say "open space"
@@ -51,11 +51,12 @@ tap "Shape the hole"; sleep 2; tap "Ember"; back; stays "tune again"
 
 part_feed() {
 say "feeding"
-open --ef step 0.4; sleep 12
-tap "Feed it"; sleep 5; shot 10-tray
-tap "Star"; for i in 1 2 3 4 5 6; do sleep 6; shot "11-star-$i"; done
-adb shell input swipe 100 900 420 420 250; sleep 5; shot 12-thrown
-back; stays tray; alive feeding
+open --ef step 0.4; sleep 14; quit; open --ef step 0.07; sleep 14
+tap "Feed it"; sleep 4; shot 10-tray
+tap "Star"; back; for i in 1 2 3 4 5 6 7 8; do sleep 6; shot "11-star-$i"; done
+tap "Feed it"; sleep 3; adb shell input swipe 330 760 400 330 300; for i in 1 2 3; do sleep 7; shot "12-thrown-$i"; done
+adb shell input swipe 500 760 100 760 300; sleep 3; shot 13-tray-end; tap "RC truck"; back; for i in 1 2 3; do sleep 7; shot "14-truck-$i"; done
+tap "Feed it"; sleep 2; stays tray; alive feeding
 adb logcat -d -s Infall:* | grep stats | tail -3
 }
 
@@ -78,9 +79,9 @@ back; sleep 2; if front; then bad "back did not leave the app from its main scre
 
 part_fall() {
 say "fall in"
-quit; open --ef step 0.6; sleep 12
+quit; open --ef step 0.3; sleep 14
 tap "Fall in"
-for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do sleep 7; shot "20-fall-$i"; done
+for i in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20; do sleep 4; shot "20-fall-$i"; done
 adb logcat -d -s Infall:* | grep stats | tail -20
 alive fall; back; stays fall; sleep 6; shot 21-home-again
 }
@@ -93,7 +94,12 @@ tap "Feed it"; sleep 3; tap "RC truck"; for i in 1 2 3; do sleep 6; shot "31-roo
 back
 tap "Let it eat the room"; for i in 1 2 3 4 5; do sleep 9; shot "32-eaten-$i"; done; alive eaten
 back; stays "eaten"; sleep 8; shot 33-room-back
-tap "Fall in"; for i in 1 2 3 4 5 6 7 8; do sleep 9; shot "34-room-fall-$i"; done; alive "room fall"
+}
+
+part_room2() {
+say "falling in from the room"
+adb shell pm grant $PKG android.permission.CAMERA; open --es place ROOM --ef step 0.4; sleep 22; shot 33-room-before
+tap "Fall in"; for i in 01 02 03 04 05 06 07 08 09 10 11 12; do sleep 6; shot "34-room-fall-$i"; done; alive "room fall"
 back; stays "room fall"; back; stays "room"; sleep 5; shot 35-space-after-room
 }
 
@@ -109,7 +115,11 @@ tap "What am I seeing?"; sleep 4; shot 52-labels-wide; back
 tap "Shape the hole"; sleep 4; shot 53-tune-wide; back
 adb shell settings put system user_rotation 0; sleep 4
 
+}
+
+part_away() {
 say "background and back"
+adb shell pm grant $PKG android.permission.CAMERA
 for p in SPACE ROOM GLASS; do
   quit; open --es place $p --ef step 0.4; sleep 12; adb shell input keyevent HOME; sleep 5; open; sleep 10; shot "60-return-$p"; alive "return $p"; stays "return $p"
 done
@@ -119,7 +129,7 @@ part_long() {
 say "long run"
 quit; open --ef step 0.4; sleep 10
 adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java Heap" | head -5
-adb shell monkey -p $PKG --throttle 250 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 42 "${MONKEY:-500}" 2>&1 | tail -3
+adb shell monkey -p $PKG --throttle 250 --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 -s 42 "${MONKEY:-700}" 2>&1 | tail -3
 sleep 6; adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java Heap" | head -5
 shot 70-after-monkey; adb shell pidof $PKG >/dev/null || echo "(app not running after monkey: it may have been backed out)"
 }
@@ -133,7 +143,7 @@ open --ef detail 0.74 --ef step 0.5; sleep 75; shot 80-space
 adb logcat -d -s Infall:* | grep stats | tail -2
 }
 
-for p in ${PART:-space feed refused fall room turn long}; do quit; "part_$p"; done
+for p in ${PART:-space feed refused fall room room2 turn away long}; do quit; "part_$p"; done
 [ -n "$(adb logcat -d -b crash)" ] && bad "a crash was logged"
 adb logcat -d -s Infall:* | grep -v stats | tail -60
 exit $fail

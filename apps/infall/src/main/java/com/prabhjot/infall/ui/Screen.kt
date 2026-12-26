@@ -120,9 +120,11 @@ interface Host {
 fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
     val ui = host.ui
     var touched by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var shown by remember { mutableStateOf(true) }
+    var shown by remember { mutableStateOf(ui.stayAwake) }
     fun wake() { touched = System.currentTimeMillis(); shown = true }
 
+    // The first seconds belong to the picture alone.
+    LaunchedEffect(Unit) { delay(2800); wake() }
     // The controls leave after a while so nothing covers the picture; a tap brings them back.
     LaunchedEffect(touched, ui.tray, ui.tune, ui.labels, ui.riding, ui.place) {
         if (!ui.tray && !ui.tune && !ui.labels && !ui.stayAwake) { delay(if (ui.riding) 3500 else 9000); shown = false }

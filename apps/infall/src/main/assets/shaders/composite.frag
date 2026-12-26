@@ -74,7 +74,9 @@ void main() {
 #endif
     }
     vec3 bl = texture(uBloom, vUv).rgb;
-    col = mix(col, bl, uBloomGain);
+    // glow around bright gas, but no grey haze inside the shadow: on this screen black should be black
+    float bm = max(bl.r, max(bl.g, bl.b));
+    col = col * (1.0 - uBloomGain) + bl * uBloomGain * bm / (bm + 0.35);
 #if defined(ROOM) && !defined(OTHER)
     // Real things standing in front of the hole stay in front of it.
     if (uHasDepth > 0.0) {

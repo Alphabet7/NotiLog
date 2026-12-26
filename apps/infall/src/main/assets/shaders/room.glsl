@@ -35,10 +35,12 @@ vec3 pano(vec3 d) {
 
 // how soon each part of the room lets go when it is being swallowed (0 .. 1)
 float devourOrder(vec3 n) {
-    float az = atan(n.y, n.x) / TAU;
-    float big = textureLod(uNoise, vec2(az, n.z * 0.4 + 0.3), 1.0).r;
-    float fine = textureLod(uNoise, vec2(az * 3.0, n.z * 1.2 + 0.1), 0.5).g;
-    return sat(big * 0.75 + fine * 0.28 - 0.06);
+    // projected from three sides, so there is no seam or pinch anywhere
+    vec3 w = n * n * n * n; w /= w.x + w.y + w.z;
+    vec2 a = n.yz * 0.28 + 0.13, b = n.zx * 0.28 + 0.47, c = n.xy * 0.28 + 0.81;
+    float big = textureLod(uNoise, a, 1.0).r * w.x + textureLod(uNoise, b, 1.0).r * w.y + textureLod(uNoise, c, 1.0).r * w.z;
+    float fine = textureLod(uNoise, a * 3.1, 0.5).g * w.x + textureLod(uNoise, b * 3.1, 0.5).g * w.y + textureLod(uNoise, c * 3.1, 0.5).g * w.z;
+    return sat((big * 0.74 + fine * 0.26 - 0.45) * 2.0 + 0.60);
 }
 
 // d: direction from the camera, dist: how far the light travelled before hitting the room (M)
