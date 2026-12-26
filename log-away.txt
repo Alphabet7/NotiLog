@@ -1,0 +1,313 @@
+--------- beginning of system
+12-26 13:43:45.275 W/ActivityManager(  689): Slow operation: 1452ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:43:45.352 W/ActivityManager(  689): Slow operation: 1528ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:43:45.386 W/ActivityManager(  689): Slow operation: 1658ms so far, now at startProcess: done updating battery stats
+12-26 13:43:45.387 W/ActivityManager(  689): Slow operation: 1658ms so far, now at startProcess: building log message
+12-26 13:43:45.387 W/ActivityManager(  689): Slow operation: 1658ms so far, now at startProcess: starting to update pids map
+12-26 13:43:45.387 W/ActivityManager(  689): Slow operation: 1659ms so far, now at startProcess: done updating pids map
+12-26 13:43:45.891 W/ActivityManager(  689): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE xflg=0x4 pkg=com.android.vending } U=0: not found
+12-26 13:43:46.131 W/ActivityManager(  689): Slow operation: 177ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:43:46.132 W/ActivityManager(  689): Slow operation: 178ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:43:46.172 W/ActivityManager(  689): Slow operation: 206ms so far, now at startProcess: done updating battery stats
+12-26 13:43:46.172 W/ActivityManager(  689): Slow operation: 206ms so far, now at startProcess: building log message
+12-26 13:43:46.172 W/ActivityManager(  689): Slow operation: 206ms so far, now at startProcess: starting to update pids map
+12-26 13:43:46.198 W/ActivityManager(  689): Slow operation: 232ms so far, now at startProcess: done updating pids map
+12-26 13:43:46.207 W/ActivityManager(  689): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE xflg=0x4 pkg=com.android.vending } U=0: not found
+12-26 13:43:46.392 W/ActivityManager(  689): Slow operation: 97ms so far, now at startProcess: returned from zygote!
+12-26 13:43:46.415 W/ActivityManager(  689): Slow operation: 120ms so far, now at startProcess: done updating battery stats
+12-26 13:43:46.415 W/ActivityManager(  689): Slow operation: 120ms so far, now at startProcess: building log message
+12-26 13:43:46.415 W/ActivityManager(  689): Slow operation: 120ms so far, now at startProcess: starting to update pids map
+12-26 13:43:46.415 W/ActivityManager(  689): Slow operation: 120ms so far, now at startProcess: done updating pids map
+--------- beginning of main
+12-26 13:43:47.393 W/Infall  ( 2407): sound: Cannot create AudioTrack
+12-26 13:43:47.664 E/ActivityManager(  689): Sending non-protected broadcast android.intent.action.UPDATE_CT_LOGS from system uid 1000 pkg android
+12-26 13:43:47.664 E/ActivityManager(  689): java.lang.Throwable
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.am.BroadcastController.checkBroadcastFromSystem(BroadcastController.java:2145)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.am.BroadcastController.broadcastIntentLockedTraced(BroadcastController.java:1646)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.am.BroadcastController.broadcastIntentLocked(BroadcastController.java:807)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.am.BroadcastController.broadcastIntentInPackage(BroadcastController.java:774)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.am.ActivityManagerService$LocalService.broadcastIntentInPackage(ActivityManagerService.java:17221)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.am.PendingIntentRecord.sendInner(PendingIntentRecord.java:674)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.am.PendingIntentRecord.sendWithResult(PendingIntentRecord.java:380)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.am.ActivityManagerService.sendIntentSender(ActivityManagerService.java:5618)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at android.app.PendingIntent.sendAndReturnResult(PendingIntent.java:1116)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at android.app.PendingIntent.send(PendingIntent.java:1082)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.alarm.AlarmManagerService$DeliveryTracker.deliverLocked(AlarmManagerService.java:5358)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.alarm.AlarmManagerService.deliverAlarmsLocked(AlarmManagerService.java:4322)
+12-26 13:43:47.664 E/ActivityManager(  689): 	at com.android.server.alarm.AlarmManagerService$AlarmThread.run(AlarmManagerService.java:4598)
+12-26 13:43:47.848 I/Infall  ( 2407): GPU Android Emulator OpenGL ES Translator (llvmpipe (LLVM 22.1.2, 256 bits)) · OpenGL ES 3.1 (4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1)
+12-26 13:43:49.676 W/ActivityManager(  689): Slow operation: 119ms so far, now at startProcess: done creating new process record
+12-26 13:43:49.676 W/ActivityManager(  689): Slow operation: 119ms so far, now at startProcess: stepping in to startProcess
+12-26 13:43:49.685 W/ActivityManager(  689): Slow operation: 128ms so far, now at startProcess: done starting proc!
+12-26 13:43:50.147 W/ActivityManager(  689): Slow operation: 127ms so far, now at startProcess: done updating pids map
+12-26 13:43:51.152 W/ActivityManager(  689): Service lookup failed: association not allowed between packages com.google.android.as.oss and com.google.android.gms
+12-26 13:43:51.520 W/ActivityManager(  689): Slow operation: 53ms so far, now at attachApplicationLocked: before bindApplication
+12-26 13:43:51.520 W/ActivityManager(  689): Slow operation: 53ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-26 13:43:51.520 W/ActivityManager(  689): Slow operation: 53ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-26 13:43:51.520 W/ActivityManager(  689): Slow operation: 53ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-26 13:43:51.521 W/ActivityManager(  689): Slow operation: 54ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-26 13:43:53.587 W/ActivityManager(  689): Slow operation: 68ms so far, now at startProcess: returned from zygote!
+12-26 13:43:53.588 W/ActivityManager(  689): Slow operation: 68ms so far, now at startProcess: done updating battery stats
+12-26 13:43:53.588 W/ActivityManager(  689): Slow operation: 69ms so far, now at startProcess: building log message
+12-26 13:43:53.588 W/ActivityManager(  689): Slow operation: 69ms so far, now at startProcess: starting to update pids map
+12-26 13:43:53.594 W/ActivityManager(  689): Slow operation: 74ms so far, now at startProcess: done updating pids map
+12-26 13:43:54.748 W/ActivityManager(  689): Slow operation: 306ms so far, now at startProcess: returned from zygote!
+12-26 13:43:54.748 W/ActivityManager(  689): Slow operation: 306ms so far, now at startProcess: done updating battery stats
+12-26 13:43:54.749 W/ActivityManager(  689): Slow operation: 306ms so far, now at startProcess: building log message
+12-26 13:43:54.749 W/ActivityManager(  689): Slow operation: 306ms so far, now at startProcess: starting to update pids map
+12-26 13:43:54.754 W/ActivityManager(  689): Slow operation: 312ms so far, now at startProcess: done updating pids map
+12-26 13:43:55.528 W/ActivityManager(  689): Slow operation: 89ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:43:56.052 I/Infall  ( 2407): stats fps=2.0 gpu=0.0 scale=0.55 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:43:58.051 I/Infall  ( 2407): stats fps=3.7266214 gpu=0.0 scale=0.55 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:00.200 W/ActivityManager(  689): Slow operation: 58ms so far, now at startProcess: returned from zygote!
+12-26 13:44:00.200 W/ActivityManager(  689): Slow operation: 58ms so far, now at startProcess: done updating battery stats
+12-26 13:44:00.200 W/ActivityManager(  689): Slow operation: 58ms so far, now at startProcess: building log message
+12-26 13:44:00.200 W/ActivityManager(  689): Slow operation: 58ms so far, now at startProcess: starting to update pids map
+12-26 13:44:00.200 W/ActivityManager(  689): Slow operation: 58ms so far, now at startProcess: done updating pids map
+12-26 13:44:00.451 W/ActivityManager(  689): Slow operation: 112ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-26 13:44:00.451 W/ActivityManager(  689): Slow operation: 112ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-26 13:44:00.452 W/ActivityManager(  689): Slow operation: 113ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-26 13:44:00.544 W/ActivityManager(  689): Slow operation: 344ms so far, now at startProcess: done updating battery stats
+12-26 13:44:00.544 W/ActivityManager(  689): Slow operation: 345ms so far, now at startProcess: building log message
+12-26 13:44:00.544 W/ActivityManager(  689): Slow operation: 345ms so far, now at startProcess: starting to update pids map
+12-26 13:44:00.544 W/ActivityManager(  689): Slow operation: 345ms so far, now at startProcess: done updating pids map
+12-26 13:44:00.836 W/ActivityManager(  689): Slow operation: 154ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-26 13:44:00.837 W/ActivityManager(  689): Slow operation: 154ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-26 13:44:00.839 W/ActivityManager(  689): Slow operation: 156ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-26 13:44:01.390 W/ActivityManager(  689): Slow operation: 305ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:01.396 W/ActivityManager(  689): Slow operation: 311ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:01.789 W/ActivityManager(  689): Slow operation: 196ms so far, now at startProcess: done updating battery stats
+12-26 13:44:01.789 W/ActivityManager(  689): Slow operation: 196ms so far, now at startProcess: building log message
+12-26 13:44:01.789 W/ActivityManager(  689): Slow operation: 196ms so far, now at startProcess: starting to update pids map
+12-26 13:44:01.789 W/ActivityManager(  689): Slow operation: 196ms so far, now at startProcess: done updating pids map
+12-26 13:44:03.078 W/ActivityManager(  689): Slow operation: 788ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:03.078 W/ActivityManager(  689): Slow operation: 788ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:03.351 W/ActivityManager(  689): Slow operation: 234ms so far, now at startProcess: returned from zygote!
+12-26 13:44:03.352 W/ActivityManager(  689): Slow operation: 235ms so far, now at startProcess: done updating battery stats
+12-26 13:44:03.356 W/ActivityManager(  689): Slow operation: 239ms so far, now at startProcess: building log message
+12-26 13:44:03.356 W/ActivityManager(  689): Slow operation: 239ms so far, now at startProcess: starting to update pids map
+12-26 13:44:03.356 W/ActivityManager(  689): Slow operation: 239ms so far, now at startProcess: done updating pids map
+12-26 13:44:03.631 W/ActivityManager(  689): Slow operation: 310ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:03.632 W/ActivityManager(  689): Slow operation: 311ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:03.795 W/ActivityManager(  689): Slow operation: 101ms so far, now at startProcess: done updating pids map
+12-26 13:44:04.317 W/ActivityManager(  689): Slow operation: 206ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:04.317 W/ActivityManager(  689): Slow operation: 206ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:04.361 W/ActivityManager(  689): Slow operation: 200ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:04.361 W/ActivityManager(  689): Slow operation: 200ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:04.363 W/ActivityManager(  689): Slow operation: 201ms so far, now at finishAttachApplicationInner: after updateOomAdjLocked
+12-26 13:44:04.384 W/ActivityManager(  689): Slow operation: 237ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:04.384 W/ActivityManager(  689): Slow operation: 237ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:04.811 E/ActivityManager(  689): Unable to freeze binder for 1760: -11
+12-26 13:44:04.919 W/ActivityManager(  689): Scheduling restart of crashed service com.android.devicelockcontroller/.DeviceLockControllerService in 1000ms for connection
+12-26 13:44:04.919 W/ActivityManager(  689): Scheduling restart of crashed service com.android.devicelockcontroller/androidx.work.impl.background.systemjob.SystemJobService in 10999ms for connection
+12-26 13:44:05.305 W/ActivityManager(  689): Slow operation: 57ms so far, now at startProcess: returned from zygote!
+12-26 13:44:05.326 W/ActivityManager(  689): Slow operation: 79ms so far, now at startProcess: done updating battery stats
+12-26 13:44:05.326 W/ActivityManager(  689): Slow operation: 79ms so far, now at startProcess: building log message
+12-26 13:44:05.326 W/ActivityManager(  689): Slow operation: 79ms so far, now at startProcess: starting to update pids map
+12-26 13:44:05.357 W/ActivityManager(  689): Slow operation: 110ms so far, now at startProcess: done updating pids map
+12-26 13:44:05.766 I/Infall  ( 2407): stats fps=2.0 gpu=0.0 scale=0.55 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:06.678 W/ActivityManager(  689): Slow operation: 104ms so far, now at startProcess: returned from zygote!
+12-26 13:44:06.678 W/ActivityManager(  689): Slow operation: 104ms so far, now at startProcess: done updating battery stats
+12-26 13:44:06.678 W/ActivityManager(  689): Slow operation: 104ms so far, now at startProcess: building log message
+12-26 13:44:06.678 W/ActivityManager(  689): Slow operation: 104ms so far, now at startProcess: starting to update pids map
+12-26 13:44:06.678 W/ActivityManager(  689): Slow operation: 104ms so far, now at startProcess: done updating pids map
+12-26 13:44:07.475 I/Infall  ( 2407): stats fps=2.9346216 gpu=0.0 scale=0.55 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:09.065 W/ActivityManager(  689): Slow operation: 57ms so far, now at startProcess: returned from zygote!
+12-26 13:44:09.075 W/ActivityManager(  689): Slow operation: 67ms so far, now at startProcess: done updating battery stats
+12-26 13:44:09.083 W/ActivityManager(  689): Slow operation: 68ms so far, now at startProcess: building log message
+12-26 13:44:09.084 W/ActivityManager(  689): Slow operation: 76ms so far, now at startProcess: starting to update pids map
+12-26 13:44:09.084 W/ActivityManager(  689): Slow operation: 77ms so far, now at startProcess: done updating pids map
+12-26 13:44:09.087 I/Infall  ( 2407): stats fps=3.7324536 gpu=0.0 scale=0.55 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:09.744 W/ActivityManager(  689): Slow operation: 59ms so far, now at startProcess: returned from zygote!
+12-26 13:44:09.799 W/ActivityManager(  689): Slow operation: 114ms so far, now at startProcess: done updating battery stats
+12-26 13:44:09.799 W/ActivityManager(  689): Slow operation: 114ms so far, now at startProcess: building log message
+12-26 13:44:09.799 W/ActivityManager(  689): Slow operation: 114ms so far, now at startProcess: starting to update pids map
+12-26 13:44:09.799 W/ActivityManager(  689): Slow operation: 114ms so far, now at startProcess: done updating pids map
+12-26 13:44:10.253 W/ActivityManager(  689): Slow operation: 61ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:10.253 W/ActivityManager(  689): Slow operation: 103ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:10.736 I/Infall  ( 2407): stats fps=4.3614984 gpu=0.0 scale=0.55 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:11.136 W/ActivityManager(  689): Slow operation: 480ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-26 13:44:12.403 I/Infall  ( 2407): stats fps=4.7806835 gpu=0.0 scale=0.55 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:12.526 W/ActivityManager(  689): Slow operation: 78ms so far, now at startProcess: returned from zygote!
+12-26 13:44:12.550 W/ActivityManager(  689): Slow operation: 102ms so far, now at startProcess: done updating battery stats
+12-26 13:44:12.550 W/ActivityManager(  689): Slow operation: 102ms so far, now at startProcess: building log message
+12-26 13:44:12.550 W/ActivityManager(  689): Slow operation: 102ms so far, now at startProcess: starting to update pids map
+12-26 13:44:12.551 W/ActivityManager(  689): Slow operation: 103ms so far, now at startProcess: done updating pids map
+12-26 13:44:13.363 W/ActivityManager(  689): Slow operation: 446ms so far, now at startProcess: returned from zygote!
+12-26 13:44:13.370 W/ActivityManager(  689): Slow operation: 453ms so far, now at startProcess: done updating battery stats
+12-26 13:44:13.376 W/ActivityManager(  689): Slow operation: 459ms so far, now at startProcess: building log message
+12-26 13:44:13.385 W/ActivityManager(  689): Slow operation: 468ms so far, now at startProcess: starting to update pids map
+12-26 13:44:13.385 W/ActivityManager(  689): Slow operation: 468ms so far, now at startProcess: done updating pids map
+12-26 13:44:14.028 I/Infall  ( 2407): stats fps=2.8006685 gpu=0.0 scale=0.47 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:15.294 W/ActivityManager(  689): Slow operation: 140ms so far, now at startProcess: done updating battery stats
+12-26 13:44:15.294 W/ActivityManager(  689): Slow operation: 140ms so far, now at startProcess: building log message
+12-26 13:44:15.332 W/ActivityManager(  689): Slow operation: 178ms so far, now at startProcess: starting to update pids map
+12-26 13:44:15.332 W/ActivityManager(  689): Slow operation: 178ms so far, now at startProcess: done updating pids map
+12-26 13:44:15.685 I/Infall  ( 2407): stats fps=5.495028 gpu=0.0 scale=0.47 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:17.551 I/Infall  ( 2407): stats fps=5.3647156 gpu=0.0 scale=0.47 size=540x1200 place=SPACE leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:18.115 W/ActivityManager(  689): Slow operation: 340ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:18.117 W/ActivityManager(  689): Slow operation: 342ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:18.579 W/ActivityManager(  689): setHasOverlayUi called on unknown pid: 2407
+12-26 13:44:18.650 W/ActivityManager(  689): Slow operation: 67ms so far, now at startProcess: returned from zygote!
+12-26 13:44:18.812 W/ActivityManager(  689): Slow operation: 229ms so far, now at startProcess: done updating battery stats
+12-26 13:44:18.812 W/ActivityManager(  689): Slow operation: 229ms so far, now at startProcess: building log message
+12-26 13:44:18.812 W/ActivityManager(  689): Slow operation: 229ms so far, now at startProcess: starting to update pids map
+12-26 13:44:19.018 W/ActivityManager(  689): Slow operation: 435ms so far, now at startProcess: done updating pids map
+12-26 13:44:19.018 W/ActivityManager(  689): Slow operation: 285ms so far, now at startProcess: asking zygote to start proc
+12-26 13:44:19.035 W/ActivityManager(  689): Slow operation: 302ms so far, now at startProcess: returned from zygote!
+12-26 13:44:19.268 W/ActivityManager(  689): Slow operation: 535ms so far, now at startProcess: done updating battery stats
+12-26 13:44:19.268 W/ActivityManager(  689): Slow operation: 535ms so far, now at startProcess: building log message
+12-26 13:44:19.271 W/ActivityManager(  689): Slow operation: 538ms so far, now at startProcess: starting to update pids map
+12-26 13:44:19.271 W/ActivityManager(  689): Slow operation: 538ms so far, now at startProcess: done updating pids map
+12-26 13:44:19.719 W/ActivityManager(  689): pid 689 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-26 13:44:19.766 W/ActivityManager(  689): Slow operation: 188ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:19.768 W/ActivityManager(  689): Slow operation: 190ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:19.921 W/ActivityManager(  689): Slow operation: 135ms so far, now at startProcess: returned from zygote!
+12-26 13:44:20.051 W/ActivityManager(  689): finishReceiver: no app for android.os.BinderProxy@dc09672
+12-26 13:44:20.111 W/ActivityManager(  689): Slow operation: 325ms so far, now at startProcess: done updating battery stats
+12-26 13:44:20.111 W/ActivityManager(  689): Slow operation: 325ms so far, now at startProcess: building log message
+12-26 13:44:20.111 W/ActivityManager(  689): Slow operation: 325ms so far, now at startProcess: starting to update pids map
+12-26 13:44:20.111 W/ActivityManager(  689): Slow operation: 325ms so far, now at startProcess: done updating pids map
+12-26 13:44:20.507 I/Infall  ( 3493): GPU Android Emulator OpenGL ES Translator (llvmpipe (LLVM 22.1.2, 256 bits)) · OpenGL ES 3.1 (4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1)
+12-26 13:44:20.944 W/ActivityManager(  689): Slow operation: 252ms so far, now at startProcess: done updating battery stats
+12-26 13:44:20.944 W/ActivityManager(  689): Slow operation: 252ms so far, now at startProcess: building log message
+12-26 13:44:20.945 W/ActivityManager(  689): Slow operation: 253ms so far, now at startProcess: starting to update pids map
+12-26 13:44:20.946 W/ActivityManager(  689): Slow operation: 254ms so far, now at startProcess: done updating pids map
+12-26 13:44:20.956 W/ActivityManager(  689): Slow operation: 264ms so far, now at startProcess: returned from zygote!
+12-26 13:44:21.000 W/ActivityManager(  689): Slow operation: 56ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-26 13:44:21.202 W/ActivityManager(  689): Unable to start service Intent { act=com.google.android.play.core.install.BIND_INSTALL_SERVICE xflg=0x4 pkg=com.android.vending } U=0: not found
+12-26 13:44:21.207 W/ActivityManager(  689): Unbind failed: could not find connection for android.os.BinderProxy@b66f10a
+12-26 13:44:21.208 I/Infall  ( 3493): no motion tracking, using the gyroscope
+12-26 13:44:21.486 W/ActivityManager(  689): Slow operation: 80ms so far, now at startProcess: returned from zygote!
+12-26 13:44:21.594 W/ActivityManager(  689): Slow operation: 188ms so far, now at startProcess: done updating battery stats
+12-26 13:44:21.594 W/ActivityManager(  689): Slow operation: 188ms so far, now at startProcess: building log message
+12-26 13:44:21.594 W/ActivityManager(  689): Slow operation: 188ms so far, now at startProcess: starting to update pids map
+12-26 13:44:21.609 W/ActivityManager(  689): Slow operation: 203ms so far, now at startProcess: done updating pids map
+12-26 13:44:21.734 W/ActivityManager(  689): Slow operation: 140ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-26 13:44:21.734 W/ActivityManager(  689): Slow operation: 140ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-26 13:44:21.734 W/ActivityManager(  689): Slow operation: 140ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-26 13:44:22.860 W/ActivityManager(  689): Slow operation: 66ms so far, now at startProcess: done updating battery stats
+12-26 13:44:22.860 W/ActivityManager(  689): Slow operation: 66ms so far, now at startProcess: building log message
+12-26 13:44:22.860 W/ActivityManager(  689): Slow operation: 66ms so far, now at startProcess: starting to update pids map
+12-26 13:44:22.860 W/ActivityManager(  689): Slow operation: 66ms so far, now at startProcess: done updating pids map
+12-26 13:44:23.451 W/ActivityManager(  689): Slow operation: 105ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-26 13:44:23.457 W/ActivityManager(  689): Slow operation: 111ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-26 13:44:23.457 W/ActivityManager(  689): Slow operation: 111ms so far, now at attachApplicationLocked: after updateOomAdjLocked
+12-26 13:44:23.861 E/ActivityManager(  689): Unable to freeze binder for 3623: -11
+12-26 13:44:24.019 W/ActivityManager(  689): finishReceiver: no app for android.os.BinderProxy@45163a1
+12-26 13:44:24.380 I/Infall  ( 3493): stats fps=3.8709676 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=1 tracking=true
+12-26 13:44:24.787 W/ActivityManager(  689): Slow operation: 74ms so far, now at startProcess: returned from zygote!
+12-26 13:44:24.787 W/ActivityManager(  689): Slow operation: 74ms so far, now at startProcess: done updating battery stats
+12-26 13:44:24.787 W/ActivityManager(  689): Slow operation: 74ms so far, now at startProcess: building log message
+12-26 13:44:24.787 W/ActivityManager(  689): Slow operation: 74ms so far, now at startProcess: starting to update pids map
+12-26 13:44:24.788 W/ActivityManager(  689): Slow operation: 75ms so far, now at startProcess: done updating pids map
+12-26 13:44:26.343 I/Infall  ( 3493): stats fps=3.8709676 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=1 tracking=true
+12-26 13:44:28.033 I/Infall  ( 3493): stats fps=2.0 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=1 tracking=true
+12-26 13:44:29.688 W/ActivityManager(  689): pid 3710 com.google.android.settings.intelligence sent binder code 6 with flags 2 to frozen apps and got error -74
+12-26 13:44:29.742 I/Infall  ( 3493): stats fps=2.8179047 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=1 tracking=true
+12-26 13:44:34.325 W/ActivityManager(  689): Slow operation: 186ms so far, now at startProcess: done creating new process record
+12-26 13:44:34.326 W/ActivityManager(  689): Slow operation: 224ms so far, now at startProcess: stepping in to startProcess
+12-26 13:44:34.327 W/ActivityManager(  689): Slow operation: 225ms so far, now at startProcess: done starting proc!
+12-26 13:44:34.385 W/ActivityManager(  689): Slow operation: 370ms so far, now at startProcess: done updating battery stats
+12-26 13:44:34.385 W/ActivityManager(  689): Slow operation: 370ms so far, now at startProcess: building log message
+12-26 13:44:34.385 W/ActivityManager(  689): Slow operation: 370ms so far, now at startProcess: starting to update pids map
+12-26 13:44:34.386 W/ActivityManager(  689): Slow operation: 370ms so far, now at startProcess: done updating pids map
+12-26 13:44:34.386 W/ActivityManager(  689): Slow operation: 345ms so far, now at startProcess: asking zygote to start proc
+12-26 13:44:34.401 W/ActivityManager(  689): Slow operation: 361ms so far, now at startProcess: returned from zygote!
+12-26 13:44:34.539 W/ActivityManager(  689): Slow operation: 499ms so far, now at startProcess: done updating battery stats
+12-26 13:44:34.540 W/ActivityManager(  689): Slow operation: 500ms so far, now at startProcess: building log message
+12-26 13:44:34.540 W/ActivityManager(  689): Slow operation: 500ms so far, now at startProcess: starting to update pids map
+12-26 13:44:34.540 W/ActivityManager(  689): Slow operation: 500ms so far, now at startProcess: done updating pids map
+12-26 13:44:34.540 W/ActivityManager(  689): Slow operation: 214ms so far, now at startProcess: asking zygote to start proc
+12-26 13:44:34.588 W/ActivityManager(  689): Slow operation: 262ms so far, now at startProcess: returned from zygote!
+12-26 13:44:34.844 W/ActivityManager(  689): Slow operation: 518ms so far, now at startProcess: done updating battery stats
+12-26 13:44:34.845 W/ActivityManager(  689): Slow operation: 519ms so far, now at startProcess: building log message
+12-26 13:44:34.846 W/ActivityManager(  689): Slow operation: 520ms so far, now at startProcess: starting to update pids map
+12-26 13:44:34.846 W/ActivityManager(  689): Slow operation: 520ms so far, now at startProcess: done updating pids map
+12-26 13:44:34.854 W/ActivityManager(  689): Slow operation: 524ms so far, now at startProcess: asking zygote to start proc
+12-26 13:44:34.868 W/ActivityManager(  689): Slow operation: 538ms so far, now at startProcess: returned from zygote!
+12-26 13:44:34.903 W/ActivityManager(  689): Slow operation: 573ms so far, now at startProcess: done updating battery stats
+12-26 13:44:34.903 W/ActivityManager(  689): Slow operation: 573ms so far, now at startProcess: building log message
+12-26 13:44:34.903 W/ActivityManager(  689): Slow operation: 573ms so far, now at startProcess: starting to update pids map
+12-26 13:44:34.903 W/ActivityManager(  689): Slow operation: 573ms so far, now at startProcess: done updating pids map
+12-26 13:44:34.903 W/ActivityManager(  689): Slow operation: 431ms so far, now at startProcess: asking zygote to start proc
+12-26 13:44:34.917 W/ActivityManager(  689): Slow operation: 445ms so far, now at startProcess: returned from zygote!
+12-26 13:44:34.993 W/ActivityManager(  689): Slow operation: 521ms so far, now at startProcess: done updating battery stats
+12-26 13:44:34.993 W/ActivityManager(  689): Slow operation: 521ms so far, now at startProcess: building log message
+12-26 13:44:34.994 W/ActivityManager(  689): Slow operation: 521ms so far, now at startProcess: starting to update pids map
+12-26 13:44:34.999 W/ActivityManager(  689): Slow operation: 527ms so far, now at startProcess: done updating pids map
+12-26 13:44:35.328 W/ActivityManager(  689): Slow operation: 56ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:35.328 W/ActivityManager(  689): Slow operation: 56ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:35.329 W/ActivityManager(  689): Slow operation: 57ms so far, now at finishAttachApplicationInner: after updateOomAdjLocked
+12-26 13:44:35.686 I/Infall  ( 3493): stats fps=3.1487885 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=1 tracking=true
+12-26 13:44:37.124 W/ActivityManager(  689): Slow operation: 565ms so far, now at finishAttachApplicationInner: after mServices.attachApplicationLocked
+12-26 13:44:37.124 W/ActivityManager(  689): Slow operation: 565ms so far, now at finishAttachApplicationInner: after dispatching broadcasts
+12-26 13:44:37.125 W/ActivityManager(  689): Slow operation: 566ms so far, now at finishAttachApplicationInner: after updateOomAdjLocked
+12-26 13:44:41.984 I/Infall  ( 3493): heading held against the sensor: -16
+12-26 13:44:41.984 I/Infall  ( 3493): heading held against the sensor: -31
+12-26 13:44:42.004 I/Infall  ( 3493): heading held against the sensor: -46
+12-26 13:44:42.039 I/Infall  ( 3493): heading held against the sensor: -61
+12-26 13:44:42.044 I/Infall  ( 3493): heading held against the sensor: -76
+12-26 13:44:42.086 W/ActivityManager(  689): pid 3710 com.google.android.settings.intelligence sent binder code 6 with flags 2 to frozen apps and got error -74
+12-26 13:44:42.361 W/ActivityManager(  689): Background start not allowed: service Intent { xflg=0x4 cmp=com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService } to com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService from pid=3870 uid=10146 pkg=com.google.android.apps.messaging startFg?=false
+12-26 13:44:42.364 W/ActivityManager(  689): Background start not allowed: service Intent { xflg=0x4 cmp=com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService } to com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService from pid=3870 uid=10146 pkg=com.google.android.apps.messaging startFg?=false
+12-26 13:44:43.517 W/ActivityManager(  689): Background start not allowed: service Intent { xflg=0x4 cmp=com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService } to com.google.android.apps.messaging/.shared.datamodel.action.execution.ActionExecutorImpl$EmptyService from pid=3870 uid=10146 pkg=com.google.android.apps.messaging startFg?=false
+12-26 13:44:43.565 I/Infall  ( 3493): stats fps=2.7503898 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=2 tracking=true
+12-26 13:44:45.449 I/Infall  ( 3493): stats fps=2.0 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=2 tracking=true
+12-26 13:44:47.004 I/Infall  ( 3493): stats fps=2.0 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=2 tracking=true
+12-26 13:44:48.236 W/ActivityManager(  689): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+12-26 13:44:48.604 I/Infall  ( 3493): stats fps=2.0 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=2 tracking=true
+12-26 13:44:50.348 I/Infall  ( 3493): stats fps=2.0 gpu=0.0 scale=0.55 size=540x1200 place=ROOM leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=89 hole=89 epoch=2 tracking=true
+12-26 13:44:51.193 W/ActivityManager(  689): setHasOverlayUi called on unknown pid: 3493
+12-26 13:44:51.388 W/ActivityManager(  689): pid 1558 com.google.android.gms sent binder code 1 with flags 2 to frozen apps and got error -2147483646
+12-26 13:44:51.631 W/ActivityManager(  689): pid 689 system sent binder code 7 with flags 1 to frozen apps and got error -32
+12-26 13:44:53.134 I/Infall  ( 4259): GPU Android Emulator OpenGL ES Translator (llvmpipe (LLVM 22.1.2, 256 bits)) · OpenGL ES 3.1 (4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1)
+12-26 13:44:55.578 I/Infall  ( 4259): stats fps=0.0 gpu=0.0 scale=0.55 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:55.876 W/ActivityManager(  689): Receiver with filter android.content.IntentFilter@b67f294 already registered for pid 4282, callerPackage is com.google.android.apps.messaging
+12-26 13:44:55.914 W/ActivityManager(  689): Receiver with filter android.content.IntentFilter@797002c already registered for pid 4282, callerPackage is com.google.android.apps.messaging
+12-26 13:44:57.172 I/Infall  ( 4259): stats fps=0.0 gpu=0.0 scale=0.55 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:58.806 I/Infall  ( 4259): stats fps=4.7254925 gpu=0.0 scale=0.55 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:44:59.066 W/ActivityManager(  689): Unable to start service Intent { act=grpc.io.action.BIND xflg=0x4 cmp=com.google.android.apps.stargate/.endpointservice.GrpcEndpointService } U=0: not found
+12-26 13:44:59.187 W/ActivityManager(  689): Unbind failed: could not find connection for android.os.BinderProxy@75df93f
+12-26 13:45:00.047 W/ActivityManager(  689): Unable to start service Intent { act=grpc.io.action.BIND xflg=0x4 cmp=com.google.android.apps.stargate/.endpointservice.GrpcEndpointService } U=0: not found
+12-26 13:45:00.049 W/ActivityManager(  689): Unbind failed: could not find connection for android.os.BinderProxy@7bb0cdc
+12-26 13:45:00.431 I/Infall  ( 4259): stats fps=4.466312 gpu=0.0 scale=0.55 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:00.676 W/ActivityManager(  689): Slow operation: 61ms so far, now at startProcess: returned from zygote!
+12-26 13:45:00.678 W/ActivityManager(  689): Slow operation: 64ms so far, now at startProcess: done updating battery stats
+12-26 13:45:00.678 W/ActivityManager(  689): Slow operation: 64ms so far, now at startProcess: building log message
+12-26 13:45:00.678 W/ActivityManager(  689): Slow operation: 64ms so far, now at startProcess: starting to update pids map
+12-26 13:45:00.715 W/ActivityManager(  689): Slow operation: 101ms so far, now at startProcess: done updating pids map
+12-26 13:45:01.547 W/ActivityManager(  689): Unable to start service Intent { act=grpc.io.action.BIND xflg=0x4 cmp=com.google.android.apps.stargate/.endpointservice.GrpcEndpointService } U=0: not found
+12-26 13:45:01.548 W/ActivityManager(  689): Unbind failed: could not find connection for android.os.BinderProxy@c0cd8d
+12-26 13:45:02.038 I/Infall  ( 4259): stats fps=4.4887323 gpu=0.0 scale=0.55 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:02.103 W/ActivityManager(  689): Foreground service started from background can not have location/camera/microphone access: service com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService
+12-26 13:45:02.976 W/ActivityManager(  689): Receiver with filter android.content.IntentFilter@50263bc already registered for pid 4282, callerPackage is com.google.android.apps.messaging
+12-26 13:45:03.077 W/ActivityManager(  689): Receiver with filter android.content.IntentFilter@7d5c69f already registered for pid 4282, callerPackage is com.google.android.apps.messaging
+12-26 13:45:03.671 I/Infall  ( 4259): stats fps=4.4442425 gpu=0.0 scale=0.55 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:03.920 W/ActivityManager(  689): Unable to start service Intent { act=grpc.io.action.BIND xflg=0x4 cmp=com.google.android.apps.stargate/.endpointservice.GrpcEndpointService } U=0: not found
+12-26 13:45:03.938 W/ActivityManager(  689): Unbind failed: could not find connection for android.os.BinderProxy@30f1d75
+12-26 13:45:05.375 W/ActivityManager(  689): Slow operation: 81ms so far, now at startProcess: done updating battery stats
+12-26 13:45:05.376 W/ActivityManager(  689): Slow operation: 81ms so far, now at startProcess: building log message
+12-26 13:45:05.376 W/ActivityManager(  689): Slow operation: 81ms so far, now at startProcess: starting to update pids map
+12-26 13:45:05.376 W/ActivityManager(  689): Slow operation: 81ms so far, now at startProcess: done updating pids map
+12-26 13:45:05.511 W/ActivityManager(  689): Slow operation: 85ms so far, now at startProcess: returned from zygote!
+12-26 13:45:05.511 W/ActivityManager(  689): Slow operation: 85ms so far, now at startProcess: done updating battery stats
+12-26 13:45:05.511 W/ActivityManager(  689): Slow operation: 85ms so far, now at startProcess: building log message
+12-26 13:45:05.511 W/ActivityManager(  689): Slow operation: 85ms so far, now at startProcess: starting to update pids map
+12-26 13:45:05.512 W/ActivityManager(  689): Slow operation: 86ms so far, now at startProcess: done updating pids map
+12-26 13:45:07.907 W/ActivityManager(  689): Unable to start service Intent { act=grpc.io.action.BIND xflg=0x4 cmp=com.google.android.apps.stargate/.endpointservice.GrpcEndpointService } U=0: not found
+12-26 13:45:07.909 W/ActivityManager(  689): Unbind failed: could not find connection for android.os.BinderProxy@54c652e
+12-26 13:45:10.564 I/Infall  ( 4259): stats fps=2.0 gpu=0.0 scale=0.55 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:12.113 I/Infall  ( 4259): stats fps=4.4273443 gpu=0.0 scale=0.55 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:13.222 W/ActivityManager(  689): Unable to start service Intent { act=grpc.io.action.BIND xflg=0x4 cmp=com.google.android.apps.stargate/.endpointservice.GrpcEndpointService } U=0: not found
+12-26 13:45:13.245 W/ActivityManager(  689): Unbind failed: could not find connection for android.os.BinderProxy@5e7456e
+12-26 13:45:13.687 I/Infall  ( 4259): stats fps=3.9942317 gpu=0.0 scale=0.55 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:15.287 I/Infall  ( 4259): stats fps=4.9640307 gpu=0.0 scale=0.47 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:16.958 I/Infall  ( 4259): stats fps=5.236229 gpu=0.0 scale=0.47 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:18.509 I/Infall  ( 4259): stats fps=5.371842 gpu=0.0 scale=0.47 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:20.210 I/Infall  ( 4259): stats fps=5.460891 gpu=0.0 scale=0.47 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:21.791 I/Infall  ( 4259): stats fps=5.191116 gpu=0.0 scale=0.47 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:23.557 I/Infall  ( 4259): stats fps=5.576112 gpu=0.0 scale=0.4 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
+12-26 13:45:24.447 W/ActivityManager(  689): Unable to start service Intent { act=grpc.io.action.BIND xflg=0x4 cmp=com.google.android.apps.stargate/.endpointservice.GrpcEndpointService } U=0: not found
+12-26 13:45:24.451 W/ActivityManager(  689): Unbind failed: could not find connection for android.os.BinderProxy@313540e
+12-26 13:45:25.214 I/Infall  ( 4259): stats fps=5.190183 gpu=0.0 scale=0.4 size=540x1200 place=GLASS leg=NONE r=46.0 way=1 hov=OFF age=-9.0 door=- tau=0.0 swallowed=0 flare=0.0 devour=0.0 phone=-180 hole=0 epoch=0 tracking=false
