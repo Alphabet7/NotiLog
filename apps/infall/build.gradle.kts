@@ -26,7 +26,7 @@ android {
     }
 
     sourceSets.getByName("main") {
-        for (part in if (play) listOf("play", if (project.hasProperty("fakeshop")) "pretend" else "till") else listOf("own")) java.directories.add("src/$part/java")
+        for (part in if (play) listOf("play", if (project.hasProperty("fakeshop")) "pretend" else "till") else listOf("own")) kotlin.directories.add("src/$part/java")
         assets.directories.add(if (play) "src/play/assets" else "src/own/assets")
     }
     if (play) sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")

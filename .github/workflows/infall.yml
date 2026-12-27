@@ -44,9 +44,9 @@ jobs:
       - name: Build the three test phones' copies
         run: |
           chmod +x gradlew; mkdir -p apks; APK=apps/infall/build/outputs/apk/release/infall-release.apk
-          ./gradlew :infall:assembleRelease -Psmoke --stacktrace && cp $APK apks/own.apk
-          ./gradlew :infall:assembleRelease -Psmoke -Pplay -Pfakeshop --stacktrace && cp $APK apks/shop.apk
-          ./gradlew :infall:assembleRelease -Psmoke -Pplay --stacktrace && cp $APK apks/store.apk
+          ./gradlew :infall:assembleRelease -Psmoke; cp $APK apks/own.apk
+          ./gradlew :infall:assembleRelease -Psmoke -Pplay -Pfakeshop; cp $APK apks/shop.apk
+          ./gradlew :infall:assembleRelease -Psmoke -Pplay; cp $APK apks/store.apk
           ls -la apks
       # The file the Play Console takes. It goes in a draft, which only the owner can see; nothing is published.
       - name: Build the bundle for Google Play
