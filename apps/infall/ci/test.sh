@@ -305,7 +305,7 @@ adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --
 # and the recorded frames are then played back at 30 per second.
 # Pictures at the Pixel 10 Pro XL's real size, one scene each, for people to look at.
 big() { name=$1; wait=$2; n=$3; gap=$4; shift 4
-  adb shell wm size 1344x2992; adb shell wm density 480; sleep 6
+  adb shell settings put global hide_error_dialogs 1; adb shell wm size 1344x2992; adb shell wm density 480; sleep 6
   quit; open --ez bare true --ef frame 0.0333 --ef detail 0.5 "$@"; sleep "$wait"
   for i in $(seq 1 "$n"); do adb exec-out screencap -p > "$OUT/$name-$i.png"; sleep "$gap"; done
   }
@@ -321,7 +321,7 @@ part_big_deep() { big 88-deep-a 50 10 7 --es act deep --ef at 27; big 88-deep-b 
 part_big_deep2() { big 88-deep-c 50 6 12 --es act deep --ef at 128; big 88-deep-d 50 10 7 --es act deep --ef at 196; big 88-deep-e 50 8 7 --es act deep --ef at 226; }
 part_big_stalk() { adb shell pm grant $PKG android.permission.CAMERA; big 89-stalk 60 14 9 --es place ROOM --es act stalk; }
 clip() { name=$1; secs=$2; shift 2
-  adb shell wm size 720x1600; adb shell wm density 257; sleep 4
+  adb shell settings put global hide_error_dialogs 1; adb shell wm size 720x1600; adb shell wm density 257; sleep 4
   quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ez stamp true --ef frame 0.0333 --ef detail 0.64 "$@"; sleep 1
   timeout $((secs + 30)) "$ADB" shell screenrecord --bit-rate 16000000 --time-limit "$secs" /sdcard/c.mp4; sleep 2
   adb pull /sdcard/c.mp4 "$OUT/$name.mp4" >/dev/null; ls -la "$OUT/$name.mp4"; }
@@ -336,12 +336,12 @@ part_clip_door() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-
 
 part_clip_d1() { clip deep-1-far 178 --es act deep --ef at 20; }
 part_clip_d2() { clip deep-2-half 178 --es act deep --ef at 59; }
-part_clip_d3() { clip deep-3-home 178 --es act deep --ef at 104; }
+part_clip_d3() { clip deep-3-home 178 --es act deep --ef at 128; }
 part_clip_d4() { clip deep-4-stop 178 --es act deep --ef at 159; }
 part_clip_d5() { clip deep-5-clock 178 --es act deep --ef at 184; }
 part_clip_d6() { clip deep-6-line 178 --es act deep --ef at 207; }
 part_clip_d7() { clip deep-7-last 178 --es act deep --ef at 228; }
-part_clip_stalk() { adb shell pm grant $PKG android.permission.CAMERA; clip stalk 178 --es place ROOM --es act stalk; }
+part_clip_stalk() { adb shell pm grant $PKG android.permission.CAMERA; clip stalk 178 --es place ROOM --es act stalk --ef skip 33; }
 
 # The repo's shared launch test uses the emulator's software GPU. Infall must not take that emulator down.
 part_soft() {
