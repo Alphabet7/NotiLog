@@ -22,23 +22,27 @@ vec3 galaxy(vec3 d, vec3 c, vec3 n, float R, float foot) {
     return col;
 }
 
-// The sky is squeezed so small here that the catalogue's stars would melt together: stand-ins, one per patch of sky.
-vec3 fewStars(vec3 g, vec3 gx, vec3 gy, float N, float seed) {
-    float area = dot(cross(gx, gy), cross(gx, gy)); if (area < 1e-20) return vec3(0.0);
-    vec3 fu = cubeUv(g), nrm = cross(gx, gy), col = vec3(0.0); vec2 base = floor(fu.xy * N - 0.5); float inv = 1.0 / area;
-    float foot = max(length(gx), length(gy)), fade = 1.0 - smoothstep(0.35, 0.9, foot * N / 1.4);
-    if (fade <= 0.0) return col;
-    for (int k = 0; k < 4; k++) {
-        vec2 c = base + vec2(k & 1, k >> 1); if (any(lessThan(c, vec2(0.0))) || any(greaterThanEqual(c, vec2(N)))) continue;
-        float r1 = hash12(c + fu.z * 31.7 + seed), r2 = hash12(c * 1.7 + fu.z * 13.1 + seed + 5.0), r3 = hash12(c * 2.3 + fu.z * 7.9 + seed + 9.0), r4 = hash12(c * 0.7 + fu.z * 3.3 + seed + 2.0);
-        vec3 e = normalize(faceDir((c + 0.1 + 0.8 * vec2(r1, r2)) / N, fu.z)) - g;
-        vec2 px = vec2(dot(cross(e, gy), nrm), dot(cross(gx, e), nrm)) * inv;
-        float T = 2700.0 + 1500.0 * r4 + 16000.0 * pow(r4, 5.0), f = 0.04 + 3.2 * pow(r3, 10.0);
-        f *= 1.0 - smoothstep(gStarCut * 0.85, gStarCut * 1.15, T);
-        float sig = uStarSize * (0.60 + 0.16 * log2(1.0 + f));
-        col += blackbodyHue(T) * f * exp(-0.5 * dot(px, px) / (sig * sig)) / (sig * sig);
+// Where the sky is squeezed so small that the catalogue's stars would melt together, stand-ins take over: as many as fit,
+// always about as far apart on the screen. When the sky shrinks, faint ones give way to fewer.
+vec3 crowd(vec3 g, vec3 gx, vec3 gy, float big, float apart, float seed) {
+    vec3 nrm = cross(gx, gy), col = vec3(0.0), fu = cubeUv(g); float area = dot(nrm, nrm); if (area < 1e-20) return col;
+    float x = min(log2(1.57 / (apart * big)), 7.0), low = max(floor(x), 0.0), inv = 1.0 / area; if (x <= 0.0) return col;
+    for (int i = 0; i < 2; i++) {
+        float N = exp2(low + float(i)), w = i == 0 ? 1.0 - (x - low) : x - low; vec2 base = floor(fu.xy * N - 0.5);
+        if (low < 0.5 && i == 0) w = 0.0;
+        for (int k = 0; k < 4; k++) {
+            vec2 c = base + vec2(k & 1, k >> 1); if (any(lessThan(c, vec2(0.0))) || any(greaterThanEqual(c, vec2(N)))) continue;
+            float n = seed + N * 0.37, r1 = hash12(c + fu.z * 31.7 + n), r2 = hash12(c * 1.7 + fu.z * 13.1 + n + 5.0);
+            vec3 e = normalize(faceDir((c + 0.1 + 0.8 * vec2(r1, r2)) / N, fu.z)) - g;
+            vec2 px = vec2(dot(cross(e, gy), nrm), dot(cross(gx, e), nrm)) * inv; float off = dot(px, px); if (off > 60.0 * uStarSize * uStarSize) continue;
+            float r3 = hash12(c * 2.3 + fu.z * 7.9 + n + 9.0), r4 = hash12(c * 0.7 + fu.z * 3.3 + n + 2.0);
+            float T = 2700.0 + 1500.0 * r4 + 16000.0 * pow(r4, 5.0), f = 0.04 + 3.2 * pow(r3, 10.0);
+            f *= 1.0 - smoothstep(gStarCut * 0.85, gStarCut * 1.15, T);
+            float sig = uStarSize * (0.60 + 0.16 * log2(1.0 + f));
+            col += w * blackbodyHue(T) * f * exp(-0.5 * off / (sig * sig)) / (sig * sig);
+        }
     }
-    return col * fade * uFew;
+    return col;
 }
 
 vec3 agedSky(vec3 g, vec3 gx, vec3 gy, float shift, float pixArea) {
@@ -50,10 +54,13 @@ vec3 agedSky(vec3 g, vec3 gx, vec3 gy, float shift, float pixArea) {
     vec3 q = g + warpField(g) * 0.05 * min(uFlow, 3.0);
     float cut = mix(mix(60000.0, 6500.0, smoothstep(9.6, 10.8, uAge)), 2200.0, smoothstep(10.8, 14.0, uAge));
     gStarCut = cut;
-    if (uFlow < 1e-3) col += starPoints(g, gx, gy, shift, pixArea) + fewStars(g, gx, gy, 64.0, 0.0);
+    float gA = dot(gx, gx), gB = dot(gx, gy), gC = dot(gy, gy), big = sqrt(0.5 * (gA + gC) + sqrt(0.25 * (gA - gC) * (gA - gC) + gB * gB));    // the longest a pixel is out there
+    float many = smoothstep(0.12, 0.45, big * CELLS / 1.4) * (0.45 + 0.55 * uFew); gStarBig = big;
+    if (uFlow < 1e-3) { col += starPoints(g, gx, gy, shift, pixArea); if (many > 0.0) col += many * crowd(g, gx, gy, big, 9.0, 0.0); }
     else for (int i = 0; i < 3; i++) {
         mat3 m = turnAbout(i == 0 ? vec3(0.0, 0.0, 1.0) : i == 1 ? normalize(vec3(0.5, 0.3, 0.8)) : normalize(vec3(-0.4, 0.6, 0.7)), uFlow * (i == 0 ? 0.55 : i == 1 ? -0.38 : 1.0));
-        gStarPart = i; col += starPoints(normalize(m * q), m * gx, m * gy, shift, pixArea) + fewStars(normalize(m * q), m * gx, m * gy, 38.0, float(i) * 3.0);
+        gStarPart = i; vec3 mq = normalize(m * q), mx = m * gx, my = m * gy;
+        col += starPoints(mq, mx, my, shift, pixArea); if (many > 0.0) col += many * crowd(mq, mx, my, big, 15.0, float(i) * 3.0);
     }
     gStarPart = -1;
     col *= (1.0 - dark) * (1.0 + 1.2 * after * (1.0 - old));

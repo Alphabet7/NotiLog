@@ -21,12 +21,13 @@ class Lattice(private val programs: Programs) {
     private var mask: Target? = null
     private var tw = 0; private var th = 0
 
-    // the gas map: four bands of rows, one drawn afresh each frame (2048 rows with their borders: more is not allowed everywhere)
-    private var gasTex = 0; private var gasFbo = 0
+    // the gas map: four bands, one drawn afresh each frame, and what gas looks like at every temperature
+    private var gasTex = 0; private val gasFbo = IntArray(BANDS)
+    private var glow: Target? = null; private var glowFor = FloatArray(3)
     private var knee = 0.0; private var lo = 0.0; private var hi = 0.0; private var spin = -9.0
     private val drawn = DoubleArray(BANDS); private var next = 0; private var stale = true
 
-    fun forget() { nodes = null; mask = null; gasTex = 0; gasFbo = 0; stale = true; works = true; tw = 0 }
+    fun forget() { nodes = null; mask = null; gasTex = 0; glow = null; stale = true; works = true; tw = 0 }
     fun refresh() { stale = true }
 
     private fun raw(r: Double): Double { val k = r / knee; return if (k < 1) k else 1 + ln(k) }
@@ -41,13 +42,15 @@ class Lattice(private val programs: Programs) {
 
     private fun makeGas() {
         gasTex = Gl.newTexture(); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D_ARRAY, gasTex)
-        GLES30.glTexStorage3D(GLES30.GL_TEXTURE_2D_ARRAY, 1, GLES30.GL_RGBA8, AROUND, BANDS * (ROWS + 2), 2)
+        GLES30.glTexStorage3D(GLES30.GL_TEXTURE_2D_ARRAY, 1, GLES30.GL_RG8, AROUND, ROWS + 2, BANDS)
         Gl.filter(GLES30.GL_TEXTURE_2D_ARRAY, GLES30.GL_LINEAR, GLES30.GL_LINEAR, GLES30.GL_REPEAT)
-        val a = IntArray(1); GLES30.glGenFramebuffers(1, a, 0); gasFbo = a[0]
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, gasFbo)
-        for (i in 0..1) GLES30.glFramebufferTextureLayer(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0 + i, gasTex, 0, i)
-        GLES30.glDrawBuffers(2, intArrayOf(GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_COLOR_ATTACHMENT0 + 1), 0)
-        if (GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) != GLES30.GL_FRAMEBUFFER_COMPLETE) throw GlFailure("no gas map")
+        GLES30.glGenFramebuffers(BANDS, gasFbo, 0)
+        for (i in 0 until BANDS) {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, gasFbo[i])
+            GLES30.glFramebufferTextureLayer(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, gasTex, 0, i)
+            if (GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) != GLES30.GL_FRAMEBUFFER_COMPLETE) throw GlFailure("no gas map")
+        }
+        glow = Target(Gl.texture(1024, 3, "16F")); glowFor = FloatArray(3)
         stale = true
     }
 
@@ -61,12 +64,19 @@ class Lattice(private val programs: Programs) {
         for (i in 0 until BANDS) if (abs(look.time - drawn[i]) > 6) stale = true
         val p = programs["gas"].use()
         look.disc(p); p.tex("uNoise", noise); p.f("uPix", pix.toFloat()); p.f("uCamR", eye.r.toFloat()); rows(p)
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, gasFbo)
+        GLES30.glViewport(0, 0, AROUND, ROWS + 2)
         repeat(if (stale) BANDS else 1) {
-            GLES30.glViewport(0, next * (ROWS + 2), AROUND, ROWS + 2)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, gasFbo[next]); GLES30.glInvalidateFramebuffer(GLES30.GL_FRAMEBUFFER, 1, ONE, 0)
             p.f("uBand", next.toFloat()); Gl.drawQuad(); drawn[next] = look.time; next = (next + 1) % BANDS
         }
         stale = false
+    }
+
+    /** The colours of gas at [temps]: here, on the hole's far side, and where the fall comes out. */
+    private fun light(look: Look, temps: FloatArray) {
+        if (temps.contentEquals(glowFor)) return
+        val p = programs["glow"].use(); p.tex("uPlanck", look.planck); p.f("uTemps", temps[0], temps[1], temps[2])
+        glow!!.bind(); Gl.drawQuad(); glowFor = temps.copyOf()
     }
 
     private fun rows(p: Program) { val l = raw(lo); p.f("uGasRows", knee.toFloat(), l.toFloat(), (1 / (raw(hi) - l)).toFloat(), ROWS.toFloat()) }
@@ -75,17 +85,18 @@ class Lattice(private val programs: Programs) {
      * Draws [name] into [to]. [set] gives a program the scene. [reach] says between which two places gas can be met.
      * Returns false if this phone can't, so the caller can do it the old way.
      */
-    fun draw(name: String, to: Target, eye: Eye, look: Look, noise: Tex, gas: Gas, reach: Pair<Double, Double>, set: (Program) -> Unit): Boolean {
+    fun draw(name: String, to: Target, eye: Eye, look: Look, noise: Tex, gas: Gas, temps: FloatArray, reach: Pair<Double, Double>, set: (Program) -> Unit): Boolean {
         if (!works) return false
         try {
             size(to.w, to.h)
             if (gas == Gas.DISC || gasTex == 0) paint(eye, look, noise, eye.pixelAngle(to.h))
+            if (gas == Gas.DISC) light(look, temps)
             fun ready(p: Program): Program { p.use(); set(p); p.f("uGrid", to.w.toFloat(), to.h.toFloat()); p.f("uSeen", reach.first.toFloat(), reach.second.toFloat(), STRICT, STRICT); return p }
             fun marks(p: Program) { for (i in 0..3) p.tex(N[i], nodes!!.color[i]) }
             nodes!!.bind(); ready(programs["$name:n"]); Gl.drawQuad()
             mask!!.bind(); marks(ready(programs["$name:c"])); Gl.drawQuad()
             to.bind(); val p = ready(programs[name]); marks(p); p.tex("uMask", mask!!.color[0])
-            if (gas != Gas.PAIR) { p.tex("uGasMap", GLES30.GL_TEXTURE_2D_ARRAY, gasTex); rows(p); p.f("uGasAge", (look.time - drawn[0]).toFloat(), (look.time - drawn[1]).toFloat(), (look.time - drawn[2]).toFloat(), (look.time - drawn[3]).toFloat()) }
+            if (gas != Gas.PAIR) { p.tex("uGasMap", GLES30.GL_TEXTURE_2D_ARRAY, gasTex); p.tex("uGlow", glow!!.color[0]); rows(p); p.f("uGasAge", (look.time - drawn[0]).toFloat(), (look.time - drawn[1]).toFloat(), (look.time - drawn[2]).toFloat(), (look.time - drawn[3]).toFloat()) }
             Gl.drawQuad()
             return true
         } catch (e: GlFailure) {
@@ -93,5 +104,5 @@ class Lattice(private val programs: Programs) {
         }
     }
 
-    private companion object { const val BANDS = 4; const val ROWS = 510; const val AROUND = 2048; const val STRICT = 0.12f; val N = arrayOf("uN0", "uN1", "uN2", "uN3") }
+    private companion object { const val BANDS = 4; const val ROWS = 510; const val AROUND = 2048; const val STRICT = 0.12f; val ONE = intArrayOf(GLES30.GL_COLOR_ATTACHMENT0); val N = arrayOf("uN0", "uN1", "uN2", "uN3") }
 }

@@ -60,7 +60,7 @@ class Descent {
     /** Longer strides for the light very close to the end, where paths are long and straight. */
     val stride get() = if (radius < 0.1) min(3.0, 0.8 + 0.02 / max(radius, 0.002)) else 1.0
     /** The sky moves on while you wait at the edge. */
-    val aged get() = part == Part.DOWN || part == Part.EDGE || (part == Part.DARK && t < BLACK) || (part == Part.OUT)
+    val aged get() = part != Part.FAR
 
     // --- for sound and touch
     /** 1 a heartbeat, 2 a word from home, 3 the engine coughs, 4 it stops, 5 the last third of a second, 6 the end */
@@ -88,8 +88,8 @@ class Descent {
     }
     fun stop() { part = Part.OFF; caption = 0; word = 0; held = false; left = -1.0; engine = 0.0; breathing = 0.0; weight = 0.0; falling = 0.0; events.clear() }
     fun drag(dx: Double, dy: Double) { yaw += dx; pitch += dy }
-    /** For recordings: on to a given moment. */
-    fun skipTo(p: Part, at: Double) { part = p; t = at; light = 1.0; if (p == Part.INSIDE) { x = at; tau = whole(2.0, eps) * HOLE; engine = 0.0 } }
+    /** For tests and recordings: on through the first [secs] seconds without showing them. */
+    fun hurry(secs: Double) { val e = Eye(); repeat((secs * 30).toInt()) { step(e, 1 / 30.0, 0.45, 0.0, 0.0) }; events.clear() }
 
     private fun go(p: Part) { part = p; t = 0.0 }
 
@@ -129,7 +129,7 @@ class Descent {
             Part.DARK -> {
                 if (t > 0.35 && said.add(-2)) events.add(3); if (t > 1.15 && said.add(-3)) events.add(3)
                 if (t > 2.0 && said.add(-4)) { events.add(4); caption = 0; word = 0 }
-                if (t > BLACK + 2.6) { go(Part.INSIDE); x = 0.0; tau = whole(1.9999, eps) * HOLE }
+                if (t > BLACK + 2.6) { go(Part.INSIDE); x = 0.0; flow = 0.0; tau = whole(1.9999, eps) * HOLE }
             }
             Part.INSIDE -> { r = inside(dt) }
             Part.END -> if (t > 6.5) go(Part.AFTER)
@@ -148,7 +148,7 @@ class Descent {
         look(e, dt, r, f, aspect, tiltX, tiltY)
 
         // --- light, clocks, body
-        few = if (hovering) smooth(3.0, 9.0, f) else 0.0
+        few = if (hovering) smooth(3.0, 9.0, f) else 1.0
         light = when (part) {
             Part.FAR -> smooth(0.5, 5.0, t); Part.DARK -> if (t < 0.35) 1.0 else if (t < 0.55) 0.25 else if (t < 1.15) 1.0 else if (t < 1.45) 0.1 else if (t < 2.0) 0.9 else if (t < BLACK) 1 - smooth(2.0, 2.3, t) else 0.0
             Part.INSIDE -> smooth(1.0, 6.0, t) * smooth(3.0, 11.0, left); Part.END, Part.AFTER -> 0.0; Part.OUT -> 1 - smooth(13.0, 15.0, t); else -> 1.0
@@ -231,12 +231,13 @@ class Descent {
         }
         if (part == Part.EDGE || part == Part.DARK) { tan = lerp(1.0, 0.62, smooth(10.0, EDGE, if (part == Part.DARK) EDGE else t)) }
         fw = (fw - up * (low * tan)).unit(); up = (up - fw * (up dot fw)).unit()
-        // the phone is your head: turn it and you look around; the middle follows you slowly
+        // the phone is your head: turn it and you look around. The middle follows you, faster while the film itself is turning
+        val follow = when (part) { Part.FAR -> 0.04; Part.DOWN -> if (d > 0.22) 0.35 else 0.05; Part.EDGE -> 0.18; else -> 0.12 }
         val ph = phone; var turn = M3.I
         if (ph != null) {
             val old = ref ?: ph; val m = old.t() * ph
             val c = ((m.a.x + m.b.y + m.c.z - 1) / 2).coerceIn(-1.0, 1.0); val an = kotlin.math.acos(c); val ax = V3(m.b.z - m.c.y, m.c.x - m.a.z, m.a.y - m.b.x)
-            ref = if (an > 1e-4 && ax.len > 1e-6) (old * M3.rot(ax, an * ease(0.07, dt))).ortho() else old
+            ref = if (an > 1e-4 && ax.len > 1e-6) (old * M3.rot(ax, an * ease(follow, dt))).ortho() else old
             turn = m
         } else turn = M3.rot(V3.Y, -tiltX * 0.5) * M3.rot(V3.X, tiltY * 0.5)
         val k = 1 - ease(0.10, dt); yaw *= k; pitch *= k

@@ -248,7 +248,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             loadSky()
             feeder.create()
             val a = IntArray(1); GLES30.glGenVertexArrays(1, a, 0); dustVao = a[0]
-            programs["gas"]; programs["cast:n"]; programs["cast:c"]; programs["cast"]; programs["taa"]; programs["down"]; programs["up"]; programs["comp"]
+            programs["gas"]; programs["glow"]; programs["cast:n"]; programs["cast:c"]; programs["cast"]; programs["taa"]; programs["down"]; programs["up"]; programs["comp"]
             Gl.drainErrors("set-up")
             programs.warmUp(listOf("sim", "field", "splat", "debris", "camera", "castRoom:n", "castRoom:c", "castRoom", "compRoom", "pano", "castWorlds:n", "castWorlds:c", "castWorlds", "compWorlds", "castin:n", "castin:c", "castin", "cosmos", "world", "castpair:n", "castpair:c", "castpair", "compAge", "galaxy", "castpairRoom:n", "castpairRoom:c", "castpairRoom", "compGlass", "dust", "compRoomWorlds", "doorLow", "door"))
         } catch (e: Throwable) { fail(e) }
@@ -395,7 +395,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         }
         val quick = {
             val reach = if (merging) { val g = crash.gas(look.discOut); val m = crash.m1 + crash.m2; (if (g.x > 0 || g.y > 0) 0.0 else g.z * 0.9) to 27.0 * m } else if (descent.on) 9.0 to 0.0 else 1 / (1.05 * look.discOut) to 1 / (0.8 * look.discIn)
-            lattice.draw(if (merging) (if (inRoom) "castpairRoom" else "castpair") else if (deep) "castin" else if (ride.on) "castWorlds" else if (roomTrace) "castRoom" else "cast", t, eye, look, noise, if (merging) Lattice.Gas.PAIR else if (descent.on || (stalk.on && look.gas < 0.001)) Lattice.Gas.NONE else Lattice.Gas.DISC, reach, scene)
+            lattice.draw(if (merging) (if (inRoom) "castpairRoom" else "castpair") else if (deep) "castin" else if (ride.on) "castWorlds" else if (roomTrace) "castRoom" else "cast", t, eye, look, noise, if (merging) Lattice.Gas.PAIR else if (descent.on || (stalk.on && look.gas < 0.001)) Lattice.Gas.NONE else Lattice.Gas.DISC, if (ride.on) ride.worlds.let { w -> floatArrayOf(tempOf(w[0]), tempOf(w[1]), tempOf(w[3])) } else FloatArray(3) { look.temp.toFloat() }, reach, scene)
         }
         race.size = t.w to t.h
         race.where = if (merging) "Collision" else if (deep) "Inside the hole" else if (ride.on) "Falling" else if (inRoom) "Your room" else if (hover.on) "At the edge" else if (descent.on) "The real one" else "Ordinary view"

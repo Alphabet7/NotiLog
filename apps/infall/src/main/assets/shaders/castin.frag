@@ -133,9 +133,9 @@ void paint(Ray q, vec3 dir, Path P, int bits) {
         vec4 h = P.hit[k];
         if ((bits & (1 << k)) != 0 && tr > 0.01 && h.x > 0.0 && h.x <= 0.53) {
             bool in_ = h.w > 0.5; if (in_ && !was) { was = true; tr *= uPast; }
-            gTemp = in_ || uExit == 0 ? uTemp : uTempX; Ray d = q;
+            gTemp = in_ || uExit == 0 ? uTemp : uTempX; ROW(in_ || uExit == 0 ? 0.0 : 2.0) Ray d = q;
             // the far side runs the other way round in our coordinates: look at it in its own
-            if (in_ && q.E * rh * rh + q.b < 0.0) { d.E = -d.E; d.L = -d.L; d.b = -d.b; h.z = -h.z; gTemp = uTempB; }
+            if (in_ && q.E * rh * rh + q.b < 0.0) { d.E = -d.E; d.L = -d.L; d.b = -d.b; h.z = -h.z; gTemp = uTempB; ROW(1.0) }
             vec4 c = shadeHit(d, h, side, jit);
             c.rgb /= 1.0 + max(c.r, max(c.g, c.b)) * 0.25 * uSoft;            // the eye adapts: dazzling, never blank
             col += tr * c.rgb; tr *= 1.0 - c.a;

@@ -19,6 +19,8 @@ stays() { front || bad "$1: the app left the screen"; }
 back() { adb shell input keyevent BACK; sleep 2; }
 open() { adb shell am start -n $PKG/.MainActivity --ez awake true --ez chatty true "$@" >/dev/null; }
 quit() { adb shell am force-stop $PKG; }
+# scrolls the open panel until the words are in sight, then taps them
+seek() { for _ in 1 2 3 4 5 6 7 8 9; do $UI tap "$1" >/dev/null 2>&1 && return 0; adb shell input swipe 270 1090 270 800 900; sleep 2; done; echo "(could not find '$1' in the panel)"; return 1; }
 tap() { $UI tap "$1" || { echo "(could not find '$1')"; return 1; }; }
 
 adb shell settings put global package_verifier_user_consent -1 >/dev/null 2>&1
@@ -162,7 +164,7 @@ tap "Face the real one"; sleep 2; tap "Go"; sleep 22; adb shell input swipe 270 
 }
 part_deep2() {
 say "the end of it"
-quit; open --ef step 0.2 --es act deep --es part INSIDE --ef at 24; sleep 10
+quit; open --ef step 0.2 --es act deep --ef at 196; sleep 10
 for i in 1 2 3; do hold "$MID" 1500; shot "73-push-$i"; done; stats 3
 for i in $(seq -w 1 34); do sleep 3; shot "73-end-$i"; done; stats 14; alive "deep end"
 tap "Go home"; sleep 7; shot 73-home; stays "went home"; alive "went home"
@@ -173,12 +175,12 @@ adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --
 tap "Don’t look away"; sleep 3; shot 74-stalk-ask; tap "Go"; for i in $(seq -w 1 36); do sleep 3; shot "74-stalk-$i"; done; stats 30; alive stalk
 back; sleep 5; shot 74-stalk-back; stays "stalk back"; stats 2
 say "true sizes"
-tap "Shape the hole"; sleep 3; adb shell input swipe 270 1050 270 560 400; sleep 2; shot 75-sizes; tap "Earth"; sleep 6; shot 75-earth
-tap "Shape the hole"; sleep 3; adb shell input swipe 270 1050 270 560 400; sleep 2; tap "Neptune"; sleep 6; shot 75-neptune; alive sizes; back; stays "sizes"
+tap "Shape the hole"; sleep 3; seek "Earth"; sleep 3; shot 75-sizes; back; sleep 5; shot 75-earth
+tap "Shape the hole"; sleep 3; seek "Neptune"; sleep 2; back; sleep 5; shot 75-neptune; alive sizes; back; stays "sizes"
 }
 part_wall() {
 say "wallpaper"
-quit; open --ef step 0.3; sleep 14; tap "Shape the hole"; sleep 2; for i in 1 2 3; do adb shell input swipe 270 1080 270 640 400; sleep 1; done; shot 76-wall-row; tap "Use it as your wallpaper"; sleep 9; shot 76-wall-preview
+quit; open --ef step 0.3; sleep 14; tap "Shape the hole"; sleep 3; for _ in 1 2 3 4 5; do adb shell input swipe 270 1090 270 800 900; sleep 2; done; shot 76-wall-row; seek "Use it as your wallpaper"; sleep 9; shot 76-wall-preview
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | head -20
 tap "Set wallpaper" || tap "Set"; sleep 4; shot 76-wall-where; tap "Home screen" || tap "Home and lock screens" || tap "Home and lock screen"; sleep 6; adb shell input keyevent HOME; sleep 10; shot 76-wall-home; adb shell dumpsys wallpaper | grep -i -m3 infall
 adb logcat -d -b crash | head -20
@@ -314,6 +316,10 @@ part_big_crashroom() { adb shell pm grant $PKG android.permission.CAMERA; big 84
 part_big_door() { adb shell pm grant $PKG android.permission.CAMERA; big 85-door 80 3 15 --es place ROOM --es act door --ef skip 4; big 86-far 100 4 15 --es place ROOM --es act far --ef skip 8; }
 part_big_hover() { big 87-hover 60 10 25 --es act hover --ef skip 14; }
 
+# The words belong in these, so they are recorded with them.
+part_big_deep() { big 88-deep-a 50 10 7 --es act deep --ef at 27; big 88-deep-b 45 8 7 --es act deep --ef at 62; }
+part_big_deep2() { big 88-deep-c 50 6 12 --es act deep --ef at 128; big 88-deep-d 50 10 7 --es act deep --ef at 196; big 88-deep-e 50 8 7 --es act deep --ef at 226; }
+part_big_stalk() { adb shell pm grant $PKG android.permission.CAMERA; big 89-stalk 60 14 9 --es place ROOM --es act stalk; }
 clip() { name=$1; secs=$2; shift 2
   adb shell wm size 720x1600; adb shell wm density 257; sleep 4
   quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ef frame 0.0333 --ef detail 0.64 "$@"; sleep 1
@@ -327,6 +333,15 @@ part_clip_hover() { clip clip-5-hover 175 --es act hover --ef skip 19; }
 part_clip_crash() { clip clip-6-crash 178 --es act crash --ef skip 20; }
 part_clip_crashroom() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-7-roomcrash 178 --es place ROOM --es act crash --ef skip 21; }
 part_clip_door() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-8-door 178 --es place ROOM --es act far; }
+
+part_clip_d1() { clip deep-1-far 178 --es act deep --ef at 20; }
+part_clip_d2() { clip deep-2-half 178 --es act deep --ef at 59; }
+part_clip_d3() { clip deep-3-home 178 --es act deep --ef at 104; }
+part_clip_d4() { clip deep-4-stop 178 --es act deep --ef at 159; }
+part_clip_d5() { clip deep-5-clock 178 --es act deep --ef at 184; }
+part_clip_d6() { clip deep-6-line 178 --es act deep --ef at 207; }
+part_clip_d7() { clip deep-7-last 178 --es act deep --ef at 228; }
+part_clip_stalk() { adb shell pm grant $PKG android.permission.CAMERA; clip stalk 178 --es place ROOM --es act stalk; }
 
 # The repo's shared launch test uses the emulator's software GPU. Infall must not take that emulator down.
 part_soft() {

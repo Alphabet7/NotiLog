@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
             "hover" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); hover(); while (ui.hovering && !ui.deepEnough) delay(50); sink(true) }
             "door", "far" -> lifecycleScope.launch { while (!engine.roomTracking) delay(50); delay(2500); openDoor(); if (intent.getStringExtra("act") == "far") { delay(300); while (!ui.away) { delay(1500); stepThrough() } } }
             "crash" -> lifecycleScope.launch { while (!(engine.firstFrame && (ui.place != Place.ROOM || engine.roomTracking))) delay(50); collide() }
-            "deep" -> { ui.words = true; lifecycleScope.launch { while (!engine.firstFrame) delay(50); deep(); intent.getStringExtra("part")?.let { p -> val at = intent.getFloatExtra("at", 0f).toDouble(); delay(200); view?.queueEvent { engine.descent.skipTo(Descent.Part.valueOf(p), at) } } } }
+            "deep" -> { ui.words = true; lifecycleScope.launch { while (!engine.firstFrame) delay(50); deep(); val at = intent.getFloatExtra("at", 0f).toDouble(); if (at > 0) view?.queueEvent { engine.descent.hurry(at) } } }
             "fall" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); fall() }
             "star" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); throwIn(Morsel.STAR, 0.72f, 0.80f, null, null) }
             "stalk" -> { ui.words = true; lifecycleScope.launch { while (!engine.roomTracking) delay(50); delay(2500); deep() } }
