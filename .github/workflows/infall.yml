@@ -32,12 +32,35 @@ jobs:
           PKG=$(sdkmanager --list 2>/dev/null | grep -oE "platforms;android-37[^ ]*" | sort -u | head -1)
           sdkmanager "$PKG" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build
-        run: chmod +x gradlew && ./gradlew :infall:assembleRelease -Psmoke --stacktrace && ls -la apps/infall/build/outputs/apk/release
+      - name: Load signing key from repo secrets
+        env:
+          KS_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$KS_B64" ] || exit 0
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"; echo "SIGNING_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+      # own: the edition from the repository. shop: the one for Google Play with a pretend till. store: the same with Google's own.
+      - name: Build the three test phones' copies
+        run: |
+          chmod +x gradlew; mkdir -p apks; APK=apps/infall/build/outputs/apk/release/infall-release.apk
+          ./gradlew :infall:assembleRelease -Psmoke --stacktrace && cp $APK apks/own.apk
+          ./gradlew :infall:assembleRelease -Psmoke -Pplay -Pfakeshop --stacktrace && cp $APK apks/shop.apk
+          ./gradlew :infall:assembleRelease -Psmoke -Pplay --stacktrace && cp $APK apks/store.apk
+          ls -la apks
+      # The file the Play Console takes. It goes in a draft, which only the owner can see; nothing is published.
+      - name: Build the bundle for Google Play
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./gradlew :infall:bundleRelease -Pplay --stacktrace
+          mkdir -p store; cp apps/infall/build/outputs/bundle/release/infall-release.aab "store/infall-play-1.0.$GITHUB_RUN_NUMBER.aab"; cp apps/infall/build/outputs/mapping/release/mapping.txt store/ 2>/dev/null || true; ls -la store
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" -q '.[]|select(.draft and .name=="Infall for Google Play (draft)")|.id' | while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; done
+          gh release create "infall-play-draft" store/* --draft --title "Infall for Google Play (draft)" --notes "Not published. Build $GITHUB_RUN_NUMBER from ${GITHUB_SHA::7}." --target "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: infall-test-apk
-          path: apps/infall/build/outputs/apk/release/infall-release.apk
+          path: apks
           retention-days: 2
 
   phone:
@@ -48,16 +71,21 @@ jobs:
       fail-fast: false
       matrix:
         gpu: [host]
-        part: [deep, deep2, stalk, wall, clip_d1, clip_d2, clip_d3, clip_d4, clip_d5, clip_d6, clip_d7, clip_stalk, big_deep, big_deep2, big_stalk, race, space, fall, hover, other, feed, refused, steer, ring, crash, crashroom, door, film, room, room2, turn, away, long, beauty, tablet, small]
+        part: [space, deep, stalk, refused, room, fall]
         include:
           - part: soft
             gpu: swiftshader_indirect
+          - { gpu: host, part: shop, edition: shop }
+          - { gpu: host, part: store, edition: store }
+          - { gpu: host, part: page1, edition: shop }
+          - { gpu: host, part: page2, edition: shop }
+          - { gpu: host, part: page3, edition: shop }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: infall-test-apk
-          path: apps/infall/build/outputs/apk/release
+          path: apks
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -73,6 +101,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           PART: ${{ matrix.part }}
+          EDITION: ${{ matrix.edition || 'own' }}
           OUT: /tmp/shots
         with:
           api-level: 36

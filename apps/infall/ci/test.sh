@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Drives Infall through every screen on the CI emulator, takes pictures and fails on any crash or lost back press.
 set -u
-PKG=com.prabhjot.infall
 ADB=$(command -v adb)
-APK=apps/infall/build/outputs/apk/release/infall-release.apk
+# Which edition: "own" is the one from the repository, "shop" the one for Google Play with a pretend till, "store" the same with Google's.
+EDITION=${EDITION:-own}
+PKG=com.prabhjot.infall; [ "$EDITION" = own ] || PKG=app.infall.blackhole
+APK=apks/$EDITION.apk
 OUT=${OUT:-/tmp/shots}; mkdir -p "$OUT"
 fail=0
 UI="python3 scripts/ui.py"
@@ -17,7 +19,7 @@ front() { adb shell dumpsys activity activities 2>/dev/null | grep -m1 -E "topRe
 alive() { adb shell pidof $PKG >/dev/null 2>&1 || { bad "$1: the app died"; return 1; }; }
 stays() { front || bad "$1: the app left the screen"; }
 back() { adb shell input keyevent BACK; sleep 2; }
-open() { adb shell am start -n $PKG/.MainActivity --ez awake true --ez chatty true "$@" >/dev/null; }
+open() { adb shell am start -n $PKG/com.prabhjot.infall.MainActivity --ez awake true --ez chatty true "$@" >/dev/null; }
 quit() { adb shell am force-stop $PKG; }
 # scrolls the open panel until the words are in sight, then taps them
 seek() { for _ in 1 2 3 4 5 6 7 8 9; do $UI tap "$1" >/dev/null 2>&1 && return 0; adb shell input swipe 270 1090 270 800 900; sleep 2; done; echo "(could not find '$1' in the panel)"; return 1; }
@@ -342,6 +344,46 @@ part_clip_d5() { clip deep-5-clock 178 --es act deep --ef at 184; }
 part_clip_d6() { clip deep-6-line 178 --es act deep --ef at 207; }
 part_clip_d7() { clip deep-7-last 178 --es act deep --ef at 228; }
 part_clip_stalk() { adb shell pm grant $PKG android.permission.CAMERA; clip stalk 178 --es place ROOM --es act stalk --ef skip 33; }
+
+# --- the edition for Google Play
+unlock() { open --ef step 0.4; sleep 16; tap "Face the real one"; sleep 3; tap 'Unlock for $4.99' || tap "Unlock"; sleep 4; quit; }
+part_shop() {
+say "locked: the offer, the free start, and back"
+open --ef step 0.4; sleep 16; shot 95-shop-main
+tap "Face the real one"; sleep 3; shot 95-shop-offer; back; stays offer; sleep 2; shot 95-shop-closed
+tap "Face the real one"; sleep 2; tap "Already bought it? Restore it"; sleep 3; shot 95-shop-restore
+tap "See how it starts"; for i in 1 2 3; do sleep 9; shot "95-shop-start-$i"; done
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 6; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "That was the start" && break; done
+adb shell cat /sdcard/ui.xml | grep -q "That was the start" || bad "the free start never ended"
+shot 95-shop-ended; back; stays ended; sleep 2; shot 95-shop-after
+say "locked: the one in the room"
+adb shell pm grant $PKG android.permission.CAMERA; quit; open --ef step 0.4 --es place ROOM --es act stalk; sleep 25; shot 95-shop-room
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "Unlock" || bad "the one in the room wasn't locked"
+say "paying"
+tap 'Unlock for $4.99' || tap "Unlock"; sleep 1; shot 95-shop-paying; sleep 3; shot 95-shop-paid
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "Unlock" && bad "still locked after paying"
+tap "Go"; sleep 15; shot 95-shop-going; alive paid; quit
+say "still open after a restart, past the free start"
+open --ef step 0.4 --es act deep --ef at 46; sleep 25; shot 95-shop-past
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "That was the start" && bad "it stopped although it was paid for"
+alive shop
+}
+part_store() {
+say "Google's own till on a phone without Google Play: says so, stays usable"
+open --ef step 0.4; sleep 16; tap "Face the real one"; sleep 3; shot 96-store-offer
+tap "Unlock"; sleep 8; shot 96-store-silent; alive store; stays store
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -q "answering" || bad "no word about Google Play not answering"
+back; stays "store back"; tap "Shape the hole"; sleep 4; for _ in 1 2 3 4 5 6; do adb shell input swipe 270 1090 270 700 300; sleep 1; done; sleep 2; shot 96-store-credits
+adb shell dumpsys package $PKG | grep -E "permission\.|versionName|versionCode" | sort -u | head -30
+}
+# Pictures for the store page: 9 to 16, nothing on them but what the app shows
+page() { n=$1; first=$2; count=$3; gap=$4; shift 4; adb shell settings put global hide_error_dialogs 1; adb shell wm size 1080x1920; adb shell wm density 400; adb shell settings put system font_scale 1.15; sleep 3
+  adb shell settings put global sysui_demo_allowed 1; adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null; adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0900 >/dev/null; adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false >/dev/null
+  adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide >/dev/null; adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
+  quit; open --ef detail 1.0 --ef frame 0.0333 "$@"; sleep "$first"; for i in $(seq 1 "$count"); do shot "97-page-$n-$i"; sleep "$gap"; done; alive "page $n"; }
+part_page1() { unlock; page space 60 3 12 --ez bare true; page deepa 45 5 8 --es act deep --ef at 30; page deepb 40 5 7 --es act deep --ef at 62; }
+part_page2() { unlock; page deepc 45 4 12 --es act deep --ef at 131; page deepd 45 6 7 --es act deep --ef at 228; page crash 60 6 14 --es act crash --ef skip 13 --ez bare true; }
+part_page3() { unlock; page eye 55 8 14 --es act ring --ef skip 22 --ez bare true; page out 50 4 14 --es act other --ef skip 60 --ez bare true; page main 60 2 10; }
 
 # The repo's shared launch test uses the emulator's software GPU. Infall must not take that emulator down.
 part_soft() {

@@ -93,12 +93,20 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -107,7 +115,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.prabhjot.core.ui.Motion
 import com.prabhjot.core.ui.springPress
-import com.prabhjot.core.update.UpdateBanner
+import com.prabhjot.infall.shop.Edition
+import com.prabhjot.infall.shop.Shop
 import com.prabhjot.infall.R
 import com.prabhjot.infall.engine.Descent
 import com.prabhjot.infall.engine.Morsel
@@ -145,6 +154,8 @@ interface Host {
     /** The one meant to frighten: asks first, then goes. */
     fun ask()
     fun deep()
+    val shop: Shop
+    fun buy()
     fun turnBack(on: Boolean)
     /** Room: 0 the usual size, 1 Earth, 2 Neptune. */
     fun trueSize(what: Int)
@@ -186,7 +197,7 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
     BackHandler(ui.eating) { host.eatRoom(false); wake() }
     BackHandler(ui.ahead != null && ui.place == Place.SPACE) { host.today(); wake() }
     BackHandler(ui.busy) { host.leave(); wake() }
-    BackHandler(ui.asking) { ui.asking = false; wake() }
+    BackHandler(ui.asking) { ui.asking = false; ui.tasted = false; host.shop.shelf.note = null; wake() }
     BackHandler(ui.filming != null) { host.film(false); wake() }
     BackHandler(ui.saved != null) { ui.saved = null; wake() }
     BackHandler(ui.labels) { ui.labels = false; wake() }
@@ -236,7 +247,7 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // news about a new version only while the controls are up, never over the fall
                 val calm = shown && !ui.busy && !ui.labels && !ui.tune && !ui.tray
-                Box(Modifier.animateContentSize(Motion.smooth()).heightIn(max = if (calm) Dp.Unspecified else 0.dp).clipToBounds()) { UpdateBanner("infall") }
+                Box(Modifier.animateContentSize(Motion.smooth()).heightIn(max = if (calm) Dp.Unspecified else 0.dp).clipToBounds()) { Edition.News() }
                 AnimatedVisibility((shown || ui.labels || ui.busy || ui.filming != null) && !ui.tune, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
                 if (ui.panel) Performance(host)
                 AnimatedVisibility(ui.riding, enter = fadeIn(tween(900)), exit = fadeOut(tween(300))) { Route(ui) }
@@ -369,12 +380,13 @@ private fun Action(g: Glyph, label: String, strong: Boolean, modifier: Modifier 
 
 private val Home_ = Color(0xFFBFD3FF)
 
-/** It says what it is before it starts, and how to get out. */
+/** It says what it is before it starts, how to get out, and in the store's edition what it costs. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Asking(host: Host) = Box(Modifier.fillMaxSize().background(Color(0xF2000000)).clickable(remember { MutableInteractionSource() }, null) { }.safeDrawingPadding(), contentAlignment = Alignment.Center) {
     Column(Modifier.widthIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         val room = host.ui.place == Place.ROOM
-        Text(if (room) "Don\u2019t look away" else "The real one", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+        Text(if (room) "Don\u2019t look away" else if (host.ui.tasted) "That was the start" else "The real one", style = MaterialTheme.typography.headlineLarge, color = Color.White)
         val body = MaterialTheme.typography.bodyLarge; val soft = Color(0xE6FFFFFF)
         if (room) {
             Text("A hole in your room with no light round it. It only moves when you aren\u2019t looking.", style = body, color = soft)
@@ -385,12 +397,24 @@ private fun Asking(host: Host) = Box(Modifier.fillMaxSize().background(Color(0xF
             Text("It\u2019s made to frighten you. Nothing jumps out and nothing flashes. It takes about five minutes.", style = body, color = soft)
             Text("Dark room, headphones, phone in both hands. Turn around and you\u2019ll see what\u2019s behind you.", style = body, color = soft)
         }
-        Text("Leave is always at the top, and Back works at any moment.", style = body, color = soft)
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Action(Glyph.CLOSE, "Not now", false) { host.tick(); host.ui.asking = false }
-            Action(Glyph.DEEP, "Go", true) { host.deep() }
+        val shelf = host.shop.shelf
+        if (shelf.open) Text("Leave is always at the top, and Back works at any moment.", style = body, color = soft)
+        else {
+            val pay = shelf.price?.let { "One payment of $it opens" } ?: "One payment opens"
+            Text(if (room) "$pay this and the real one, for good. No ads, no account." else "The start is free. $pay the rest, and Don\u2019t look away too, for good. No ads, no account.", style = body, color = Ember)
+            Text("Leave is always at the top, and Back works at any moment.", style = body, color = soft)
         }
+        shelf.note?.let { Text(it, style = body, color = Color.White, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        Spacer(Modifier.height(4.dp))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Action(Glyph.CLOSE, "Not now", false) { host.tick(); host.ui.asking = false; host.ui.tasted = false; shelf.note = null }
+            if (shelf.open) Action(Glyph.DEEP, "Go", true) { host.deep() }
+            else {
+                if (!room) Action(Glyph.FALL, if (host.ui.tasted) "See the start again" else "See how it starts", false) { host.deep() }
+                Action(Glyph.DEEP, if (shelf.busy) "One moment" else "Unlock" + (shelf.price?.let { " for $it" } ?: ""), true) { if (!shelf.busy) host.buy() }
+            }
+        }
+        if (!shelf.open) Text("Already bought it? Restore it", style = MaterialTheme.typography.titleSmall, color = Color(0xCCFFFFFF), modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { host.tick(); host.shop.restore() }.padding(vertical = 14.dp, horizontal = 4.dp))
     }
 }
 
@@ -690,9 +714,16 @@ private fun Tune(host: Host) {
         Text("Picture detail", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Auto" to null, "Cooler" to 0.40f, "Sharp" to 0.74f, "Full" to 1f).forEach { (n, v) -> Chip(n, ui.detail == v) { host.tick(); ui.detail = v; touch() } } }
         Text(
-            "Light paths: Kerr's equations, solved for every pixel.\nSky: NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. Stars: HYG database by David Nash, CC BY-SA 4.0.\nInside: the paths you fall along are real solutions, both horizons, the ring and the way out included. Most physicists expect a real hole to be wrecked in there, so nobody could make the trip. What the other universes look like is made up.\nBend time: the clocks are exact. The picture of the sky is magnified and dimmed so you can look at it.\nCollide: the spiral and the ringing follow Einstein's equations. The light is bent by both holes, close to right until the last turn. The ripples are drawn many billions of times too strong.\nThe real one: the picture, the speeds and the time left are what Einstein's equations give for forty billion Suns. The engine and the voices are made up, and the film runs faster than life until the last ten seconds. The low note is B flat, the note of the sound waves round the black hole in the Perseus galaxies, raised many octaves.\nDon't look away: made up from start to end.\nDoorway: a wormhole from Einstein's equations, with its light paths worked out exactly. Holding one open would take a kind of matter nobody has ever found. The places behind it are made up.",
+            "Light paths: Kerr's equations, solved for every pixel.\n${Edition.SKY}\nInside: the paths you fall along are real solutions, both horizons, the ring and the way out included. Most physicists expect a real hole to be wrecked in there, so nobody could make the trip. What the other universes look like is made up.\nBend time: the clocks are exact. The picture of the sky is magnified and dimmed so you can look at it.\nCollide: the spiral and the ringing follow Einstein's equations. The light is bent by both holes, close to right until the last turn. The ripples are drawn many billions of times too strong.\nThe real one: the picture, the speeds and the time left are what Einstein's equations give for forty billion Suns. The engine and the voices are made up, and the film runs faster than life until the last ten seconds. The low note is B flat, the note of the sound waves round the black hole in the Perseus galaxies, raised many octaves.\nDon't look away: made up from start to end.\nDoorway: a wormhole from Einstein's equations, with its light paths worked out exactly. Holding one open would take a kind of matter nobody has ever found. The places behind it are made up.",
             style = MaterialTheme.typography.bodySmall, color = Color(0x99FFFFFF), modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
         )
+        val small = MaterialTheme.typography.bodySmall; val faint = Color(0x99FFFFFF); val under = TextLinkStyles(SpanStyle(color = Color(0xCCFFFFFF), textDecoration = TextDecoration.Underline))
+        Text(buildAnnotatedString {
+            append("Privacy: ${Edition.PRIVACY}\nThis application runs on ")
+            withLink(LinkAnnotation.Url("https://play.google.com/store/apps/details?id=com.google.ar.core", under)) { append("Google Play Services for AR") }
+            append(" (ARCore), which is provided by Google and governed by the "); withLink(LinkAnnotation.Url("https://policies.google.com/privacy", under)) { append("Google Privacy Policy") }
+            append(".\nBuilt with Kotlin, Jetpack Compose and AndroidX, under the Apache License 2.0.")
+        }, style = small, color = faint, modifier = Modifier.padding(bottom = 10.dp))
     }
 }
 

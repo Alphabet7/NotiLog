@@ -41,6 +41,8 @@ import com.prabhjot.infall.sense.Recorder
 import com.prabhjot.infall.sense.Sound
 import com.prabhjot.infall.sense.Tilt
 import com.prabhjot.infall.sense.Touch
+import com.prabhjot.infall.shop.Edition
+import com.prabhjot.infall.shop.Shop
 import com.prabhjot.infall.ui.Host
 import com.prabhjot.infall.ui.InfallScreen
 import com.prabhjot.infall.ui.InfallTheme
@@ -64,6 +66,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     private lateinit var touch: Touch
     private lateinit var head: Head
     private lateinit var recorder: Recorder
+    override val shop: Shop by lazy { Edition.shop(this) }
     private var view: InfallView? = null
     private var room: RoomSource? = null
     private var resumed = false
@@ -227,10 +230,13 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         if (ui.crashing) ui.stage = if (c.tau > 0) "Two black holes" else "One black hole"
     }
     private var deepBegan = false
+    /** Seconds of the fall that are free: up to where you learn that an engine is all that holds you. */
+    private val TASTE = 47.0
     private fun deepNow() {
         val d = engine.descent
         if (!d.on) { if (deepBegan) { ui.deep = false; head.stop(); touch.stop(); awake() }; return }
         deepBegan = true
+        if (!shop.shelf.open && d.clock > TASTE) { leave(); ui.tasted = true; ask(); return }
         ui.word = d.word; ui.sent = d.sent; ui.clocks = d.clocks; ui.myClock = d.mine.toInt().let { "%d:%02d".format(it / 60, it % 60) }; ui.homeClock = Hover.years(d.home).replaceFirstChar { it.uppercase() }
         ui.trapped = d.need >= 1; ui.needs = if (d.need > 0) "${Descent.speed(d.need)} of light speed to get away" else ""
         ui.canTurn = d.canTurn; ui.left = d.left.takeIf { it >= 0 && d.part == Descent.Part.INSIDE && d.counting }?.let { Descent.until(it) }; ui.lastSeconds = d.left in 0.0..10.0
@@ -365,8 +371,12 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     }
 
     override fun ask() { calm(); ui.asking = true }
+    override fun buy() { touch.tick(); shop.buy(this) }
     override fun deep() {
         if (ui.busy) return
+        // the one in the room has nothing to show for free; the fall lets you see how it starts
+        if (ui.place == Place.ROOM && !shop.shelf.open) { ask(); return }
+        ui.tasted = false; shop.shelf.note = null
         if (ui.place == Place.ROOM) {
             ui.asking = false; calm(); deepBegan = false; ui.caption = 0; ui.word = 0; ui.over = false; ui.canTurn = false; ui.clocks = false; ui.left = null; ui.scale = 0f; ui.fog = 0f; ui.stalked = true; ui.deep = true
             view?.queueEvent { engine.healRoom(); engine.beginStalk() }; touch.tick(0.4f); awake(); return
@@ -495,7 +505,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
 
     override fun onResume() {
         super.onResume()
-        resumed = true
+        resumed = true; shop.look()
         ui.cameraAllowed = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         val pm = getSystemService(PowerManager::class.java)
         engine.heat = pm.currentThermalStatus; pm.addThermalStatusListener(mainExecutor, thermal)
@@ -516,5 +526,5 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         super.onPause()
     }
 
-    override fun onDestroy() { closeRoom(); super.onDestroy() }
+    override fun onDestroy() { closeRoom(); shop.close(); super.onDestroy() }
 }

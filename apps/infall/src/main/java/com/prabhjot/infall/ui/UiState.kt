@@ -25,6 +25,8 @@ class UiState(val controls: Controls) {
     val busy get() = riding || hovering || crashing || doorway || deep
     /** The one meant to frighten: the page that asks first, and the thing itself. */
     var asking by mutableStateOf(false)
+    /** The free start of the fall has just ended. */
+    var tasted by mutableStateOf(false)
     var deep by mutableStateOf(false)
     /** It is the one in the room. */
     var stalked by mutableStateOf(false)
