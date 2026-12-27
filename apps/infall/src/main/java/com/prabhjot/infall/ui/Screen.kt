@@ -392,6 +392,9 @@ private fun Asking(host: Host) = Box(Modifier.fillMaxSize().background(Color(0xF
             Text("A hole in your room with no light round it. It only moves when you aren\u2019t looking.", style = body, color = soft)
             Text("It\u2019s made to frighten you, and it\u2019s made up. The picture goes black for a moment now and then. Nothing flashes.", style = body, color = soft)
             Text("Stand up, wear headphones, turn the lights low. Mind the furniture.", style = body, color = soft)
+        } else if (host.ui.tasted) {
+            Text("You\u2019ve only seen it from a distance. Next, half the sky goes out, and the people at home grow old while you listen. Then the engine stops.", style = body, color = soft)
+            Text("Nothing jumps out and nothing flashes. The rest takes about four minutes.", style = body, color = soft)
         } else {
             Text("No glowing gas. No music. A black hole that isn\u2019t eating looks like nothing at all, and you\u2019re going to it.", style = body, color = soft)
             Text("It\u2019s made to frighten you. Nothing jumps out and nothing flashes. It takes about five minutes.", style = body, color = soft)
@@ -401,7 +404,7 @@ private fun Asking(host: Host) = Box(Modifier.fillMaxSize().background(Color(0xF
         if (shelf.open) Text("Leave is always at the top, and Back works at any moment.", style = body, color = soft)
         else {
             val pay = shelf.price?.let { "One payment of $it opens" } ?: "One payment opens"
-            Text(if (room) "$pay this and the real one, for good. No ads, no account." else "The start is free. $pay the rest, and Don\u2019t look away too, for good. No ads, no account.", style = body, color = Ember)
+            Text(if (room) "$pay this and the real one, for good. No ads, no account." else (if (host.ui.tasted) "" else "The start is free. ") + "$pay the rest, and Don\u2019t look away too, for good. No ads, no account.", style = body, color = Ember)
             Text("Leave is always at the top, and Back works at any moment.", style = body, color = soft)
         }
         shelf.note?.let { Text(it, style = body, color = Color.White, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
@@ -450,7 +453,7 @@ private fun Deep(host: Host) {
         }
         Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(26.dp)) {
             AnimatedContent(ui.caption, transitionSpec = { fadeIn(tween(1100, 300)) togetherWith fadeOut(tween(700)) }, label = "words") { c ->
-                if (c != 0) Text(stringResource(c), style = scheme.headlineSmall, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().drawBehind { drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000), Color.Transparent)), Offset(-60f, -70f), Size(size.width + 120f, size.height + 140f)) }.padding(horizontal = 6.dp)) else Spacer(Modifier.size(1.dp))
+                if (c != 0) Text(stringResource(c), style = scheme.headlineSmall, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().drawBehind { val e = 80.dp.toPx(); val w = 40.dp.toPx(); drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x1F000000), Color(0x5C000000), Color(0x85000000), Color(0x5C000000), Color(0x1F000000), Color.Transparent), -e, size.height + e), Offset(-w, -e), Size(size.width + 2 * w, size.height + 2 * e)) }.padding(horizontal = 6.dp)) else Spacer(Modifier.size(1.dp))
             }
             AnimatedVisibility(ui.canTurn && !ui.bare, enter = fadeIn(tween(2200)), exit = fadeOut(tween(120))) {
                 var down by remember { mutableStateOf(false) }; val swell by animateFloatAsState(if (down) 1.05f else 1f, Motion.snappy(), label = "press")

@@ -58,7 +58,7 @@ class Till(context: Context) : Shop, PurchasesUpdatedListener {
         calling = true
         client.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(r: BillingResult) { main.post { calling = false; val w = then; val no = sorry; then = null; sorry = null; if (r.responseCode == BillingClient.BillingResponseCode.OK) w?.invoke() else if (no != null) say(no) } }
-            override fun onBillingServiceDisconnected() { main.post { calling = false } }
+            override fun onBillingServiceDisconnected() { main.post { calling = false; val no = sorry; then = null; sorry = null; if (no != null) say(no) } }
         })
     }
 
@@ -77,8 +77,8 @@ class Till(context: Context) : Shop, PurchasesUpdatedListener {
             main.post {
                 if (r.responseCode != BillingClient.BillingResponseCode.OK) { if (loud) say(SILENT); return@post }
                 // this is the whole truth, so a refund closes it again
-                val mine = settle(list); keep(mine)
-                if (loud) say(if (mine) null else shelf.note ?: "This Google account hasn't bought it yet.")
+                val mine = settle(list); keep(mine); shelf.busy = false
+                if (loud && !mine && shelf.note != WAITING) shelf.note = "This Google account hasn't bought it yet."
             }
         }
     }
@@ -90,7 +90,10 @@ class Till(context: Context) : Shop, PurchasesUpdatedListener {
         val ours = list.filter { ITEM in it.products }
         val paid = ours.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
         paid.filter { !it.isAcknowledged }.forEach { client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(it.purchaseToken).build()) { } }
-        shelf.note = if (paid.isEmpty() && ours.any { it.purchaseState == Purchase.PurchaseState.PENDING }) "Google Play is waiting for your payment. It opens by itself once that's through." else null
+        // any other note stays: this also runs right after Google's sheet has closed with one
+        if (paid.isNotEmpty()) shelf.note = null
+        else if (ours.any { it.purchaseState == Purchase.PurchaseState.PENDING }) shelf.note = WAITING
+        else if (shelf.note == WAITING) shelf.note = null
         return paid.isNotEmpty()
     }
 
@@ -109,6 +112,7 @@ class Till(context: Context) : Shop, PurchasesUpdatedListener {
     private companion object {
         /** The product's id in the Play Console. It can never be changed or used again there. */
         const val ITEM = "the_real_one"
+        const val WAITING = "Google Play is waiting for your payment. It opens by itself once that's through."
         const val SILENT = "Google Play isn't answering. Check that you're online and signed in to it, then try again."
     }
 }

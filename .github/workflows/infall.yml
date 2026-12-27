@@ -71,7 +71,7 @@ jobs:
       fail-fast: false
       matrix:
         gpu: [host]
-        part: [space, deep, stalk, refused, room, fall]
+        part: [deep, deep2, stalk, wall, big_deep, big_deep2, big_stalk, race, space, fall, hover, other, feed, refused, steer, ring, crash, crashroom, door, film, room, room2, turn, away, long, beauty, tablet, small]
         include:
           - part: soft
             gpu: swiftshader_indirect
@@ -101,7 +101,8 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           PART: ${{ matrix.part }}
-          EDITION: ${{ matrix.edition || 'own' }}
+          # what isn't behind the shop is tried in the edition for Google Play, the rest in the one from the repository
+          EDITION: ${{ matrix.edition || (contains(fromJSON('["race","hover","other","feed","refused","steer","ring","crash","door","film","room2","turn","away","long","beauty","tablet","small"]'), matrix.part) && 'shop') || 'own' }}
           OUT: /tmp/shots
         with:
           api-level: 36
@@ -138,7 +139,7 @@ jobs:
           import glob
           from PIL import Image
           for f in glob.glob('*.png'):
-              try: Image.open(f).convert('RGB').save('/tmp/keep/' + f[:-4] + '.jpg', quality=90)
+              try: Image.open(f).convert('RGB').save('/tmp/keep/' + f[:-4] + '.jpg', quality=96 if '-page-' in f else 90)
               except Exception as e: print(f, e)
           "
           cp *.txt *.mp4 /tmp/keep/ 2>/dev/null || true

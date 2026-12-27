@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-GAIN = 0.0128
+GAIN = 0.0102
 a = np.fromfile(sys.argv[1], np.float32); n = int((a.size / 18) ** .5); a = a.reshape(6, n, n, 3)
 floor = np.percentile(a, 22, axis=(0, 1, 2)).mean(); l = a.mean(-1, keepdims=True); t = l / floor
 a = a * (t / (t + 4)) ** 1.6 * 1.9                                                      # the sky off the band goes dark, softly

@@ -379,7 +379,7 @@ adb shell dumpsys package $PKG | grep -E "permission\.|versionName|versionCode" 
 # Pictures for the store page: 9 to 16, nothing on them but what the app shows
 page() { n=$1; first=$2; count=$3; gap=$4; shift 4; adb shell settings put global hide_error_dialogs 1; adb shell wm size 1080x1920; adb shell wm density 400; adb shell settings put system font_scale 1.15; sleep 3
   adb shell settings put global sysui_demo_allowed 1; adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null; adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0900 >/dev/null; adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false >/dev/null
-  adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide >/dev/null; adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
+  adb shell am broadcast -a com.android.systemui.demo -e command network -e fully true -e wifi show -e level 4 -e mobile hide >/dev/null; adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
   quit; open --ef detail 1.0 --ef frame 0.0333 "$@"; sleep "$first"; for i in $(seq 1 "$count"); do shot "97-page-$n-$i"; sleep "$gap"; done; alive "page $n"; }
 part_page1() { unlock; page space 60 3 12 --ez bare true; page deepa 45 5 8 --es act deep --ef at 30; page deepb 40 5 7 --es act deep --ef at 62; }
 part_page2() { unlock; page deepc 45 4 12 --es act deep --ef at 131; page deepd 45 6 7 --es act deep --ef at 228; page crash 60 6 14 --es act crash --ef skip 13 --ez bare true; }
