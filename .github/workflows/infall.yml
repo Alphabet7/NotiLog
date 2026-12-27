@@ -48,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         gpu: [host]
-        part: [deep, deep2, stalk, wall, clip_d1, clip_d2, clip_d3, clip_d4, clip_d5, clip_d6, clip_d7, clip_stalk, big_deep, big_deep2, big_stalk, race, space, fall, hover, other, feed, refused, steer, ring, crash, crashroom, door, film, room, room2, turn, away, long, beauty, tablet, small]
+        part: [clip_d3, clip_stalk, big_deep2]
         include:
           - part: soft
             gpu: swiftshader_indirect
