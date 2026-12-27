@@ -36,4 +36,56 @@
     <string name="dr_through">You\'re standing in it. Look around, then turn back: that ball is your room.</string>
     <string name="dr_home">Home. Open another one and it leads somewhere else.</string>
     <string name="dr_made">Light bends round a doorway like this exactly this way. The lake and the sky are made up.</string>
+
+    <!-- The real one -->
+    <string name="deep_there">There\'s something in front of you.</string>
+    <string name="deep_look">You can\'t see it. Look for the place with no stars.</string>
+    <string name="deep_dark">That isn\'t darkness. It\'s where light goes in and nothing comes back.</string>
+    <string name="deep_suns">Forty billion Suns are in there. One this heavy really exists.</string>
+    <string name="deep_scale">The speck beside it is the Sun and all its planets, at the right size.</string>
+    <string name="deep_voyager">The ring is as far as anything we made has ever gone.</string>
+    <string name="deep_engine">You aren\'t falling yet. An engine is holding you up.</string>
+    <string name="deep_leave">You can still turn back. Look at how fast you\'d have to go.</string>
+    <string name="deep_half">Half the sky is gone.</string>
+    <string name="deep_back">Look behind you.</string>
+    <string name="deep_circle">Every star, every galaxy, everyone. All of it is in that circle, and it\'s closing.</string>
+    <string name="deep_pulls">You let go. Down you go again.</string>
+    <string name="deep_h1">We can see you. You look fine.</string>
+    <string name="deep_h2">Are you getting these? You\'ve stopped moving.</string>
+    <string name="deep_h3">It\'s been a year. Everyone here asks about you.</string>
+    <string name="deep_h4">We left your room the way it was.</string>
+    <string name="deep_h5">You still haven\'t moved. We know it\'s only a moment for you.</string>
+    <string name="deep_h6">I\'m new on this desk. They told me who you are.</string>
+    <string name="deep_h7">Nobody here has met you. We still say good night.</string>
+    <string name="deep_h8">This line closes today. We\'re sorry.</string>
+    <string name="deep_everyone">That was everyone you\'ve ever known.</string>
+    <string name="deep_stars">Even the stars are leaving.</string>
+    <string name="deep_stopped">That was the engine.</string>
+    <string name="deep_crossed">You\'ve already crossed the edge. There was nothing there to feel.</string>
+    <string name="deep_days">Seven days are left. No engine and no choice you make can turn that into eight.</string>
+    <string name="deep_try">Go on. Try to turn back.</string>
+    <string name="deep_sooner">Every push brings the end closer. Look at the clock.</string>
+    <string name="deep_later">The end isn\'t below you. It\'s ahead of you, like tomorrow. You can\'t turn away from tomorrow.</string>
+    <string name="deep_see">You can still see out. Nobody can see in.</string>
+    <string name="deep_third">You won\'t feel a thing until the last third of a second.</string>
+    <string name="deep_watched">To anyone watching, you never went in. You slowed down, turned red and faded, right at the edge.</string>
+    <string name="deep_forgets">It\'s heavier now, by exactly you. It keeps nothing else about you.</string>
+    <string name="deep_today">It\'s still today. Everyone you know is still here.</string>
+    <string name="deep_out">You got away. From a little closer, you couldn\'t have.</string>
+    <string name="deep_out_late">You got away. Home didn\'t wait.</string>
+    <string name="deep_out2">It\'s still there. It always will be.</string>
+
+    <!-- Don't look away -->
+    <string name="st_rule">It only moves when you aren\'t looking.</string>
+    <string name="st_hear">You can only hear it when you can\'t see it.</string>
+    <string name="st_turn">Turn around. Then look for it.</string>
+    <string name="st_closer">It\'s closer.</string>
+    <string name="st_where">Did you hear where it went?</string>
+    <string name="st_blink">You blinked.</string>
+    <string name="st_need">It doesn\'t need you to look away any more.</string>
+    <string name="st_end1">A real one would never follow you. It wouldn\'t know you were there.</string>
+    <string name="st_end2">It wouldn\'t know there had ever been anyone.</string>
+
+    <string name="wall_label">Infall</string>
+    <string name="wall_about">A black hole behind your home screen. It comes a little closer every day.</string>
 </resources>

@@ -19,6 +19,8 @@ stays() { front || bad "$1: the app left the screen"; }
 back() { adb shell input keyevent BACK; sleep 2; }
 open() { adb shell am start -n $PKG/.MainActivity --ez awake true --ez chatty true "$@" >/dev/null; }
 quit() { adb shell am force-stop $PKG; }
+# scrolls the open panel until the words are in sight, then taps them
+seek() { for _ in 1 2 3 4 5 6 7 8 9; do $UI tap "$1" >/dev/null 2>&1 && return 0; adb shell input swipe 270 1090 270 800 900; sleep 2; done; echo "(could not find '$1' in the panel)"; return 1; }
 tap() { $UI tap "$1" || { echo "(could not find '$1')"; return 1; }; }
 
 adb shell settings put global package_verifier_user_consent -1 >/dev/null 2>&1
@@ -56,7 +58,7 @@ tap "Feed it"; sleep 4; shot 10-tray
 tap "Star"; back; for i in 1 2 3 4 5 6 7 8; do sleep 6; shot "11-star-$i"; done
 tap "Feed it"; sleep 3; adb shell input swipe 361 850 420 380 300; for i in 1 2 3; do sleep 7; shot "12-thrown-$i"; done
 adb shell input swipe 480 850 60 850 300; sleep 3; shot 13-tray-end; tap "RC truck"; for i in 1 2 3 4 5 6 7; do sleep 1; shot "14-truck-$i"; done; back
-tap "Feed it"; sleep 2; stays tray; alive feeding
+tap "Feed it"; sleep 2; shot 14-ledger; stays tray; alive feeding
 adb logcat -d -s Infall:* | grep stats | tail -3
 }
 
@@ -148,6 +150,53 @@ tap "Doorway"; sleep 12; tap "Step through" || adb shell input tap 340 1120; for
 back; for i in 1 2 3 4 5; do sleep 4; shot "37-home-$i"; done; stays "home through the door"; stats 3
 back; sleep 3; stays "door shut"; shot 37-shut
 for w in 3 4; do tap "Doorway"; sleep 12; tap "Step through"; sleep 14; shot "37-world-$w"; adb shell input keyevent HOME; sleep 3; open --es place ROOM; sleep 8; shot "37-world-$w-again"; alive "world $w"; back; sleep 16; back; sleep 3; done
+}
+
+# The one meant to frighten: from the card that asks, through every part, to the way home; and the one in the room.
+part_deep() {
+say "the real one"
+quit; open --ef step 0.25; sleep 14
+tap "Face the real one"; sleep 3; shot 72-deep-ask; back; stays "asking"; tap "Face the real one"; sleep 2; tap "Go"
+for i in $(seq -w 1 44); do sleep 3; shot "72-deep-$i"; done; stats 40; alive deep
+back; stays "back from the real one"; sleep 6; shot 72-deep-home
+say "turn back and get away"
+tap "Face the real one"; sleep 2; tap "Go"; sleep 22; adb shell input swipe 270 1080 270 1080 14000; sleep 2; shot 72-deep-away; stats 4; sleep 14; shot 72-deep-away-2; alive away
+}
+part_deep2() {
+say "the end of it"
+quit; open --ef step 0.2 --es act deep --ef at 196; sleep 10
+for i in 1 2 3; do hold "$MID" 1500; shot "73-push-$i"; done; stats 3
+for i in $(seq -w 1 34); do sleep 3; shot "73-end-$i"; done; stats 14; alive "deep end"
+tap "Go home"; sleep 7; shot 73-home; stays "went home"; alive "went home"
+}
+part_stalk() {
+say "the one in the room"
+adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --ef step 0.12; sleep 26
+tap "Don’t look away"; sleep 3; shot 74-stalk-ask; tap "Go"; for i in $(seq -w 1 36); do sleep 3; shot "74-stalk-$i"; done; stats 30; alive stalk
+back; sleep 5; shot 74-stalk-back; stays "stalk back"; stats 2
+say "true sizes"
+tap "Shape the hole"; sleep 3; seek "Earth"; sleep 7; shot 75-earth
+tap "Shape the hole"; sleep 3; seek "Neptune"; sleep 7; shot 75-neptune; alive sizes; back; stays "sizes"
+}
+part_wall() {
+say "wallpaper"
+quit; open --ef step 0.3; sleep 14; tap "Shape the hole"; sleep 3; for _ in 1 2 3 4 5; do adb shell input swipe 270 1090 270 800 900; sleep 2; done; shot 76-wall-row; seek "Use it as your wallpaper"; sleep 9; shot 76-wall-preview
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | head -20
+tap "Set wallpaper" || tap "Set"; sleep 4; shot 76-wall-where; tap "Home screen" || tap "Home and lock screens" || tap "Home and lock screen"; sleep 6; adb shell input keyevent HOME; sleep 10; shot 76-wall-home; adb shell dumpsys wallpaper | grep -i -m3 infall
+adb logcat -d -b crash | head -20
+}
+
+# The old way of following light against the new one, on the same frames, at the Pixel's real picture size.
+part_race() {
+say "old way against new way"
+adb shell wm size 1080x2404; adb shell wm density 386; sleep 5
+adb shell pm grant $PKG android.permission.CAMERA
+r() { name=$1; wait=$2; shift 2; quit; open --ez race true --ez panel true --ef detail 1.0 "$@"; sleep "$wait"; shot "71-race-$name"; adb logcat -d -s Infall:* | grep "race " | tail -8; alive "race $name"; }
+r space 110 --ef step 0.05
+r fall 170 --ef step 0.1 --es act ring --ef skip 20
+r crash 120 --ef step 0.1 --es act crash --ef skip 14
+r room 130 --ef step 0.1 --es place ROOM
+adb logcat -d -s Infall:* | grep -c "race " | grep -q "^0" && bad "nothing was timed"
 }
 
 part_film() {
@@ -256,7 +305,7 @@ adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --
 # and the recorded frames are then played back at 30 per second.
 # Pictures at the Pixel 10 Pro XL's real size, one scene each, for people to look at.
 big() { name=$1; wait=$2; n=$3; gap=$4; shift 4
-  adb shell wm size 1344x2992; adb shell wm density 480; sleep 6
+  adb shell settings put global hide_error_dialogs 1; adb shell wm size 1344x2992; adb shell wm density 480; sleep 6
   quit; open --ez bare true --ef frame 0.0333 --ef detail 0.5 "$@"; sleep "$wait"
   for i in $(seq 1 "$n"); do adb exec-out screencap -p > "$OUT/$name-$i.png"; sleep "$gap"; done
   }
@@ -267,9 +316,13 @@ part_big_crashroom() { adb shell pm grant $PKG android.permission.CAMERA; big 84
 part_big_door() { adb shell pm grant $PKG android.permission.CAMERA; big 85-door 80 3 15 --es place ROOM --es act door --ef skip 4; big 86-far 100 4 15 --es place ROOM --es act far --ef skip 8; }
 part_big_hover() { big 87-hover 60 10 25 --es act hover --ef skip 14; }
 
+# The words belong in these, so they are recorded with them.
+part_big_deep() { big 88-deep-a 50 10 7 --es act deep --ef at 27; big 88-deep-b 45 8 7 --es act deep --ef at 62; }
+part_big_deep2() { big 88-deep-c 50 6 12 --es act deep --ef at 128; big 88-deep-d 50 10 7 --es act deep --ef at 196; big 88-deep-e 50 8 7 --es act deep --ef at 226; }
+part_big_stalk() { adb shell pm grant $PKG android.permission.CAMERA; big 89-stalk 60 14 9 --es place ROOM --es act stalk; }
 clip() { name=$1; secs=$2; shift 2
-  adb shell wm size 720x1600; adb shell wm density 257; sleep 4
-  quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ef frame 0.0333 --ef detail 0.64 "$@"; sleep 1
+  adb shell settings put global hide_error_dialogs 1; adb shell wm size 720x1600; adb shell wm density 257; sleep 4
+  quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ez stamp true --ef frame 0.0333 --ef detail 0.64 "$@"; sleep 1
   timeout $((secs + 30)) "$ADB" shell screenrecord --bit-rate 16000000 --time-limit "$secs" /sdcard/c.mp4; sleep 2
   adb pull /sdcard/c.mp4 "$OUT/$name.mp4" >/dev/null; ls -la "$OUT/$name.mp4"; }
 part_clip_in() { clip clip-1-in 175 --es act ring --ef skip 9.5; }
@@ -281,6 +334,15 @@ part_clip_crash() { clip clip-6-crash 178 --es act crash --ef skip 20; }
 part_clip_crashroom() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-7-roomcrash 178 --es place ROOM --es act crash --ef skip 21; }
 part_clip_door() { adb shell pm grant $PKG android.permission.CAMERA; clip clip-8-door 178 --es place ROOM --es act far; }
 
+part_clip_d1() { clip deep-1-far 178 --es act deep --ef at 20; }
+part_clip_d2() { clip deep-2-half 178 --es act deep --ef at 59; }
+part_clip_d3() { clip deep-3-home 178 --es act deep --ef at 128; }
+part_clip_d4() { clip deep-4-stop 178 --es act deep --ef at 159; }
+part_clip_d5() { clip deep-5-clock 178 --es act deep --ef at 184; }
+part_clip_d6() { clip deep-6-line 178 --es act deep --ef at 207; }
+part_clip_d7() { clip deep-7-last 178 --es act deep --ef at 228; }
+part_clip_stalk() { adb shell pm grant $PKG android.permission.CAMERA; clip stalk 178 --es place ROOM --es act stalk --ef skip 33; }
+
 # The repo's shared launch test uses the emulator's software GPU. Infall must not take that emulator down.
 part_soft() {
 adb shell wm size reset; adb shell wm density reset
@@ -289,6 +351,7 @@ sleep 20; shot 91-soft-later; alive "software GPU later"
 }
 
 for p in ${PART:-space feed refused fall room room2 turn away long}; do quit; "part_$p"; done
+adb logcat -d -s Infall:* | grep "quick way isn't" && bad "the quick way of following light didn't work"
 [ -n "$(adb logcat -d -b crash)" ] && bad "a crash was logged"
 adb logcat -d -s Infall:* | grep -v stats | tail -60
 exit $fail

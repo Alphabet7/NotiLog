@@ -15,7 +15,9 @@ void main() {
         if (x == 0 && y == 0) continue;
         vec4 s = enc(texelFetch(uNow, clamp(p + ivec2(x, y), ivec2(0), mx), 0)); m1 += s; m2 += s * s;
     }
-    m1 /= 9.0; vec4 sd = sqrt(max(m2 / 9.0 - m1 * m1, 0.0));
+    m1 /= 9.0; vec4 sd = m2 / 9.0 - m1 * m1;
+    if (max(max(sd.r, sd.g), max(sd.b, sd.a)) < 1e-9) { o = dec(c); return; }           // nothing but empty sky or shadow all round: the past has nothing to add
+    sd = sqrt(max(sd, 0.0));
     vec3 q = uToOld * (uRay0 + vUv.x * uRayX + vUv.y * uRayY);
     vec2 uv = q.yz / q.x;
     if (uKeep <= 0.0 || q.x <= 0.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) { o = dec(c); return; }

@@ -129,3 +129,6 @@ class Eye {
 fun angleBetween(a: V3, b: V3) = acos(((a dot b) / (a.len * b.len)).coerceIn(-1.0, 1.0))
 fun wrapPi(x: Double): Double { var y = x; while (y > Math.PI) y -= 2 * Math.PI; while (y < -Math.PI) y += 2 * Math.PI; return y }
 fun near(a: Double, b: Double, e: Double = 1e-4) = abs(a - b) < e
+
+/** Past this the hole is smaller than a pixel, and single precision would start to tear the sky. */
+const val FAR_OUT = 5000.0

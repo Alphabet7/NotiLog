@@ -24,7 +24,7 @@ vec3 faceDir(vec2 uv, float f) {
 }
 
 #ifdef AGE
-float gStarCut = 1e6; int gStarPart = -1;      // stars hotter than this have burned out; which third of them to draw
+float gStarCut = 1e6, gStarBig = 0.0; int gStarPart = -1;      // stars hotter than this have burned out; which third of them to draw
 #endif
 // Catalogue stars near direction g (galactic frame); gx, gy: change per screen pixel; shift: frequency ratio
 vec3 starPoints(vec3 g, vec3 gx, vec3 gy, float shift, float pixArea) {
@@ -34,7 +34,11 @@ vec3 starPoints(vec3 g, vec3 gx, vec3 gy, float shift, float pixArea) {
     // Points: solve where each nearby star lands on the screen
     float area = length(cross(gx, gy));
     float cell = 1.4 / CELLS;
+#ifdef AGE
+    float fade = 1.0 - smoothstep(cell * 0.12, cell * 0.45, gStarBig);      // others take over from here
+#else
     float fade = 1.0 - smoothstep(cell * 0.35, cell * 0.9, foot);
+#endif
     if (fade > 0.0 && area > 1e-14) {
         vec3 fu = cubeUv(g);
         vec2 base = floor(fu.xy * CELLS - 0.5);
@@ -59,7 +63,9 @@ vec3 starPoints(vec3 g, vec3 gx, vec3 gy, float shift, float pixArea) {
             float flux = exp2(-1.3288 * (m - 4.5)) ;           // 10^(-0.4 dm)
             flux = pow(flux, 0.86) * mag * s4;
             float sig = uStarSize * (0.62 + 0.10 * log2(1.0 + flux));
-            float sp = exp(-0.5 * dot(px, px) / (sig * sig)) / (sig * sig);
+            float off = dot(px, px) / (sig * sig);
+            if (off > 40.0) continue;                          // nowhere near this pixel
+            float sp = exp(-0.5 * off) / (sig * sig);
             float ci = st.a * 2.4 - 0.4;
             float T = 4600.0 * (1.0 / (0.92 * ci + 1.7) + 1.0 / (0.92 * ci + 0.62));
 #ifdef AGE

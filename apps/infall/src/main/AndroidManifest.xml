@@ -39,5 +39,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The hole behind the home screen. Only the system can start it, and only after you choose it. -->
+        <service
+            android:name=".Wallpaper"
+            android:exported="true"
+            android:label="@string/wall_label"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />
+        </service>
     </application>
 </manifest>

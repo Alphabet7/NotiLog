@@ -9,6 +9,7 @@ import com.prabhjot.infall.engine.Engine
 import com.prabhjot.infall.engine.Kerr
 import com.prabhjot.infall.engine.Flight
 import com.prabhjot.infall.engine.Hover
+import com.prabhjot.infall.engine.Descent
 import com.prabhjot.infall.engine.TAG
 import kotlin.math.PI
 import com.prabhjot.infall.engine.smooth
@@ -72,21 +73,29 @@ class Sound(private val engine: Engine) {
         val jet = Low(420.0); val jetB = Band(1300.0, 0.7); var burn = 0.0; val bowl = DoubleArray(5); var bowlG = 0.0; var wave = 0.0; var waveF = 30.0; var waveG = 0.0; var sweep = 0.0; var tick = 0.0; var tickG = 0.0; var tickF = 1.0; var tickEnv = 0.0; var white = 0.0
         val crk = DoubleArray(6); val crkF = DoubleArray(6)
         var gain = 0.0; var drone = 0.0; var gas = 0.0; var tear = 0.0; var fallG = 0.0; var padG = 0.0; var hush = 1.0; var near = 0.0; var orbit = 0.0
+        // the real one: an engine, a breath, a heart, and a note far too low
+        val eng = DoubleArray(6); var engG = 0.0; var strain = 0.0; val lungIn = Band(1500.0, 1.1); val lungOut = Band(620.0, 0.8); var lung = 0.0; var lungG = 0.0; var beats = 0; var beatT = 9.0; var beatG = 0.0; val deep = DoubleArray(4); var deepG = 0.0; var words = 0; var wordT = 9.0; var wordF = 880.0; var real = 0.0; var pan = 0.0; var gone = 0.0
         var hitEnv = 0.0; var hitKind = 0; var hitT = 0.0; var t = 0.0
         try {
             track.play()
             while (running) {
                 val e = engine; val r = e.ride; val spin = e.look.spin
                 val h = e.hover; val c = e.crash; val dr = e.door; val hov = h.on
+                val dd = e.descent; val st = e.stalk; val deepOn = dd.on || st.on
+                val pulse = if (st.on) st.beats else dd.beats
+                if (pulse != beats) { if (pulse > beats) beatT = 0.0; beats = pulse }
+                if (dd.words != words) { if (dd.words > words) { wordT = 0.0; wordF = 740.0 * 2.0.pow(dd.words / 12.0) }; words = dd.words }
+                val tEng = dd.engine; val tStrain = dd.strain; val tLung = if (st.on) st.breath else dd.breath; val tLungG = if (st.on) st.breathing else dd.breathing; val tDeep = if (st.on) st.hum else dd.weight; val tPan = if (st.on) st.pan else 0.0; val silent = dd.part == Descent.Part.END || dd.part == Descent.Part.AFTER
+                val tBeat = when (dd.part) { Descent.Part.FAR -> 0.10; Descent.Part.DOWN -> 0.30; Descent.Part.EDGE -> 0.26; Descent.Part.DARK -> 0.80; Descent.Part.INSIDE -> 0.62; Descent.Part.OUT -> 0.35; else -> if (st.on) 0.15 + 0.55 * st.near else 0.0 }
                 val inside = r.leg == Flight.Leg.INSIDE; val ring = r.leg == Flight.Leg.RING; val out_ = r.leg == Flight.Leg.OUT; val other = r.leg == Flight.Leg.BEYOND || r.leg == Flight.Leg.THROUGH
                 val chord = CHORDS[(when { r.leg == Flight.Leg.THROUGH -> r.worlds[2].sky; r.on && (other || out_) -> r.worlds[3].sky; dr.on -> dr.place.sky.sky; else -> 0 }).coerceIn(0, 4)]
                 for (n in 0 until 10) key[n] += (chord[n] - key[n]) * 0.02
                 val dist = if (hov) 5.0 else if (r.on) abs(r.radius) else 22.0 / max(e.holeR.toDouble() * 4.2, 0.12)
                 val tNear = (14.0 / (dist + 8)).coerceIn(0.15, 1.3)
-                val tDrone = when { other -> 0.10; inside || out_ -> 0.16; ring -> 0.22; dr.on -> 0.07; hov -> 0.30 * (1 - smooth(13.0, 16.0, h.age)) + 0.05; c.on -> 0.20; else -> 0.42 * (0.7 + 0.5 * tNear) }
-                val tGas = if (other || inside || ring || out_ || dr.on) 0.02 else if (hov) 0.05 * h.gas else 0.75 * tNear * (1 + 1.4 * e.feeder.out.flare) * e.look.gas.coerceIn(0.2, 1.5)
+                val tDrone = when { deepOn -> 0.0; other -> 0.10; inside || out_ -> 0.16; ring -> 0.22; dr.on -> 0.07; hov -> 0.30 * (1 - smooth(13.0, 16.0, h.age)) + 0.05; c.on -> 0.20; else -> 0.42 * (0.7 + 0.5 * tNear) }
+                val tGas = if (deepOn) 0.0 else if (other || inside || ring || out_ || dr.on) 0.02 else if (hov) 0.05 * h.gas else 0.75 * tNear * (1 + 1.4 * e.feeder.out.flare) * e.look.gas.coerceIn(0.2, 1.5)
                 val tTear = e.feeder.out.tearing.toDouble()
-                val tFall = if (r.leg == Flight.Leg.FALL) 0.05 + 0.24 * r.depth else if (inside) 0.10 else if (out_) 0.20 else if (h.phase == Hover.Phase.DOWN) 0.12 else 0.0
+                val tFall = if (r.leg == Flight.Leg.FALL) 0.05 + 0.24 * r.depth else if (inside) 0.10 else if (out_) 0.20 else if (h.phase == Hover.Phase.DOWN) 0.12 else if (deepOn) 0.16 * dd.falling else 0.0
                 fallSign = if (out_) -1.4 else 1.0
                 val tPad = if (other) (if (r.arrived) 0.55 else 0.40) else if (out_) 0.10 + 0.25 * (r.along - 3).coerceIn(0.0, 1.0) else if (dr.on) (if (dr.side == 1) 0.50 else 0.07 + 0.33 * dr.near * dr.near) else if (hov) 0.30 * smooth(4.0, 9.0, h.age) * (1 - smooth(12.5, 14.6, h.age)) + 0.6 * h.white else 0.0
                 val tBowl = if (ring) 0.10 + 0.22 * (1 - abs(r.radius) / 0.5).coerceIn(0.0, 1.0) else if (r.leg == Flight.Leg.THROUGH) 0.08 * exp(r.radius) else 0.0
@@ -144,6 +153,31 @@ class Sound(private val engine: Engine) {
                         tickEnv *= 1 - 0.0011 - 0.00002 * tickF; val run = min(1.0, tickF / 34)
                         val v = sin(t * 2 * PI * (2350 + 500 * run)) * tickEnv * tickG * (0.22 - 0.10 * run); pl += v; pr += v * 0.8
                     }
+                    // --- the real one
+                    real += ((if (deepOn) 1.0 else 0.0) - real) * 0.0003; gone += ((if (silent) 1.0 else 0.0) - gone) * 0.004
+                    if (real > 0.0005) {
+                        engG += (tEng - engG) * 0.0012; strain += (tStrain - strain) * 0.00008; lung += (tLung - lung) * 0.0006; lungG += (tLungG - lungG) * (if (tLungG < lungG) 0.0006 else 0.00006); deepG += (tDeep - deepG) * (if (tDeep < deepG) (if (st.on) 0.003 else 0.0003) else if (st.on) 0.0002 else 0.00004); beatG += (tBeat - beatG) * 0.0002; pan += (tPan - pan) * 0.0004
+                        var q = 0.0
+                        if (engG > 0.0005) {
+                            // a big machine somewhere behind you, working harder and harder; it sags as it dies
+                            val f0 = 48.0 * (0.72 + 0.28 * engG) * (1 + 0.16 * strain)
+                            for (n in 0 until 6) { eng[n] += f0 * ENGINE[n] / RATE; if (eng[n] > 1) eng[n] -= 1.0; q += sin(eng[n] * 2 * PI) * ENGLOUD[n] * (1 + (if (n > 2) 1.3 * strain else 0.0)) }
+                            q = tanh(q * (1 + 0.9 * strain)) * engG * (0.20 + 0.10 * strain) * (1 + 0.10 * strain * sin(t * 2 * PI * 7.3)) + jetB.next(b) * engG * (0.03 + 0.05 * strain)
+                        }
+                        // the note of the black hole in the Perseus galaxies, B flat, fifty-seven octaves up from where it really is... and still too low
+                        for (n in 0 until 4) { deep[n] += DEEP[n] / RATE; if (deep[n] > 1) deep[n] -= 1.0; q += sin(deep[n] * 2 * PI) * DEEPLOUD[n] * deepG * (0.75 + 0.25 * sin(t * (0.05 + 0.031 * n) * 2 * PI)) }
+                        // your own breath, inside the helmet
+                        val air_ = a * 0.6 + b * 0.4; val inn = max(-lung - 0.12, 0.0); val ex = max(lung - 0.08, 0.0)
+                        val br = (lungIn.next(air_) * inn.pow(1.4) * 1.9 + lungOut.next(air_) * ex.pow(1.2) * 2.8) * lungG
+                        // and your heart
+                        beatT += 1.0 / RATE; var hb = 0.0
+                        if (beatT < 0.7) { val t2 = beatT - 0.17; hb = sin(2 * PI * (46 * beatT + 1.1 * (1 - exp(-beatT * 38)))) * exp(-beatT * 17) + sin(4 * PI * 46 * beatT) * 0.35 * exp(-beatT * 26); if (t2 > 0) hb += 0.72 * (sin(2 * PI * (56 * t2 + 0.9 * (1 - exp(-t2 * 40)))) * exp(-t2 * 20) + sin(4 * PI * 56 * t2) * 0.35 * exp(-t2 * 30)) }
+                        // a word from home: two soft notes, higher each time, because everything from out there comes in blue
+                        wordT += 1.0 / RATE; var wd = 0.0
+                        if (wordT < 2.5) { wd = sin(wordT * 2 * PI * wordF) * exp(-wordT * 3.2) * min(wordT * 90, 1.0); val u = wordT - 0.16; if (u > 0) wd += sin(u * 2 * PI * wordF * 1.4983) * exp(-u * 3.0) * min(u * 90, 1.0) * 0.8 }
+                        val k2 = real * (1 - gone); pl += (q * (1 - 0.75 * pan) + br * 1.05 + hb * beatG * 1.15 + wd * 0.085) * k2; pr += (q * (1 + 0.75 * pan) + br * 0.95 + hb * beatG * 1.15 + wd * 0.07) * k2
+                        if (gone > 0.02) { sh *= 1 - gone; for (n in 0 until 4) damp[n] *= 1 - gone * 0.002 }
+                    }
                     if (white > 0.001) { pl += a * white * 0.5; pr += b * white * 0.5 }
                     // --- single events
                     var hv = 0.0
@@ -188,6 +222,10 @@ class Sound(private val engine: Engine) {
             chord(65.41, 0, 7, 12, 15, 19, 20, 24, 27, 31, 36),      // C minor, embers
             chord(82.41, 0, 7, 14, 17, 19, 24, 26, 31, 33, 38),      // E suspended, open air
         )
+        private val ENGINE = doubleArrayOf(1.0, 1.007, 2.0, 2.995, 4.02, 6.03)
+        private val ENGLOUD = doubleArrayOf(0.55, 0.45, 0.50, 0.26, 0.20, 0.10)
+        private val DEEP = doubleArrayOf(29.135, 58.41, 87.41, 116.9)
+        private val DEEPLOUD = doubleArrayOf(0.34, 0.26, 0.10, 0.07)
         private val BOWL = doubleArrayOf(311.13, 467.2, 836.0, 1177.5, 1571.0)
     }
 }

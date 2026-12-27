@@ -18,7 +18,15 @@ class Programs(private val src: ShaderSource) {
 
     private fun make(name: String): Program {
         fun q(frag: String, defs: String = "", ext: String = "") = Program(name, Gl.QUAD_VS, src.build(frag, defs, ext))
-        return when (name) {
+        // the quick way of following light comes in three steps: a few rays, a check, and the picture (Lattice.kt)
+        val step = when { name.endsWith(":n") -> "#define NODES\n"; name.endsWith(":c") -> "#define CHECK\n"; else -> "#define GASMAP\n" }
+        return when (name.substringBefore(':')) {
+            "cast" -> q("cast.frag", step)
+            "castRoom" -> q("cast.frag", step + "#define ROOM\n")
+            "castWorlds" -> q("cast.frag", step + "#define WORLDS\n")
+            "castin" -> q("castin.frag", step)
+            "castpair" -> q("castpair.frag", step)
+            "castpairRoom" -> q("castpair.frag", step + "#define ROOM\n")
             "trace" -> q("trace.frag")
             "traceRoom" -> q("trace.frag", "#define ROOM\n")
             "traceWorlds" -> q("trace.frag", "#define WORLDS\n")

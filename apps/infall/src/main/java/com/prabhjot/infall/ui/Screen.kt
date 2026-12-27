@@ -109,6 +109,7 @@ import com.prabhjot.core.ui.Motion
 import com.prabhjot.core.ui.springPress
 import com.prabhjot.core.update.UpdateBanner
 import com.prabhjot.infall.R
+import com.prabhjot.infall.engine.Descent
 import com.prabhjot.infall.engine.Morsel
 import com.prabhjot.infall.engine.Place
 import com.prabhjot.infall.engine.Shapes
@@ -141,11 +142,21 @@ interface Host {
     fun film(on: Boolean)
     fun watch(share: Boolean)
     fun stepThrough()
+    /** The one meant to frighten: asks first, then goes. */
+    fun ask()
+    fun deep()
+    fun turnBack(on: Boolean)
+    /** Room: 0 the usual size, 1 Earth, 2 Neptune. */
+    fun trueSize(what: Int)
+    fun wallpaper()
     /** Ends whatever is going on and puts you back outside. */
     fun leave()
     fun eatRoom(on: Boolean)
     fun tick(s: Float = 0.5f)
     fun setHdr(on: Boolean)
+    /** Times the old way of drawing against the new one, here and now. */
+    fun race()
+    fun oldWay(on: Boolean)
     fun askCamera()
     fun save()
 }
@@ -175,6 +186,7 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
     BackHandler(ui.eating) { host.eatRoom(false); wake() }
     BackHandler(ui.ahead != null && ui.place == Place.SPACE) { host.today(); wake() }
     BackHandler(ui.busy) { host.leave(); wake() }
+    BackHandler(ui.asking) { ui.asking = false; wake() }
     BackHandler(ui.filming != null) { host.film(false); wake() }
     BackHandler(ui.saved != null) { ui.saved = null; wake() }
     BackHandler(ui.labels) { ui.labels = false; wake() }
@@ -214,7 +226,9 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
             },
         )
 
-        if (ui.bare) return@Box
+        if (ui.bare) { if (ui.deep && ui.words) Deep(host); return@Box }
+        // nothing else on the screen while you're down there
+        if (ui.deep) { Deep(host); ui.problem?.let { Problem(it) }; return@Box }
         if (ui.labels && !ui.busy) Labels(host)
         ui.ghost?.let { Ghost(it) }
 
@@ -224,7 +238,7 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
                 val calm = shown && !ui.busy && !ui.labels && !ui.tune && !ui.tray
                 Box(Modifier.animateContentSize(Motion.smooth()).heightIn(max = if (calm) Dp.Unspecified else 0.dp).clipToBounds()) { UpdateBanner("infall") }
                 AnimatedVisibility((shown || ui.labels || ui.busy || ui.filming != null) && !ui.tune, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
-                if (ui.panel) Performance(ui)
+                if (ui.panel) Performance(host)
                 AnimatedVisibility(ui.riding, enter = fadeIn(tween(900)), exit = fadeOut(tween(300))) { Route(ui) }
                 AnimatedVisibility(ui.hovering, enter = fadeIn(tween(900)), exit = fadeOut(tween(300))) { Clocks(ui) }
                 Status(host)
@@ -244,6 +258,7 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
             }
             AnimatedVisibility(ui.tune, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(Motion.smooth()) { it } + fadeIn(Motion.smooth()), exit = slideOutVertically(Motion.smooth()) { it } + fadeOut(Motion.snappy())) { Tune(host) }
         }
+        AnimatedVisibility(ui.asking, enter = fadeIn(tween(700)), exit = fadeOut(tween(300))) { Asking(host) }
         ui.problem?.let { Problem(it) }
     }
 }
@@ -314,6 +329,9 @@ private fun MainBar(host: Host, wake: () -> Unit) {
                     Action(Glyph.CRASH, "Collide", false, Modifier.weight(1f)) { wake(); host.tick(1f); host.collide() }
                 }
             }
+            AnimatedVisibility(!ui.tray && (ui.place != Place.ROOM || ui.roomReady), enter = fadeIn(Motion.smooth()) + expandVertically(Motion.smooth()), exit = fadeOut(Motion.snappy()) + shrinkVertically(Motion.smooth())) {
+                Action(Glyph.DEEP, if (ui.place == Place.ROOM) "Don\u2019t look away" else "Face the real one", false, Modifier.fillMaxWidth()) { wake(); host.tick(0.4f); host.ask() }
+            }
         }
     }
 }
@@ -345,6 +363,100 @@ private fun Action(g: Glyph, label: String, strong: Boolean, modifier: Modifier 
         val c = if (strong) scheme.onPrimary else Color.White
         if (!tight()) GlyphIcon(g, c, 22.dp); Text(label, color = c, style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
     }
+}
+
+// ---------------------------------------------------------------------------------------- the real one
+
+private val Home_ = Color(0xFFBFD3FF)
+
+/** It says what it is before it starts, and how to get out. */
+@Composable
+private fun Asking(host: Host) = Box(Modifier.fillMaxSize().background(Color(0xF2000000)).clickable(remember { MutableInteractionSource() }, null) { }.safeDrawingPadding(), contentAlignment = Alignment.Center) {
+    Column(Modifier.widthIn(max = 520.dp).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        val room = host.ui.place == Place.ROOM
+        Text(if (room) "Don\u2019t look away" else "The real one", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+        val body = MaterialTheme.typography.bodyLarge; val soft = Color(0xE6FFFFFF)
+        if (room) {
+            Text("A hole in your room with no light round it. It only moves when you aren\u2019t looking.", style = body, color = soft)
+            Text("It\u2019s made to frighten you, and it\u2019s made up. The picture goes black for a moment now and then. Nothing flashes.", style = body, color = soft)
+            Text("Stand up, wear headphones, turn the lights low. Mind the furniture.", style = body, color = soft)
+        } else {
+            Text("No glowing gas. No music. A black hole that isn\u2019t eating looks like nothing at all, and you\u2019re going to it.", style = body, color = soft)
+            Text("It\u2019s made to frighten you. Nothing jumps out and nothing flashes. It takes about five minutes.", style = body, color = soft)
+            Text("Dark room, headphones, phone in both hands. Turn around and you\u2019ll see what\u2019s behind you.", style = body, color = soft)
+        }
+        Text("Leave is always at the top, and Back works at any moment.", style = body, color = soft)
+        Spacer(Modifier.height(4.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Action(Glyph.CLOSE, "Not now", false) { host.tick(); host.ui.asking = false }
+            Action(Glyph.DEEP, "Go", true) { host.deep() }
+        }
+    }
+}
+
+@Composable
+private fun Deep(host: Host) {
+    val ui = host.ui; val scheme = MaterialTheme.typography
+    // breath on the inside of the glass
+    Canvas(Modifier.fillMaxSize()) {
+        val f = ui.fog; if (f < 0.01f) return@Canvas
+        val r = size.maxDimension * 0.42f
+        for (x in listOf(0.12f, 0.88f)) { val c = Offset(size.width * x, size.height * 1.02f); drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.115f * f), Color.White.copy(alpha = 0.05f * f), Color.Transparent), c, r), r, c) }
+    }
+    if (ui.scale > 0.01f && ui.holeR > 0f) Beside(ui)
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            if (!ui.bare) Box(Modifier.fillMaxWidth()) { Text("Leave", style = scheme.titleMedium, color = Color(0xB3FFFFFF), modifier = Modifier.align(Alignment.CenterStart).clip(pill).border(1.dp, Color(0x33FFFFFF), pill).clickable { host.tick(0.6f); host.leave() }.padding(horizontal = 20.dp, vertical = 12.dp)) }
+            AnimatedVisibility(ui.clocks && ui.left == null, enter = fadeIn(tween(1500)), exit = fadeOut(tween(200))) {
+                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("You", style = scheme.titleSmall, color = Color(0x99FFFFFF)); Text(ui.myClock, style = scheme.titleLarge.copy(fontFeatureSettings = "tnum"), color = Color.White) }
+                    Column(Modifier.widthIn(min = 170.dp), horizontalAlignment = Alignment.CenterHorizontally) { Text("Home", style = scheme.titleSmall, color = Color(0x99FFFFFF)); Text(ui.homeClock, style = scheme.titleLarge.copy(fontFeatureSettings = "tnum"), color = Home_) }
+                }
+            }
+            AnimatedVisibility(ui.left != null, enter = fadeIn(tween(1600)), exit = fadeOut(tween(60))) {
+                var words by remember { mutableStateOf("") }; ui.left?.let { words = it }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Time left", style = scheme.titleMedium, color = Color(0x99FFFFFF)); Text(words, style = (if (ui.lastSeconds) scheme.displayLarge else scheme.headlineLarge).copy(fontFeatureSettings = "tnum"), color = Color.White, maxLines = 1, softWrap = false, textAlign = TextAlign.Center) }
+            }
+            AnimatedContent(ui.word to ui.sent, transitionSpec = { fadeIn(tween(900, 200)) togetherWith fadeOut(tween(500)) }, label = "home") { (w, s) ->
+                if (w != 0) Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Home, ${s.replaceFirstChar { it.lowercase() }}", style = scheme.titleSmall, color = Home_.copy(alpha = 0.7f))
+                    Text(stringResource(w), style = scheme.headlineSmall, color = Home_, textAlign = TextAlign.Center)
+                } else Spacer(Modifier.size(1.dp))
+            }
+        }
+        Column(Modifier.align(Alignment.BottomCenter).widthIn(max = 560.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            AnimatedContent(ui.caption, transitionSpec = { fadeIn(tween(1100, 300)) togetherWith fadeOut(tween(700)) }, label = "words") { c ->
+                if (c != 0) Text(stringResource(c), style = scheme.headlineSmall, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().drawBehind { drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color(0x99000000), Color.Transparent)), Offset(-60f, -70f), Size(size.width + 120f, size.height + 140f)) }.padding(horizontal = 6.dp)) else Spacer(Modifier.size(1.dp))
+            }
+            AnimatedVisibility(ui.canTurn && !ui.bare, enter = fadeIn(tween(2200)), exit = fadeOut(tween(120))) {
+                var down by remember { mutableStateOf(false) }; val swell by animateFloatAsState(if (down) 1.05f else 1f, Motion.snappy(), label = "press")
+                DisposableEffect(Unit) { onDispose { if (down) host.turnBack(false) } }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Turn back", style = scheme.titleLarge, color = if (down) Color.Black else Color.White, textAlign = TextAlign.Center,
+                        modifier = Modifier.graphicsLayer { scaleX = swell; scaleY = swell }.widthIn(min = 230.dp).clip(pill).background(if (down) Color(0xE6FFFFFF) else Color(0x26FFFFFF)).border(1.dp, Color(0x40FFFFFF), pill)
+                            .semantics { contentDescription = "Turn back"; role = Role.Button; onClick { down = !down; host.turnBack(down); true } }
+                            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); down = true; host.turnBack(true); try { do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed }) } finally { down = false; host.turnBack(false) } } }
+                            .padding(horizontal = 34.dp, vertical = 20.dp),
+                    )
+                    Text(ui.needs, style = scheme.titleMedium.copy(fontFeatureSettings = "tnum"), color = if (ui.trapped) Color.White else Color(0xB3FFFFFF), textAlign = TextAlign.Center)
+                }
+            }
+            AnimatedVisibility(ui.over && !ui.bare, enter = fadeIn(tween(2600)), exit = fadeOut(tween(300))) { Action(Glyph.HOME, "Go home", true) { host.tick(1f); host.leave() } }
+        }
+    }
+}
+
+/** The Solar System, and how far our farthest machine has got, drawn beside the hole at the right size. */
+@Composable
+private fun Beside(ui: UiState) = Canvas(Modifier.fillMaxSize()) {
+    val r = ui.holeR * size.height; val m = r / 5.1f; val a = ui.scale
+    val c = Offset(ui.holeX * size.width + r * 1.18f, ui.holeY * size.height + r * 1.10f)
+    val sun = (30.07 / Descent.AU).toFloat() * m; val far = (170.0 / Descent.AU).toFloat() * m
+    val q = maxOf(far * 1.5f, 20.dp.toPx()); val t = 1.2.dp.toPx(); val dim = Color.White.copy(alpha = 0.55f * a)
+    for (k in 0 until 4) { val d = when (k) { 0 -> Offset(1f, 0f); 1 -> Offset(-1f, 0f); 2 -> Offset(0f, 1f); else -> Offset(0f, -1f) }; drawLine(dim, c + d * q, c + d * (q + 9.dp.toPx()), t) }
+    drawCircle(Ember.copy(alpha = a), maxOf(sun, 0.75f), c)
+    if (ui.ring > 0.01f) drawCircle(Color.White.copy(alpha = 0.9f * a * ui.ring), far, c, style = Stroke(t))
 }
 
 // ---------------------------------------------------------------------------------------- the ride
@@ -493,7 +605,8 @@ private fun Status(host: Host) {
 private fun Tray(host: Host, drawn: State<Map<Morsel, ImageBitmap>>, wake: () -> Unit) {
     val pics by drawn
     Column(Modifier.clip(RoundedCornerShape(28.dp)).background(Deep).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(28.dp)).padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Flick something up at it, or tap to drop it in", style = MaterialTheme.typography.bodyMedium, color = Color(0xCCFFFFFF), modifier = Modifier.padding(horizontal = 16.dp))
+        Text("Flick something up at it, or tap to drop it in", style = MaterialTheme.typography.bodyMedium, color = Color(0xCCFFFFFF), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp))
+        if (host.ui.ledger.isNotEmpty()) Text(host.ui.ledger, style = MaterialTheme.typography.bodyMedium, color = Ember, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(Morsel.entries.toList()) { m ->
                 var root by remember { mutableStateOf(Offset.Zero) }
@@ -561,16 +674,23 @@ private fun Tune(host: Host) {
         Dial(host, "Pace of time", "${"%.1f".format(c.pace / 14)}×", "How fast everything orbits", ((c.pace - 2) / 38).toFloat()) { c.pace = 2.0 + it * 38 }
         if (ui.place == Place.ROOM) {
             Dial(host, "Size in the room", "${"%.0f".format(c.massScale * 21)} cm across", "The dark part. Pinch does the same", ((c.massScale - 0.35) / 2.65).toFloat()) { c.massScale = 0.35 + it * 2.65 }
+            Text("True sizes", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Chip("Earth") { host.trueSize(1) }; Chip("Neptune") { host.trueSize(2) }; Chip("As it was") { host.trueSize(0) } }
+            Text("What each would be if you squeezed it until light couldn\u2019t leave", style = MaterialTheme.typography.bodyMedium, color = Color(0xB3FFFFFF))
             Dial(host, "Room light", "${(c.dim * 100).roundToInt()}%", "Darker rooms show its glow on the walls", ((c.dim - 0.1) / 0.9).toFloat()) { c.dim = 0.1 + it * 0.9 }
         }
         Toggle("Sound", "Made live from what's happening", c.sound) { host.tick(); c.sound = it; touch() }
         Toggle("Vibration", null, c.haptics) { c.haptics = it; host.tick(); touch() }
         if (ui.hdrPossible) Toggle("Brighter than white", "Lets the disc use the screen's full brightness", ui.hdr) { host.tick(); host.setHdr(it); touch() }
-        Toggle("Show performance", "Frames per second, ray detail and temperature", ui.panel) { host.tick(); ui.panel = it; touch() }
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { host.tick(); host.wallpaper() }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text("Use it as your wallpaper", style = MaterialTheme.typography.titleSmall); Text("It comes a little closer every day", style = MaterialTheme.typography.bodyMedium, color = Color(0xB3FFFFFF)) }
+            GlyphIcon(Glyph.WINDOW, Color(0xCCFFFFFF), 24.dp)
+        }
+        Toggle("Show performance", "How fast it runs, and the old way against the new", ui.panel) { host.tick(); ui.panel = it; touch() }
         Text("Picture detail", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Auto" to null, "Cooler" to 0.40f, "Sharp" to 0.74f, "Full" to 1f).forEach { (n, v) -> Chip(n, ui.detail == v) { host.tick(); ui.detail = v; touch() } } }
         Text(
-            "Light paths: Kerr's equations, solved for every pixel.\nSky: NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. Stars: HYG database by David Nash, CC BY-SA 4.0.\nInside: the paths you fall along are real solutions, both horizons, the ring and the way out included. Most physicists expect a real hole to be wrecked in there, so nobody could make the trip. What the other universes look like is made up.\nBend time: the clocks are exact. The picture of the sky is magnified and dimmed so you can look at it.\nCollide: the spiral and the ringing follow Einstein's equations. The light is bent by both holes, close to right until the last turn. The ripples are drawn many billions of times too strong.\nDoorway: a wormhole from Einstein's equations, with its light paths worked out exactly. Holding one open would take a kind of matter nobody has ever found. The places behind it are made up.",
+            "Light paths: Kerr's equations, solved for every pixel.\nSky: NASA/Goddard Space Flight Center Scientific Visualization Studio, Gaia DR2: ESA/Gaia/DPAC. Stars: HYG database by David Nash, CC BY-SA 4.0.\nInside: the paths you fall along are real solutions, both horizons, the ring and the way out included. Most physicists expect a real hole to be wrecked in there, so nobody could make the trip. What the other universes look like is made up.\nBend time: the clocks are exact. The picture of the sky is magnified and dimmed so you can look at it.\nCollide: the spiral and the ringing follow Einstein's equations. The light is bent by both holes, close to right until the last turn. The ripples are drawn many billions of times too strong.\nThe real one: the picture, the speeds and the time left are what Einstein's equations give for forty billion Suns. The engine and the voices are made up, and the film runs faster than life until the last ten seconds. The low note is B flat, the note of the sound waves round the black hole in the Perseus galaxies, raised many octaves.\nDon't look away: made up from start to end.\nDoorway: a wormhole from Einstein's equations, with its light paths worked out exactly. Holding one open would take a kind of matter nobody has ever found. The places behind it are made up.",
             style = MaterialTheme.typography.bodySmall, color = Color(0x99FFFFFF), modifier = Modifier.padding(top = 14.dp, bottom = 6.dp),
         )
     }
@@ -602,8 +722,35 @@ private fun Chip(label: String, on: Boolean = false, onClick: () -> Unit) {
 
 // ---------------------------------------------------------------------------------------- reading
 
+/** How fast it runs, in words you can compare: now, and the old way against the new one. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Performance(ui: UiState) = Text(ui.numbers, style = MaterialTheme.typography.bodySmall, color = Color.White, modifier = Modifier.padding(horizontal = 14.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xB3000000)).padding(horizontal = 12.dp, vertical = 8.dp).semantics { contentDescription = "Performance" })
+private fun Performance(host: Host) {
+    val ui = host.ui; val num = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum")
+    Column(
+        Modifier.padding(horizontal = 14.dp).widthIn(max = 460.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xD90B0D12)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(24.dp)).padding(horizontal = 18.dp, vertical = 12.dp).semantics { contentDescription = "Performance" },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("${ui.fps} fps", style = num, color = Color.White, maxLines = 1)
+            Text(ui.frameMs, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = Ember, maxLines = 1)
+        }
+        Text(ui.rays, style = MaterialTheme.typography.bodyMedium, color = Color(0xE6FFFFFF))
+        for (l in ui.laps) Column(Modifier.padding(top = 4.dp)) {
+            Text(l.where, style = MaterialTheme.typography.titleSmall, color = Color(0xCCFFFFFF))
+            Text("Bending light: ${ms(l.lightOld)} before, ${ms(l.lightNew)} now", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            Text("Whole frame: ${ms(l.frameOld)} before, ${ms(l.frameNew)} now", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            if (!ui.doorway) {
+                Chip(if (ui.racing) "Timing" else "Time old and new", ui.racing) { host.race() }
+                Chip("Old way", ui.oldWay) { host.oldWay(!ui.oldWay) }
+            }
+        }
+        if (!ui.busy) Text(ui.numbers, style = MaterialTheme.typography.bodySmall, color = Color(0x99FFFFFF), modifier = Modifier.padding(top = 2.dp))
+    }
+}
+private fun ms(x: Double) = if (x < 9.95) "%.1f ms".format(x) else "%.0f ms".format(x)
 
 private class Mark(val along: Float, val across: Float, val title: String, val text: String)
 private val marks = listOf(
