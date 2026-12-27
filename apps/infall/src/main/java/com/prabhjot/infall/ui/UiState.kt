@@ -22,7 +22,25 @@ class UiState(val controls: Controls) {
     var filming by mutableStateOf<String?>(null)
     var saved by mutableStateOf<android.net.Uri?>(null)
     /** Something is going on that has controls of its own. */
-    val busy get() = riding || hovering || crashing || doorway
+    val busy get() = riding || hovering || crashing || doorway || deep
+    /** The one meant to frighten: the page that asks first, and the thing itself. */
+    var asking by mutableStateOf(false)
+    var deep by mutableStateOf(false)
+    /** It is the one in the room. */
+    var stalked by mutableStateOf(false)
+    /** What it says, what home says and when, the two clocks, the speed it takes to leave. */
+    var word by mutableIntStateOf(0)
+    var sent by mutableStateOf("")
+    var needs by mutableStateOf("")
+    var trapped by mutableStateOf(false)
+    var canTurn by mutableStateOf(false)
+    var clocks by mutableStateOf(false)
+    var left by mutableStateOf<String?>(null)
+    var lastSeconds by mutableStateOf(false)
+    var scale by mutableFloatStateOf(0f)
+    var ring by mutableFloatStateOf(0f)
+    var fog by mutableFloatStateOf(0f)
+    var over by mutableStateOf(false)
     /** What the top line says while it is. */
     var stage by mutableStateOf("")
     var arrived by mutableStateOf(false)
@@ -62,6 +80,8 @@ class UiState(val controls: Controls) {
     var laps by mutableStateOf<List<com.prabhjot.infall.engine.Lap>>(emptyList())
     var oldWay by mutableStateOf(false)
     var ghost by mutableStateOf<GhostState?>(null)
+    /** What it has eaten so far, in words. */
+    var ledger by mutableStateOf("")
     var revision by mutableIntStateOf(0)
     var viewW by mutableIntStateOf(1)
     var viewH by mutableIntStateOf(1)
@@ -75,4 +95,6 @@ class UiState(val controls: Controls) {
     var stayAwake = false
     /** Picture only, no controls (recording). */
     var bare = false
+    /** But with the words, where there is a story to follow. */
+    var words = false
 }

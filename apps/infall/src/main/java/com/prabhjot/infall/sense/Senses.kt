@@ -22,6 +22,8 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import android.util.Log
 import com.prabhjot.infall.engine.Engine
+import com.prabhjot.infall.engine.M3
+import com.prabhjot.infall.engine.V3
 import com.prabhjot.infall.engine.TAG
 import java.util.concurrent.Executor
 import kotlin.math.PI
@@ -46,6 +48,24 @@ class Tilt(context: Context, private val engine: Engine) : SensorEventListener {
             engine.tiltX = gx; engine.tiltY = gy
         }
         t = e.timestamp
+    }
+}
+
+/** Which way the phone points, so that turning round with it turns your head. Only while something needs it. */
+class Head(context: Context, private val tell: (M3?) -> Unit) : SensorEventListener {
+    private val sensors = context.getSystemService(SensorManager::class.java)
+    private val m = FloatArray(9)
+    @Volatile var rotation = 0
+    private var on = false
+    fun start() { if (!on) sensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)?.let { on = sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) } }
+    fun stop() { if (on) sensors.unregisterListener(this); on = false; tell(null) }
+    override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
+    override fun onSensorChanged(e: SensorEvent) {
+        SensorManager.getRotationMatrixFromVector(m, e.values)
+        fun ax(i: Int) = V3(m[i].toDouble(), m[3 + i].toDouble(), m[6 + i].toDouble())
+        val x = ax(0); val y = ax(1); if (abs(x.len - 1) > 0.1) return
+        val (r, u) = when (rotation) { 1 -> -y to x; 2 -> -x to -y; 3 -> y to -x; else -> x to y }
+        tell(M3(r, u, ax(2)))
     }
 }
 

@@ -12,6 +12,9 @@ import kotlin.math.max
  * The gas is painted once per spot on the disc instead of again for every ray that meets it.
  */
 class Lattice(private val programs: Programs) {
+    /** Where the glowing gas comes from: the one disc, two holes' worth worked out as it goes, or there isn't any. */
+    enum class Gas { DISC, PAIR, NONE }
+
     /** False on a graphics chip that can't do this; everything then goes the old way. */
     var works = true; private set
     private var nodes: Target? = null
@@ -48,7 +51,7 @@ class Lattice(private val programs: Programs) {
         stale = true
     }
 
-    private fun gas(eye: Eye, look: Look, noise: Tex, pix: Double) {
+    private fun paint(eye: Eye, look: Look, noise: Tex, pix: Double) {
         if (gasTex == 0) makeGas()
         // rows go where the picture needs them; when that has moved too far the map is laid out again
         val k = max(pix * eye.r * 820, 0.5); val a = max(look.discIn * 0.55, 1.0); val b = look.discOut * 1.12
@@ -72,17 +75,17 @@ class Lattice(private val programs: Programs) {
      * Draws [name] into [to]. [set] gives a program the scene. [reach] says between which two places gas can be met.
      * Returns false if this phone can't, so the caller can do it the old way.
      */
-    fun draw(name: String, to: Target, eye: Eye, look: Look, noise: Tex, pair: Boolean, reach: Pair<Double, Double>, set: (Program) -> Unit): Boolean {
+    fun draw(name: String, to: Target, eye: Eye, look: Look, noise: Tex, gas: Gas, reach: Pair<Double, Double>, set: (Program) -> Unit): Boolean {
         if (!works) return false
         try {
             size(to.w, to.h)
-            if (!pair) gas(eye, look, noise, eye.pixelAngle(to.h))
+            if (gas == Gas.DISC || gasTex == 0) paint(eye, look, noise, eye.pixelAngle(to.h))
             fun ready(p: Program): Program { p.use(); set(p); p.f("uGrid", to.w.toFloat(), to.h.toFloat()); p.f("uSeen", reach.first.toFloat(), reach.second.toFloat(), STRICT, STRICT); return p }
             fun marks(p: Program) { for (i in 0..3) p.tex(N[i], nodes!!.color[i]) }
             nodes!!.bind(); ready(programs["$name:n"]); Gl.drawQuad()
             mask!!.bind(); marks(ready(programs["$name:c"])); Gl.drawQuad()
             to.bind(); val p = ready(programs[name]); marks(p); p.tex("uMask", mask!!.color[0])
-            if (!pair) { p.tex("uGasMap", GLES30.GL_TEXTURE_2D_ARRAY, gasTex); rows(p); p.f("uGasAge", (look.time - drawn[0]).toFloat(), (look.time - drawn[1]).toFloat(), (look.time - drawn[2]).toFloat(), (look.time - drawn[3]).toFloat()) }
+            if (gas != Gas.PAIR) { p.tex("uGasMap", GLES30.GL_TEXTURE_2D_ARRAY, gasTex); rows(p); p.f("uGasAge", (look.time - drawn[0]).toFloat(), (look.time - drawn[1]).toFloat(), (look.time - drawn[2]).toFloat(), (look.time - drawn[3]).toFloat()) }
             Gl.drawQuad()
             return true
         } catch (e: GlFailure) {

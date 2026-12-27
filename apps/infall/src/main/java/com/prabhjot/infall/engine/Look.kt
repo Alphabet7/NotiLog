@@ -30,6 +30,9 @@ class Look {
         if (kotlin.math.abs(lampAt - temp) > 40) { lamp = Planck.rgb(temp * 0.86); lampAt = temp }
     }
 
+    /** Straight to what the person chose, without easing. */
+    fun reset(c: Controls) { spin = c.spin.coerceIn(0.0, 0.995); temp = c.temp; discOut = c.disc; gas = c.gas; discIn = Kerr.isco(spin) }
+
     companion object { const val FALL_SPIN = 0.92 }
 
     fun disc(p: Program) {

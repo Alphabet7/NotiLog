@@ -46,8 +46,12 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     val ride = Flight()
     val hover = Hover()
     val crash = Crash()
+    /** The one meant to frighten. */
+    val descent = Descent()
+    /** The one in your room that only moves when you aren't looking. */
+    val stalk = Stalk()
     /** Something is going on that the usual controls would spoil. */
-    val busy get() = ride.on || hover.on || crash.on || door.on
+    val busy get() = ride.on || hover.on || crash.on || door.on || descent.on || stalk.on
     val door = Door()
     private val skies = Skies(programs)
     val eyeSpot = EyeSpot()
@@ -90,6 +94,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     var onWalkedIn: () -> Unit = {}
     /** The room's tracker gave up; the app should fall back to another one. */
     var onRoomTrouble: (RoomSource) -> Unit = {}
+    /** Wallpaper only: how far away to hold the hole. 0 = the person decides. */
+    @Volatile var backdrop = 0.0
     /** Longest time step, seconds. Slow machines take bigger steps in tests. */
     @Volatile var maxStep = 0.05
     /** When set, every frame advances by exactly this much, so a slow machine can still record smooth video. */
@@ -143,7 +149,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     fun drag(dx: Double, dy: Double) {
         if (ride.on) { ride.drag(dx, dy); return }
         if (hover.on) { hover.drag(dx, dy); return }
-        if (door.on) return
+        if (descent.on) { descent.drag(dx, dy); return }
+        if (door.on || stalk.on) return
         when (place) {
             Place.SPACE -> {
                 val now = SystemClock.elapsedRealtimeNanos(); val dt = ((now - lastDrag) / 1e9).coerceIn(0.004, 0.1); lastDrag = now
@@ -162,7 +169,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         if (ride.on) { ride.zoom(k); return }
         if (hover.on) { hover.zoom(k); return }
         if (door.on) { door.scale(k); return }
-        when (place) { Place.SPACE -> distTo = (distTo / k).coerceIn(4.5, 140.0); Place.GLASS -> glassScale = (glassScale * k).coerceIn(0.5, 2.2); Place.ROOM -> controls.massScale = (controls.massScale * k).coerceIn(0.35, 3.0) }
+        if (descent.on || stalk.on) return
+        when (place) { Place.SPACE -> distTo = (distTo / k).coerceIn(4.5, 140.0); Place.GLASS -> glassScale = (glassScale * k).coerceIn(0.5, 2.2); Place.ROOM -> controls.massScale = (controls.massScale * k).coerceIn(0.2, 4.0) }
     }
     fun turn(t: Double) { if (place == Place.SPACE) rollTo += t else twist += t }
     private var glassScale = 1.0
@@ -175,7 +183,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     /** What's left is one hole, heavier than the first: bigger from where you stand, and spinning. */
     private fun crashed() {
         val k = crash.left; crash.stop(); keep = true
-        if (place == Place.SPACE) { dist /= k; distTo = 46.0 } else { unitM *= k; if (place == Place.ROOM) controls.massScale = (controls.massScale * k).coerceIn(0.35, 3.0) }
+        if (place == Place.SPACE) { dist /= k; distTo = 46.0 } else { unitM *= k; if (place == Place.ROOM) controls.massScale = (controls.massScale * k).coerceIn(0.2, 4.0) }
         look.spin = Crash.SPIN; controls.spin = Crash.SPIN; blink = 1.0; onCrashed()
     }
     fun endCrash() { if (crash.on) { crash.stop(); fade = 1.0; keep = false; if (place == Place.SPACE) distTo = 46.0 } }
@@ -185,6 +193,11 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     fun beginRide() { if (!busy) { rideAxes = axes; ride.begin(eye, 1 / eye.projY, look.spin); feeder.clear() } }
     fun endRide() { if (ride.on) { ride.stop(); axes = rideAxes; fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 90.0; distTo = 46.0 } } }
     fun endHover() { if (hover.on) { hover.stop(); fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 60.0; distTo = 46.0 } } }
+    fun beginDescent() { if (!busy && place == Place.SPACE) { descent.begin(); feeder.clear(); keep = false; exposureAuto = 1.15 } }
+    fun endDescent() { if (descent.on) { descent.stop(); surface() } }
+    fun beginStalk() { if (!busy && place == Place.ROOM && roomFrame.fresh) { stalk.begin(); feeder.clear(); val b = roomFrame.axes.c; hole = roomFrame.pos + V3(-b.x, 0.0, -b.z).unit() * 2.4 + V3(0.0, -0.1, 0.0); nudge = V3.ZERO; twist = 0.0 } }
+    fun endStalk() { if (stalk.on) { stalk.stop(); hole = null; settled = roomFrame.tracking; fade = 1.0; keep = false; look.reset(controls) } }
+    private fun surface() { look.reset(controls); lattice.refresh(); fade = 1.0; keep = false; dist = 90.0; distTo = 46.0; roll = 0.0; rollTo = 0.35; inc = Math.toRadians(75.0); vAz = 0.0; vInc = 0.0 }
     fun today() { hover.reset(); fade = 1.0; keep = false }
     /** Opens a doorway in the room, two metres ahead. The hole waits where it is. */
     fun openDoor() { race.stop(); if (!busy && place == Place.ROOM && roomFrame.fresh) { door.begin(roomFrame.pos, roomFrame.axes.c, roomFrame.floorY); feeder.clear(); doorEpoch = roomFrame.epoch; fade = 0.6; keep = false;} }
@@ -304,11 +317,14 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         if (shownPlace != place) { shownPlace = place; keep = false; fade = 1.0; feeder.clear(); if (place == Place.ROOM) { hole = null; settled = false; panoStale = true } }
         fade = max(0.0, fade - dt / 0.9)
         intro = min(1.0, intro + dt / 4.5)
+        if (backdrop > 0) { if (intro < 0.5) { intro = 1.0; dist = backdrop * 1.25 }; distTo = backdrop }
         val source = room.takeIf { place == Place.ROOM }
         if (source != null) takeRoom(source) else { roomFrame.fresh = false; roomTracking = false }
         val inRoom = place == Place.ROOM && roomFrame.fresh
 
         look.follow(controls, dt, ride.on || hover.on, feeder.out.flare, if (hover.on || hover.aged) hover.gas else 1.0)
+        if (stalk.on) look.gas = 0.0
+        if (descent.on) { look.spin = 0.0; look.gas = 0.0 }          // a hole that has nothing left to eat
         val mt = dt * controls.pace
         look.time += mt
 
@@ -330,6 +346,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             deep = ride.inner
         } else if (hover.on) {
             if (!hover.step(eye, dt, look.spin, aspect, tiltX, tiltY)) { dist = eye.r.coerceAtLeast(20.0); distTo = 46.0; az = eye.phi; roll = 0.0; rollTo = 0.35; inc = kotlin.math.acos(eye.mu); vAz = 0.0; vInc = 0.0; fade = 1.0; keep = false; placeSpace(dt, aspect) }
+        } else if (descent.on) {
+            if (!descent.step(eye, dt, aspect, tiltX, tiltY)) { surface(); placeSpace(dt, aspect) }
         } else if (door.on) {
             if (inRoom) { picture(dt); return }
             placeSpace(dt, aspect)
@@ -363,12 +381,12 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             look.disc(p)
             p.tex("uNoise", noise); p.tex("uField", feeder.fieldTex); p.tex("uPlanck", look.planck)
             p.i("uFrame", eye.frame); p.v("uBeta", eye.beta); p.f("uWay", if (ride.on) ride.me.way.toFloat() else 1f)
-            p.f("uTame", if (hover.on) hover.tame.toFloat() else 1f)
+            p.f("uTame", if (hover.on) hover.tame.toFloat() else if (descent.on) descent.tame.toFloat() else 1f)
             if (merging) twoHoles(p)
             if (ride.on) rideLight(p)
             p.f("uCamR", eye.r.toFloat()); p.f("uCamMu", eye.mu.toFloat()); p.f("uCamPhi", eye.phi.toFloat())
             p.v("uEr", eye.er); p.v("uEth", eye.eth); p.v("uEph", eye.eph)
-            p.f("uDelta", 0.24f); p.f("uJitter", halton(frame % 32 + 1, 2).toFloat()); p.f("uSub", subX.toFloat(), subY.toFloat())
+            p.f("uDelta", if (descent.on) (0.24 * descent.stride).toFloat() else 0.24f); p.f("uJitter", halton(frame % 32 + 1, 2).toFloat()); p.f("uSub", subX.toFloat(), subY.toFloat())
             p.f("uPix", eye.pixelAngle(t.h).toFloat()); p.f("uRingGlow", ride.ringGlow.toFloat())
             if (roomTrace) { p.f("uEnvR", envR.toFloat()); p.f("uFloor", floorM().toFloat()); p.v("uUpH", axes * V3.Y); p.v("uCamPos", eye.pos) }
         }
@@ -376,11 +394,11 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             t.bind(); scene(programs[if (merging) (if (inRoom) "mergeRoom" else "merge") else if (deep) "inner" else if (ride.on) "traceWorlds" else if (roomTrace) "traceRoom" else "trace"].use()); Gl.drawQuad()
         }
         val quick = {
-            val reach = if (merging) { val g = crash.gas(look.discOut); val m = crash.m1 + crash.m2; (if (g.x > 0 || g.y > 0) 0.0 else g.z * 0.9) to 27.0 * m } else 1 / (1.05 * look.discOut) to 1 / (0.8 * look.discIn)
-            lattice.draw(if (merging) (if (inRoom) "castpairRoom" else "castpair") else if (deep) "castin" else if (ride.on) "castWorlds" else if (roomTrace) "castRoom" else "cast", t, eye, look, noise, merging, reach, scene)
+            val reach = if (merging) { val g = crash.gas(look.discOut); val m = crash.m1 + crash.m2; (if (g.x > 0 || g.y > 0) 0.0 else g.z * 0.9) to 27.0 * m } else if (descent.on) 9.0 to 0.0 else 1 / (1.05 * look.discOut) to 1 / (0.8 * look.discIn)
+            lattice.draw(if (merging) (if (inRoom) "castpairRoom" else "castpair") else if (deep) "castin" else if (ride.on) "castWorlds" else if (roomTrace) "castRoom" else "cast", t, eye, look, noise, if (merging) Lattice.Gas.PAIR else if (descent.on || (stalk.on && look.gas < 0.001)) Lattice.Gas.NONE else Lattice.Gas.DISC, reach, scene)
         }
         race.size = t.w to t.h
-        race.where = if (merging) "Collision" else if (deep) "Inside the hole" else if (ride.on) "Falling" else if (inRoom) "Your room" else if (hover.on) "At the edge" else "Ordinary view"
+        race.where = if (merging) "Collision" else if (deep) "Inside the hole" else if (ride.on) "Falling" else if (inRoom) "Your room" else if (hover.on) "At the edge" else if (descent.on) "The real one" else "Ordinary view"
         if (race.on) race.light(fromScratch) { quick() }
         else if (oldWay || !quick()) fromScratch()
 
@@ -422,7 +440,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         }
 
         // --- 5. sky, room, picture ---
-        val old_ = hover.on || (hover.aged && place == Place.SPACE && !ride.on && !crash.on)
+        val old_ = hover.on || (descent.on && descent.aged) || (hover.aged && place == Place.SPACE && !ride.on && !crash.on && !descent.on)
         if (old_) paintGalaxy()
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0); GLES30.glViewport(0, 0, w, h)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)      // tells phone GPUs not to reload the last picture
@@ -433,14 +451,16 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         c.m3("uSkyRot", (if (hover.on) hover.sky(skyRot.t(), eye) else skyRot.t()).gl())
         if (old_) agedSky(c)
         c.f("uTraceSize", t.w.toFloat(), t.h.toFloat()); c.f("uOutSize", w.toFloat(), h.toFloat()); c.f("uSub", subX.toFloat(), subY.toFloat())
-        val few = if (hover.on) hover.turn.toFloat() else 0f
+        val few = if (hover.on) hover.turn.toFloat() else if (descent.on) descent.few.toFloat() else 0f
         c.f("uStarGain", 1.25f + 0.5f * few); c.f("uMilkyGain", 2.4f + 2.6f * few); c.f("uStarSize", (h / 2400f).coerceIn(0.85f, 1.35f))
         val open_ = smooth(0.0, 0.7, intro)
         val hdr = if (hdrSurface) headroom.coerceIn(1f, 6f) else 1f
-        c.f("uExposure", (open_ * exposureAuto * (if (hdr > 1.05f) 0.85 else 1.0)).toFloat()); c.f("uBloomGain", 0.13f); c.f("uGrain", (clock % 10).toFloat()); c.f("uHdrMax", hdr); c.f("uHdrOut", if (hdrSurface) 1f else 0f)
+        c.f("uExposure", ((if (descent.on) 1.0 else open_) * exposureAuto * (if (hdr > 1.05f) 0.85 else 1.0)).toFloat()); c.f("uBloomGain", 0.13f); c.f("uGrain", (clock % 10).toFloat()); c.f("uHdrMax", hdr); c.f("uHdrOut", if (hdrSurface) 1f else 0f)
         val fl = ride.flash
         blink = max(0.0, blink - dt / 0.9)
-        if (hover.white > 0) c.f("uFlash", 3.0f, 3.2f, 3.6f, smooth(0.0, 1.0, hover.white).toFloat())
+        if (descent.on) c.f("uFlash", 0f, 0f, 0f, (1 - descent.light).toFloat())
+        else if (stalk.on) c.f("uFlash", 0f, 0f, 0f, (1 - stalk.light).toFloat())
+        else if (hover.white > 0) c.f("uFlash", 3.0f, 3.2f, 3.6f, smooth(0.0, 1.0, hover.white).toFloat())
         else if (blink > 0) c.f("uFlash", 2.6f, 2.2f, 1.7f, (0.62 * blink * blink).toFloat())
         else if (fade > 0 && fl[3] <= 0f) c.f("uFlash", 0f, 0f, 0f, smooth(0.0, 1.0, fade).toFloat()) else c.f("uFlash", fl[0], fl[1], fl[2], if (ride.on) fl[3] else 0f)
         if (ride.on) worlds(c)
@@ -630,7 +650,12 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val k = ease(9.0, dt)
         hole = hole!! + nudge * k; nudge = nudge * (1 - k)
         if (abs(twist) > 1e-4) { val v = (hole!! - f.pos).unit(); val tw = twist * k; twist -= tw; axes = (axes * M3.rot(v, tw)).t().ortho().t() }
-        unitM += (0.020 * controls.massScale - unitM) * ease(5.0, dt)
+        if (stalk.on) {
+            val d = hole!! - f.pos; val z = -(d dot f.axes.c); val big = 5.2 * unitM / max(z, 0.05) * 0.6
+            val seen = z > 0.05 && abs((d dot f.axes.a) / z * f.p00) < 1 + big * f.p00 && abs((d dot f.axes.b) / z * f.p11) < 1 + big * f.p11
+            hole = stalk.step(dt, f.pos, -back, f.axes.a, hole!!, seen)
+        }
+        unitM += (0.020 * controls.massScale * stalk.grow - unitM) * ease(5.0, dt)
         val c = axes * ((f.pos - hole!!) / unitM)
         eye.sheet = 1
         eye.pos = if (c.len < 2.2) c.unit() * 2.2 else c
@@ -657,7 +682,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         c.m3("uToView", ax.t().gl()); c.f("uViewProj", f.p00.toFloat(), f.p11.toFloat(), f.p02.toFloat(), f.p12.toFloat()); c.m3("uNdcToTex", f.ndcToTex.gl())
         c.v("uCamPos", if (ride.on) V3.ZERO else eye.pos); c.v("uUpH", axes * V3.Y); c.m3("uToWorld", axes.t().gl()); c.f("uEnvR", envR.toFloat()); c.f("uFloor", floorM().toFloat())
         val flick = 0.93 + 0.07 * sin(clock * 6.1) * sin(clock * 2.3 + 1)
-        c.f("uRoomDim", controls.dim.toFloat()); c.f("uRoomLight", (0.95 * flick * (1 + 0.9 * feeder.out.flare) * controls.massScale.pow(0.5)).toFloat()); c.f("uRoomTemp", (look.temp * 0.72).toFloat())
+        c.f("uRoomDim", (controls.dim * (1 - 0.88 * stalk.dark)).toFloat()); c.f("uRoomLight", (min(1.0, look.gas * 2.5) * 0.95 * flick * (1 + 0.9 * feeder.out.flare) * controls.massScale.pow(0.5)).toFloat()); c.f("uRoomTemp", (look.temp * 0.72).toFloat())
         c.f("uDevour", dv.toFloat()); c.f("uHdrRoom", if (hdrSurface) headroom.coerceIn(1f, 6f) else 1f)
         val dt = depthTex
         depthMix = if (dt != null && f.depth != null && f.tracking) min(depthMix + 0.03, 1.0) else max(depthMix - 0.05, 0.0)
@@ -804,6 +829,10 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     }
     private fun agedSky(c: Program) {
         c.tex("uGalaxy", galaxy ?: noise)
+        if (descent.on) {
+            c.f("uAge", descent.home.toFloat()); c.f("uFlow", descent.flow.toFloat()); c.f("uPop", (descent.pop % 4000).toFloat()); c.f("uFew", descent.few.toFloat())
+            c.v("uM31", Hover.M31); c.v("uM31Pole", Hover.M31_POLE); c.f("uM31Size", 0f); return
+        }
         c.f("uAge", hover.age.toFloat()); c.f("uFlow", hover.flow.toFloat()); c.f("uPop", (hover.pop % 4000).toFloat()); c.f("uFew", if (hover.on) hover.turn.toFloat() else 0f)
         c.v("uM31", Hover.M31); c.v("uM31Pole", Hover.M31_POLE); c.f("uM31Size", hover.m31.toFloat())
     }

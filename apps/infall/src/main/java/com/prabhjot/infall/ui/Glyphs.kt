@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-enum class Glyph { SPACE, WINDOW, ROOM, FEED, FALL, TUNE, LABELS, CLOSE, HOME, EAT, HOVER, CRASH, BURN, AROUND, SINK, RISE, AGAIN, DOOR, FILM, STOP, PLAY, SHARE }
+enum class Glyph { SPACE, WINDOW, ROOM, FEED, FALL, TUNE, LABELS, CLOSE, HOME, EAT, HOVER, CRASH, BURN, AROUND, SINK, RISE, AGAIN, DOOR, FILM, STOP, PLAY, SHARE, DEEP }
 
 /** The app's own small icon set, drawn as strokes so it matches the thin light of the scene. */
 @Composable
@@ -48,6 +48,7 @@ fun GlyphIcon(g: Glyph, tint: Color, size: Dp = 24.dp, modifier: Modifier = Modi
         Glyph.STOP -> { hole(9f); drawRoundRect(Color(0xFFFF5A4A), o(8.2f, 8.2f), Size(7.6f * u, 7.6f * u), CornerRadius(1.6f * u)) }
         Glyph.PLAY -> { val p = Path().apply { moveTo(7 * u, 4 * u); lineTo(19.5f * u, 12 * u); lineTo(7 * u, 20 * u); close() }; drawPath(p, tint, style = s) }
         Glyph.SHARE -> { drawCircle(tint, 2.7f * u, o(6f, 12f), style = s); drawCircle(tint, 2.7f * u, o(17.6f, 5.6f), style = s); drawCircle(tint, 2.7f * u, o(17.6f, 18.4f), style = s); line(8.5f, 10.7f, 15.2f, 6.9f); line(8.5f, 13.3f, 15.2f, 17.1f) }
+        Glyph.DEEP -> { drawCircle(tint, 8.6f * u, o(12f, 12f), style = Stroke(1.1f * u)); drawCircle(Color.Black, 6.2f * u, o(12f, 12f)); drawCircle(tint, 1.1f * u, o(12f, 12f)) }
         Glyph.EAT -> { val p = Path().apply { moveTo(20.5f * u, 9 * u); cubicTo(19 * u, 4.8f * u, 15.4f * u, 2.8f * u, 12 * u, 2.8f * u); cubicTo(6.8f * u, 2.8f * u, 2.8f * u, 7 * u, 2.8f * u, 12 * u); cubicTo(2.8f * u, 17 * u, 6.8f * u, 21.2f * u, 12 * u, 21.2f * u); cubicTo(15.4f * u, 21.2f * u, 19 * u, 19.2f * u, 20.5f * u, 15 * u); lineTo(12 * u, 12 * u); close() }; drawPath(p, tint, style = s) }
     }
 }

@@ -42,7 +42,7 @@ vec3 fewStars(vec3 g, vec3 gx, vec3 gy, float N, float seed) {
 }
 
 vec3 agedSky(vec3 g, vec3 gx, vec3 gy, float shift, float pixArea) {
-    float foot = max(length(gx), length(gy)), s = clamp(sqrt(shift) * 1.25, 0.7, 1.9); shift = s;
+    float foot = max(length(gx), length(gy)), s = mix(clamp(shift, 0.0, 2.8), clamp(sqrt(shift) * 1.25, 0.7, 1.9), uFew); shift = s;
     float meet = smoothstep(9.30, 9.72, uAge), after = smoothstep(9.62, 9.95, uAge);        // Andromeda: near, and merged
     float old = smoothstep(10.2, 13.6, uAge), dark = smoothstep(13.3, 14.4, uAge);
     // stars stream past in three currents, each star keeping its own
@@ -72,7 +72,7 @@ vec3 agedSky(vec3 g, vec3 gx, vec3 gy, float shift, float pixArea) {
     glow += vec3(0.42, 0.60, 1.10) * burst * knot * (ml * 10.0 + 0.03) * 1.5;
     if (uM31Size > 0.0 && after < 1.0) glow += galaxy(g, uM31, uM31Pole, uM31Size, foot) * (1.0 - after) * mix(1.0, 0.55, smoothstep(0.5, 1.6, uM31Size));
     vec3 tint = blackbodyHue(5800.0 * s) / max(blackbodyHue(5800.0), 1e-3);
-    col += glow * tint * s * s * (1.0 - dark);
+    col += glow * tint * s * s * mix(s * s, 1.0, uFew) * (1.0 - dark);
     // supernovae: a whole star's death is over between two blinks. Much later: small holes, evaporating.
     float sn = smoothstep(4.2, 5.4, uAge) * (1.0 - smoothstep(10.4, 11.2, uAge)), ev = smoothstep(30.0, 60.0, uAge) * 0.35;
     if (sn + ev > 0.0) for (int i = 0; i < 6; i++) {

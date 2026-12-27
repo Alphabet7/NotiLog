@@ -12,15 +12,15 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** Everything you can throw in. [size] is its radius in units of the hole's mass, [tide] the distance where it starts to tear. */
-enum class Morsel(val title: String, val size: Double, val tide: Double, val mass: Float, val spin: Double) {
-    STAR("Star", 2.7, 14.0, 1.0f, 0.02),
-    RINGED("Ringed giant", 2.5, 12.0, 0.7f, 0.03),
-    OCEAN("Ocean world", 1.7, 10.5, 0.5f, 0.04),
-    COMET("Comet", 1.3, 13.0, 0.35f, 0.05),
-    TRUCK("RC truck", 2.0, 8.5, 0.4f, 0.09),
-    EBIKE("E-bike", 2.0, 8.5, 0.4f, 0.08),
-    DUCK("Rubber duck", 1.6, 9.0, 0.35f, 0.07),
-    MUG("Coffee mug", 1.5, 9.0, 0.35f, 0.08),
+enum class Morsel(val title: String, val size: Double, val tide: Double, val mass: Float, val spin: Double, val many: String) {
+    STAR("Star", 2.7, 14.0, 1.0f, 0.02, "stars"),
+    RINGED("Ringed giant", 2.5, 12.0, 0.7f, 0.03, "ringed giants"),
+    OCEAN("Ocean world", 1.7, 10.5, 0.5f, 0.04, "ocean worlds"),
+    COMET("Comet", 1.3, 13.0, 0.35f, 0.05, "comets"),
+    TRUCK("RC truck", 2.0, 8.5, 0.4f, 0.09, "RC trucks"),
+    EBIKE("E-bike", 2.0, 8.5, 0.4f, 0.08, "e-bikes"),
+    DUCK("Rubber duck", 1.6, 9.0, 0.35f, 0.07, "rubber ducks"),
+    MUG("Coffee mug", 1.5, 9.0, 0.35f, 0.08, "coffee mugs"),
 }
 
 /** A solid drawn as [COUNT] points on its surface: position + strength, colour + own light, normal + dot size. */

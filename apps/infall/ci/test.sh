@@ -56,7 +56,7 @@ tap "Feed it"; sleep 4; shot 10-tray
 tap "Star"; back; for i in 1 2 3 4 5 6 7 8; do sleep 6; shot "11-star-$i"; done
 tap "Feed it"; sleep 3; adb shell input swipe 361 850 420 380 300; for i in 1 2 3; do sleep 7; shot "12-thrown-$i"; done
 adb shell input swipe 480 850 60 850 300; sleep 3; shot 13-tray-end; tap "RC truck"; for i in 1 2 3 4 5 6 7; do sleep 1; shot "14-truck-$i"; done; back
-tap "Feed it"; sleep 2; stays tray; alive feeding
+tap "Feed it"; sleep 2; shot 14-ledger; stays tray; alive feeding
 adb logcat -d -s Infall:* | grep stats | tail -3
 }
 
@@ -148,6 +148,40 @@ tap "Doorway"; sleep 12; tap "Step through" || adb shell input tap 340 1120; for
 back; for i in 1 2 3 4 5; do sleep 4; shot "37-home-$i"; done; stays "home through the door"; stats 3
 back; sleep 3; stays "door shut"; shot 37-shut
 for w in 3 4; do tap "Doorway"; sleep 12; tap "Step through"; sleep 14; shot "37-world-$w"; adb shell input keyevent HOME; sleep 3; open --es place ROOM; sleep 8; shot "37-world-$w-again"; alive "world $w"; back; sleep 16; back; sleep 3; done
+}
+
+# The one meant to frighten: from the card that asks, through every part, to the way home; and the one in the room.
+part_deep() {
+say "the real one"
+quit; open --ef step 0.25; sleep 14
+tap "Face the real one"; sleep 3; shot 72-deep-ask; back; stays "asking"; tap "Face the real one"; sleep 2; tap "Go"
+for i in $(seq -w 1 44); do sleep 3; shot "72-deep-$i"; done; stats 40; alive deep
+back; stays "back from the real one"; sleep 6; shot 72-deep-home
+say "turn back and get away"
+tap "Face the real one"; sleep 2; tap "Go"; sleep 22; adb shell input swipe 270 1080 270 1080 14000; sleep 2; shot 72-deep-away; stats 4; sleep 14; shot 72-deep-away-2; alive away
+}
+part_deep2() {
+say "the end of it"
+quit; open --ef step 0.2 --es act deep --es part INSIDE --ef at 24; sleep 10
+for i in 1 2 3; do hold "$MID" 1500; shot "73-push-$i"; done; stats 3
+for i in $(seq -w 1 34); do sleep 3; shot "73-end-$i"; done; stats 14; alive "deep end"
+tap "Go home"; sleep 7; shot 73-home; stays "went home"; alive "went home"
+}
+part_stalk() {
+say "the one in the room"
+adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --ef step 0.12; sleep 26
+tap "Don’t look away"; sleep 3; shot 74-stalk-ask; tap "Go"; for i in $(seq -w 1 36); do sleep 3; shot "74-stalk-$i"; done; stats 30; alive stalk
+back; sleep 5; shot 74-stalk-back; stays "stalk back"; stats 2
+say "true sizes"
+tap "Shape the hole"; sleep 3; adb shell input swipe 270 1050 270 560 400; sleep 2; shot 75-sizes; tap "Earth"; sleep 6; shot 75-earth
+tap "Shape the hole"; sleep 3; adb shell input swipe 270 1050 270 560 400; sleep 2; tap "Neptune"; sleep 6; shot 75-neptune; alive sizes; back; stays "sizes"
+}
+part_wall() {
+say "wallpaper"
+quit; open --ef step 0.3; sleep 14; tap "Shape the hole"; sleep 2; for i in 1 2 3; do adb shell input swipe 270 1080 270 640 400; sleep 1; done; shot 76-wall-row; tap "Use it as your wallpaper"; sleep 9; shot 76-wall-preview
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | head -20
+tap "Set wallpaper" || tap "Set"; sleep 4; shot 76-wall-where; tap "Home screen" || tap "Home and lock screens" || tap "Home and lock screen"; sleep 6; adb shell input keyevent HOME; sleep 10; shot 76-wall-home; adb shell dumpsys wallpaper | grep -i -m3 infall
+adb logcat -d -b crash | head -20
 }
 
 # The old way of following light against the new one, on the same frames, at the Pixel's real picture size.

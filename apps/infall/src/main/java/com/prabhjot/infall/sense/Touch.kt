@@ -60,6 +60,14 @@ class Touch(context: Context, private val engine: Engine) {
     }
     /** One half-turn of the two holes: a wave going past. */
     fun beat(s: Float) = one(if (s < 0.3f) VibrationEffect.Composition.PRIMITIVE_LOW_TICK else VibrationEffect.Composition.PRIMITIVE_TICK, (s * 1.6f).coerceIn(0.12f, 1f), (10 + 30 * s).toLong())
+    /** Your heart: two soft blows, close together. */
+    fun heart(s: Float) {
+        if (s < 0.03f) return
+        if (rich) play(VibrationEffect.startComposition().addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, (s * 0.8f).coerceIn(0.05f, 1f)).addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, (s * 0.5f).coerceIn(0.04f, 1f), 90).compose())
+        else play(VibrationEffect.createWaveform(longArrayOf(0, 26, 120, 20), intArrayOf(0, (s * 170).toInt().coerceIn(1, 255), 0, (s * 100).toInt().coerceIn(1, 255)), -1))
+    }
+    /** The last third of a second. */
+    fun last() = play(VibrationEffect.createWaveform(longArrayOf(0, 60, 60, 60, 60, 60), intArrayOf(0, 60, 110, 160, 210, 255), -1))
     /** They touch: two blows and a ring that dies away. */
     fun crash() {
         if (rich) try {
