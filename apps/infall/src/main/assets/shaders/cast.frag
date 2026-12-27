@@ -103,7 +103,7 @@ void paint(Ray q, vec3 dir, Path P, int bits) {
 #elif defined(WORLDS)
     o1 = vec4(P.bend, P.x);                                 // same form as the inside: world 0
 #else
-    o1 = vec4(P.bend, out_ ? P.x / max(1.0 - P.x, 1e-4) : 1.0 / max(q.p0 * q.E, 1e-3));
+    o1 = vec4(P.bend, out_ ? P.x / max(1.0 - P.x, 1e-4) : 1.0);
 #endif
 }
 #endif

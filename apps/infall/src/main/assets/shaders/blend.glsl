@@ -66,10 +66,11 @@ void main() {
 }
 #else
 void main() {
-    vec2 uv = vUv + uSub; vec3 dir = look(uv); Ray q = start(dir); Path P;
+    vec2 uv = vUv + uSub; vec3 dir = look(uv); Ray q; Path P;
     vec2 g = uv * uGrid / CELL + 1.0; ivec2 c = ivec2(floor(g)); vec2 f = g - vec2(c);
     vec4 m = texelFetch(uMask, c, 0); int bits = int(m.g * 255.0 + 0.5);
     int way = int(m.r * 255.0 + 0.5);
+    if (way == 2 || bits != 0) q = start(dir);              // empty sky doesn't need it
     if (way == 2) { P = follow(q, dir); bits = 15; }
     else if (way == 1) {
         vec4 u = f.x * vec4(1.0, f.x, f.x * f.x, 0.0), v = f.y * vec4(1.0, f.y, f.y * f.y, 0.0);         // cubics through four points

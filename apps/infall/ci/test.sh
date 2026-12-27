@@ -336,6 +336,7 @@ sleep 20; shot 91-soft-later; alive "software GPU later"
 }
 
 for p in ${PART:-space feed refused fall room room2 turn away long}; do quit; "part_$p"; done
+adb logcat -d -s Infall:* | grep "quick way isn't" && bad "the quick way of following light didn't work"
 [ -n "$(adb logcat -d -b crash)" ] && bad "a crash was logged"
 adb logcat -d -s Infall:* | grep -v stats | tail -60
 exit $fail

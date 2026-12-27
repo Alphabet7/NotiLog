@@ -48,7 +48,7 @@ jobs:
       fail-fast: false
       matrix:
         gpu: [host]
-        part: [space, feed, deep, deep2, stalk, wall, small, tablet]
+        part: [space, fall, crashroom, race, feed, deep, deep2, stalk, wall, small]
         include:
           - part: soft
             gpu: swiftshader_indirect

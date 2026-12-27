@@ -21,7 +21,7 @@ class Lattice(private val programs: Programs) {
     private var mask: Target? = null
     private var tw = 0; private var th = 0
 
-    // the gas map: four bands of rows, one drawn afresh each frame
+    // the gas map: four bands of rows, one drawn afresh each frame (2048 rows with their borders: more is not allowed everywhere)
     private var gasTex = 0; private var gasFbo = 0
     private var knee = 0.0; private var lo = 0.0; private var hi = 0.0; private var spin = -9.0
     private val drawn = DoubleArray(BANDS); private var next = 0; private var stale = true
@@ -93,5 +93,5 @@ class Lattice(private val programs: Programs) {
         }
     }
 
-    private companion object { const val BANDS = 4; const val ROWS = 512; const val AROUND = 2048; const val STRICT = 0.12f; val N = arrayOf("uN0", "uN1", "uN2", "uN3") }
+    private companion object { const val BANDS = 4; const val ROWS = 510; const val AROUND = 2048; const val STRICT = 0.12f; val N = arrayOf("uN0", "uN1", "uN2", "uN3") }
 }
