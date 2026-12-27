@@ -82,12 +82,12 @@ class Descent {
     var radius = 900.0; private set
     private var t = 0.0; private var all = 0.0; private var lift = 0.0; private var fresh = 0.0
     private var eps = 0.03; private var tau = 0.0; private var pushed = 0.0; private var x = 0.0
-    private var yaw = 0.0; private var pitch = 0.0; private var ref: M3? = null
+    private var yaw = 0.0; private var pitch = 0.0; private var ref: M3? = null; private var held0 = 0.0
     private var heart = 0.0; private var lung = 0.0
     private val said = HashSet<Int>(); private var until = 0.0; private var told = 0
 
     fun begin() {
-        part = Part.FAR; t = 0.0; all = 0.0; lift = 0.0; x = 0.0; pushed = 0.0; yaw = 0.0; pitch = 0.0; ref = null; heart = 0.0; lung = 0.0; said.clear(); until = 0.0; told = 0
+        part = Part.FAR; t = 0.0; all = 0.0; lift = 0.0; x = 0.0; pushed = 0.0; yaw = 0.0; pitch = 0.0; ref = null; held0 = 0.0; heart = 0.0; lung = 0.0; said.clear(); until = 0.0; told = 0
         caption = 0; word = 0; sent = ""; mine = 0.0; home = -9.0; left = -1.0; scale = 0.0; ring = 0.0; over = false; clocks = false; canTurn = false; counting = false; held = false; light = 0.0; flow = 0.0; pop = 0.0; few = 0.0
         beats = 0; words = 0; engine = 0.0; strain = 0.0; breathing = 0.0; weight = 0.0; falling = 0.0; events.clear(); eps = 1 / EDGE_F
     }
@@ -240,7 +240,8 @@ class Descent {
         val follow = when (part) { Part.FAR -> 0.04; Part.DOWN -> if (d > 0.22) 0.35 else 0.05; Part.EDGE -> 0.18; else -> 0.12 }
         val ph = phone; var turn = M3.I
         if (ph != null) {
-            val old = ref ?: ph; val m = old.t() * ph
+            held0 += dt; val old = ref?.takeIf { held0 > 1.0 } ?: ph;      // the first second only finds out how you hold it
+            val m = old.t() * ph
             val c = ((m.a.x + m.b.y + m.c.z - 1) / 2).coerceIn(-1.0, 1.0); val an = kotlin.math.acos(c); val ax = V3(m.b.z - m.c.y, m.c.x - m.a.z, m.a.y - m.b.x)
             ref = if (an > 1e-4 && ax.len > 1e-6) (old * M3.rot(ax, an * ease(follow, dt))).ortho() else old
             turn = m

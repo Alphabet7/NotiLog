@@ -57,15 +57,30 @@ class Head(context: Context, private val tell: (M3?) -> Unit) : SensorEventListe
     private val m = FloatArray(9)
     @Volatile var rotation = 0
     private var on = false
-    fun start() { if (!on) sensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)?.let { on = sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) } }
+    private var fix = M3.I; private var told: M3? = null
+    private var gyroAt = 0L; private var movedAt = 0L
+    fun start() {
+        if (on) return
+        fix = M3.I; told = null; gyroAt = 0L; movedAt = 0L
+        sensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)?.let { on = sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+        if (on) sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let { sensors.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+    }
     fun stop() { if (on) sensors.unregisterListener(this); on = false; tell(null) }
     override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
     override fun onSensorChanged(e: SensorEvent) {
+        if (e.sensor.type == Sensor.TYPE_GYROSCOPE) {
+            if (movedAt == 0L) movedAt = e.timestamp
+            gyroAt = e.timestamp; val (a, b, c) = e.values; if (a * a + b * b + c * c > 0.015f * 0.015f) movedAt = e.timestamp
+            return
+        }
         SensorManager.getRotationMatrixFromVector(m, e.values)
         fun ax(i: Int) = V3(m[i].toDouble(), m[3 + i].toDouble(), m[6 + i].toDouble())
         val x = ax(0); val y = ax(1); if (abs(x.len - 1) > 0.1) return
         val (r, u) = when (rotation) { 1 -> -y to x; 2 -> -x to -y; 3 -> y to -x; else -> x to y }
-        tell(M3(r, u, ax(2)))
+        val raw = M3(r, u, ax(2)); val was = told
+        // the gyroscope says the phone is lying still: then any turn is the sensor changing its mind, and the view must not wander
+        if (was != null && abs(e.timestamp - gyroAt) < 120_000_000 && e.timestamp - movedAt > 250_000_000) fix = (was * raw.t()).ortho()
+        val now = fix * raw; told = now; tell(now)
     }
 }
 
