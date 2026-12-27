@@ -36,6 +36,11 @@ class EyeSpot { @Volatile var x = 0.0; @Volatile var y = 0.0; @Volatile var z = 
 class Engine(private val assets: AssetManager, val controls: Controls, val stats: Stats) : GLSurfaceView.Renderer {
     private val programs = Programs(ShaderSource(assets))
     private val quality = Quality(stats)
+    private val lattice = Lattice(programs)
+    /** Old way against new way, timed on this very phone. */
+    val race = Race()
+    /** Follow every ray from scratch, the way it used to be. */
+    @Volatile var oldWay = false
     val feeder = Feeder(programs)
     val look = Look()
     val ride = Flight()
@@ -54,9 +59,14 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     @Volatile var halfWidth = 0.036; @Volatile var halfHeight = 0.08
     @Volatile var hdrSurface = false
     @Volatile var headroom = 1f
-    @Volatile var targetFps = 60.0
+    /** The most frames a second worth drawing: what the screen can show, or less to save power. */
+    @Volatile var mostFps = 60.0
+    /** What it is aiming for right now. */
+    val targetFps get() = quality.target
     @Volatile var fixedScale: Float? = null
     @Volatile var heat = 0
+    /** How close the phone is to slowing itself down, 0 cool .. 1 there. */
+    var warmth: Float get() = quality.warmth; set(v) { quality.warmth = v }
 
     // --- read by the main thread ---
     @Volatile var holeX = 0.5f; @Volatile var holeY = 0.5f; @Volatile var holeR = 0.1f
@@ -159,6 +169,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     private var lastDrag = 0L
     fun recenter() { distTo = 46.0; rollTo = 0.35; inc = Math.toRadians(75.0); hole = null; controls.massScale = 1.0; glassScale = 1.0; glassTurn = M3.rot(V3.X, -0.28) * M3.rot(V3.Y, 0.30) }
 
+    fun beginRace() { if (!door.on && !race.on) race.begin() }
     fun beginHover() { if (!busy && place == Place.SPACE) { hover.begin(eye, 1 / eye.projY); feeder.clear() } }
     fun beginCrash() { if (!busy) { crash.begin(place == Place.ROOM); feeder.clear(); fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 96.0; distTo = 74.0; inc = inc.coerceIn(0.95, 2.19) } } }
     /** What's left is one hole, heavier than the first: bigger from where you stand, and spinning. */
@@ -176,7 +187,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     fun endHover() { if (hover.on) { hover.stop(); fade = 1.0; keep = false; if (place == Place.SPACE) { dist = 60.0; distTo = 46.0 } } }
     fun today() { hover.reset(); fade = 1.0; keep = false }
     /** Opens a doorway in the room, two metres ahead. The hole waits where it is. */
-    fun openDoor() { if (!busy && place == Place.ROOM && roomFrame.fresh) { door.begin(roomFrame.pos, roomFrame.axes.c, roomFrame.floorY); feeder.clear(); doorEpoch = roomFrame.epoch; fade = 0.6; keep = false;} }
+    fun openDoor() { race.stop(); if (!busy && place == Place.ROOM && roomFrame.fresh) { door.begin(roomFrame.pos, roomFrame.axes.c, roomFrame.floorY); feeder.clear(); doorEpoch = roomFrame.epoch; fade = 0.6; keep = false;} }
     fun closeDoor() { if (door.on) { door.stop(); fade = 1.0; keep = false; hole = null; settled = roomFrame.tracking } }
     private var doorEpoch = 0
     /** Straight into the next hole, in whatever universe this is. */
@@ -207,7 +218,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     override fun onSurfaceCreated(unused: GL10?, config: EGLConfig?) {
         try {
             programs.forget(); onNewContext()
-            broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; room?.forget(); skies.forget(); galaxy = null; pathTex = 0; doorLow = null; doorPic = null; pbo = 0; pboWait = -1
+            broken = false; trace = null; lit = null; down = emptyArray(); up = emptyArray(); camTex = null; depthTex = null; panoMade = false; oes = 0; room?.forget(); skies.forget(); lattice.forget(); galaxy = null; pathTex = 0; doorLow = null; doorPic = null; pbo = 0; pboWait = -1
             stats.renderer = (GLES30.glGetString(GLES30.GL_RENDERER) ?: "?") + " · " + (GLES30.glGetString(GLES30.GL_VERSION) ?: "?")
             Log.i(TAG, "GPU ${stats.renderer}")
             // The emulator's software renderer falls over on this much maths and takes the whole emulator with it.
@@ -224,9 +235,9 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             loadSky()
             feeder.create()
             val a = IntArray(1); GLES30.glGenVertexArrays(1, a, 0); dustVao = a[0]
-            programs["trace"]; programs["taa"]; programs["down"]; programs["up"]; programs["comp"]
+            programs["gas"]; programs["cast:n"]; programs["cast:c"]; programs["cast"]; programs["taa"]; programs["down"]; programs["up"]; programs["comp"]
             Gl.drainErrors("set-up")
-            programs.warmUp(listOf("sim", "field", "splat", "debris", "camera", "traceRoom", "compRoom", "pano", "traceWorlds", "compWorlds", "inner", "cosmos", "world", "merge", "compAge", "galaxy", "mergeRoom", "compGlass", "dust", "compRoomWorlds", "doorLow", "door"))
+            programs.warmUp(listOf("sim", "field", "splat", "debris", "camera", "castRoom:n", "castRoom:c", "castRoom", "compRoom", "pano", "castWorlds:n", "castWorlds:c", "castWorlds", "compWorlds", "castin:n", "castin:c", "castin", "cosmos", "world", "castpair:n", "castpair:c", "castpair", "compAge", "galaxy", "castpairRoom:n", "castpairRoom:c", "castpairRoom", "compGlass", "dust", "compRoomWorlds", "doorLow", "door"))
         } catch (e: Throwable) { fail(e) }
     }
 
@@ -287,8 +298,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         last = now
         val dt = if (fixedStep > 0) (if (busy && busyFor < skipRide) 0.12 else fixedStep) else raw.coerceIn(0.001, maxStep)
         clock += dt; frame++; busyFor = if (busy) busyFor + dt else 0.0
-        quality.fixed = fixedScale; quality.heat = heat
-        if (quality.frame(raw.coerceAtMost(0.5), targetFps) || !quality.close(trace!!.w / w.toFloat(), (w * quality.scale).toInt() / w.toFloat())) resize()
+        quality.fixed = if (race.on) 1f else fixedScale; quality.heat = heat; quality.most = if (place == Place.ROOM) min(mostFps, 60.0) else mostFps; quality.still = race.on
+        if (quality.frame(raw.coerceAtMost(0.5)) || !quality.close(trace!!.w / w.toFloat(), (w * quality.scale).toInt() / w.toFloat())) resize()
 
         if (shownPlace != place) { shownPlace = place; keep = false; fade = 1.0; feeder.clear(); if (place == Place.ROOM) { hole = null; settled = false; panoStale = true } }
         fade = max(0.0, fade - dt / 0.9)
@@ -336,7 +347,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         devour = if (inRoom) dv.toFloat() else 0f
         if (!inRoom) devourRun = 0.0
 
-        quality.begin()
+        probing = race.on || quality.wantsProbe
+        if (probing) { Gl.waitForGpu(); began = System.nanoTime() }
         val feeding = !busy
         if (feeding || feeder.out.flare > 0.01f) feeder.step(mt, look.spin, look.discOut, if (inRoom && feeding) dv.coerceAtLeast(0.0) else 0.0, envR)
 
@@ -346,21 +358,31 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val subX = (hx - 0.5) / t.w; val subY = (hy - 0.5) / t.h
         val roomTrace = inRoom && !ride.on
         val merging = crash.on
-        t.bind()
-        val p = programs[if (merging) (if (inRoom) "mergeRoom" else "merge") else if (deep) "inner" else if (ride.on) "traceWorlds" else if (roomTrace) "traceRoom" else "trace"].use()
-        rays(p)
-        look.disc(p)
-        p.tex("uNoise", noise); p.tex("uField", feeder.fieldTex); p.tex("uPlanck", look.planck)
-        p.i("uFrame", eye.frame); p.v("uBeta", eye.beta); p.f("uWay", if (ride.on) ride.me.way.toFloat() else 1f)
-        p.f("uTame", if (hover.on) hover.tame.toFloat() else 1f)
-        if (merging) twoHoles(p)
-        if (ride.on) rideLight(p)
-        p.f("uCamR", eye.r.toFloat()); p.f("uCamMu", eye.mu.toFloat()); p.f("uCamPhi", eye.phi.toFloat())
-        p.v("uEr", eye.er); p.v("uEth", eye.eth); p.v("uEph", eye.eph)
-        p.f("uDelta", 0.24f); p.f("uJitter", halton(frame % 32 + 1, 2).toFloat()); p.f("uSub", subX.toFloat(), subY.toFloat())
-        p.f("uPix", eye.pixelAngle(t.h).toFloat()); p.f("uRingGlow", ride.ringGlow.toFloat())
-        if (roomTrace) { p.f("uEnvR", envR.toFloat()); p.f("uFloor", floorM().toFloat()); p.v("uUpH", axes * V3.Y); p.v("uCamPos", eye.pos) }
-        Gl.drawQuad()
+        val scene = { p: Program ->
+            rays(p)
+            look.disc(p)
+            p.tex("uNoise", noise); p.tex("uField", feeder.fieldTex); p.tex("uPlanck", look.planck)
+            p.i("uFrame", eye.frame); p.v("uBeta", eye.beta); p.f("uWay", if (ride.on) ride.me.way.toFloat() else 1f)
+            p.f("uTame", if (hover.on) hover.tame.toFloat() else 1f)
+            if (merging) twoHoles(p)
+            if (ride.on) rideLight(p)
+            p.f("uCamR", eye.r.toFloat()); p.f("uCamMu", eye.mu.toFloat()); p.f("uCamPhi", eye.phi.toFloat())
+            p.v("uEr", eye.er); p.v("uEth", eye.eth); p.v("uEph", eye.eph)
+            p.f("uDelta", 0.24f); p.f("uJitter", halton(frame % 32 + 1, 2).toFloat()); p.f("uSub", subX.toFloat(), subY.toFloat())
+            p.f("uPix", eye.pixelAngle(t.h).toFloat()); p.f("uRingGlow", ride.ringGlow.toFloat())
+            if (roomTrace) { p.f("uEnvR", envR.toFloat()); p.f("uFloor", floorM().toFloat()); p.v("uUpH", axes * V3.Y); p.v("uCamPos", eye.pos) }
+        }
+        val fromScratch = {
+            t.bind(); scene(programs[if (merging) (if (inRoom) "mergeRoom" else "merge") else if (deep) "inner" else if (ride.on) "traceWorlds" else if (roomTrace) "traceRoom" else "trace"].use()); Gl.drawQuad()
+        }
+        val quick = {
+            val reach = if (merging) { val g = crash.gas(look.discOut); val m = crash.m1 + crash.m2; (if (g.x > 0 || g.y > 0) 0.0 else g.z * 0.9) to 27.0 * m } else 1 / (1.05 * look.discOut) to 1 / (0.8 * look.discIn)
+            lattice.draw(if (merging) (if (inRoom) "castpairRoom" else "castpair") else if (deep) "castin" else if (ride.on) "castWorlds" else if (roomTrace) "castRoom" else "cast", t, eye, look, noise, merging, reach, scene)
+        }
+        race.size = t.w to t.h
+        race.where = if (merging) "Collision" else if (deep) "Inside the hole" else if (ride.on) "Falling" else if (inRoom) "Your room" else if (hover.on) "At the edge" else "Ordinary view"
+        if (race.on) race.light(fromScratch) { quick() }
+        else if (oldWay || !quick()) fromScratch()
 
         // --- 2. refine over time ---
         val n = 1 - hist
@@ -426,11 +448,21 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         if (place == Place.GLASS && !ride.on) glassUniforms(c)
         Gl.drawQuad()
         if (place == Place.GLASS && !ride.on) drawDust()
-        quality.end()
+        probed()
         if (inRoom && !ride.on && !crash.on && dv <= 0.0) growPano()
         if (ride.on) skies.prepare(ride.worlds) else if (inRoom && !busy) skies.prepare(arrayOf(door.next.sky))
         if (frame % 240 == 1) Gl.drainErrors("frame $frame")
         if (!firstFrame && frame > 2) firstFrame = true
+    }
+
+    // --- how long does a frame take? ---
+    private var probing = false; private var began = 0L
+    /** Waits for the graphics chip to finish this frame and notes how long that took. */
+    private fun probed() {
+        if (!probing) return
+        probing = false
+        Gl.waitForGpu(); val ms = (System.nanoTime() - began) / 1e6
+        if (race.on) race.frame(ms) else quality.probed(ms)
     }
 
     private fun rays(p: Program) { p.v("uRay0", eye.ray0); p.v("uRayX", eye.rayX); p.v("uRayY", eye.rayY) }
@@ -692,7 +724,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         val here = door.here; eye.pos = here; roomRays(f)
         envR = max(3.0, (door.rel.len) * 1.5); door.trace(envR)
         lookFor = 0; holeR = 0f
-        quality.begin()
+        probing = quality.wantsProbe
+        if (probing) { Gl.waitForGpu(); began = System.nanoTime() }
         if (pathTex == 0) {
             pathTex = Gl.newTexture(); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, pathTex)
             GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA32F, Door.N, 2, 0, GLES30.GL_RGBA, GLES30.GL_FLOAT, null)
@@ -723,7 +756,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, small.fbo); GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, 0)
             GLES30.glBlitFramebuffer(0, 0, small.w, small.h, 0, 0, w, h, GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_LINEAR); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         }
-        quality.end()
+        probed()
         growPano()
         axes = oldAxes; unitM = oldUnit; hole = oldHole; keep = false
         if (frame % 240 == 1) Gl.drainErrors("door $frame")

@@ -150,6 +150,19 @@ back; sleep 3; stays "door shut"; shot 37-shut
 for w in 3 4; do tap "Doorway"; sleep 12; tap "Step through"; sleep 14; shot "37-world-$w"; adb shell input keyevent HOME; sleep 3; open --es place ROOM; sleep 8; shot "37-world-$w-again"; alive "world $w"; back; sleep 16; back; sleep 3; done
 }
 
+# The old way of following light against the new one, on the same frames, at the Pixel's real picture size.
+part_race() {
+say "old way against new way"
+adb shell wm size 1080x2404; adb shell wm density 386; sleep 5
+adb shell pm grant $PKG android.permission.CAMERA
+r() { name=$1; wait=$2; shift 2; quit; open --ez race true --ez panel true --ef detail 1.0 "$@"; sleep "$wait"; shot "71-race-$name"; adb logcat -d -s Infall:* | grep "race " | tail -8; alive "race $name"; }
+r space 110 --ef step 0.05
+r fall 170 --ef step 0.1 --es act ring --ef skip 20
+r crash 120 --ef step 0.1 --es act crash --ef skip 14
+r room 130 --ef step 0.1 --es place ROOM
+adb logcat -d -s Infall:* | grep -c "race " | grep -q "^0" && bad "nothing was timed"
+}
+
 part_film() {
 say "film it"
 quit; adb shell rm -rf /sdcard/Movies/Infall; open --ef step 0.1; sleep 14

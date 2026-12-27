@@ -59,7 +59,9 @@ vec3 starPoints(vec3 g, vec3 gx, vec3 gy, float shift, float pixArea) {
             float flux = exp2(-1.3288 * (m - 4.5)) ;           // 10^(-0.4 dm)
             flux = pow(flux, 0.86) * mag * s4;
             float sig = uStarSize * (0.62 + 0.10 * log2(1.0 + flux));
-            float sp = exp(-0.5 * dot(px, px) / (sig * sig)) / (sig * sig);
+            float off = dot(px, px) / (sig * sig);
+            if (off > 40.0) continue;                          // nowhere near this pixel
+            float sp = exp(-0.5 * off) / (sig * sig);
             float ci = st.a * 2.4 - 0.4;
             float T = 4600.0 * (1.0 / (0.92 * ci + 1.7) + 1.0 / (0.92 * ci + 0.62));
 #ifdef AGE

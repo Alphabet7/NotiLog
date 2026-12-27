@@ -181,6 +181,13 @@ object Gl {
         GLES30.glDisableVertexAttribArray(0)
     }
 
+    /** Holds this thread until everything asked of the graphics chip so far is done. */
+    fun waitForGpu() {
+        val f = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+        if (f == 0L) { GLES30.glFinish(); return }
+        GLES30.glClientWaitSync(f, GLES30.GL_SYNC_FLUSH_COMMANDS_BIT, 2_000_000_000L); GLES30.glDeleteSync(f)
+    }
+
     fun has(extension: String): Boolean {
         val n = IntArray(1)
         GLES30.glGetIntegerv(GLES30.GL_NUM_EXTENSIONS, n, 0)

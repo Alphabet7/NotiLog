@@ -146,6 +146,9 @@ interface Host {
     fun eatRoom(on: Boolean)
     fun tick(s: Float = 0.5f)
     fun setHdr(on: Boolean)
+    /** Times the old way of drawing against the new one, here and now. */
+    fun race()
+    fun oldWay(on: Boolean)
     fun askCamera()
     fun save()
 }
@@ -224,7 +227,7 @@ fun InfallScreen(host: Host, picture: @Composable () -> Unit) {
                 val calm = shown && !ui.busy && !ui.labels && !ui.tune && !ui.tray
                 Box(Modifier.animateContentSize(Motion.smooth()).heightIn(max = if (calm) Dp.Unspecified else 0.dp).clipToBounds()) { UpdateBanner("infall") }
                 AnimatedVisibility((shown || ui.labels || ui.busy || ui.filming != null) && !ui.tune, enter = fadeIn(Motion.smooth()), exit = fadeOut(tween(500))) { TopBar(host) }
-                if (ui.panel) Performance(ui)
+                if (ui.panel) Performance(host)
                 AnimatedVisibility(ui.riding, enter = fadeIn(tween(900)), exit = fadeOut(tween(300))) { Route(ui) }
                 AnimatedVisibility(ui.hovering, enter = fadeIn(tween(900)), exit = fadeOut(tween(300))) { Clocks(ui) }
                 Status(host)
@@ -566,7 +569,7 @@ private fun Tune(host: Host) {
         Toggle("Sound", "Made live from what's happening", c.sound) { host.tick(); c.sound = it; touch() }
         Toggle("Vibration", null, c.haptics) { c.haptics = it; host.tick(); touch() }
         if (ui.hdrPossible) Toggle("Brighter than white", "Lets the disc use the screen's full brightness", ui.hdr) { host.tick(); host.setHdr(it); touch() }
-        Toggle("Show performance", "Frames per second, ray detail and temperature", ui.panel) { host.tick(); ui.panel = it; touch() }
+        Toggle("Show performance", "How fast it runs, and the old way against the new", ui.panel) { host.tick(); ui.panel = it; touch() }
         Text("Picture detail", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("Auto" to null, "Cooler" to 0.40f, "Sharp" to 0.74f, "Full" to 1f).forEach { (n, v) -> Chip(n, ui.detail == v) { host.tick(); ui.detail = v; touch() } } }
         Text(
@@ -602,8 +605,35 @@ private fun Chip(label: String, on: Boolean = false, onClick: () -> Unit) {
 
 // ---------------------------------------------------------------------------------------- reading
 
+/** How fast it runs, in words you can compare: now, and the old way against the new one. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Performance(ui: UiState) = Text(ui.numbers, style = MaterialTheme.typography.bodySmall, color = Color.White, modifier = Modifier.padding(horizontal = 14.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xB3000000)).padding(horizontal = 12.dp, vertical = 8.dp).semantics { contentDescription = "Performance" })
+private fun Performance(host: Host) {
+    val ui = host.ui; val num = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum")
+    Column(
+        Modifier.padding(horizontal = 14.dp).widthIn(max = 460.dp).clip(RoundedCornerShape(24.dp)).background(Color(0xD90B0D12)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(24.dp)).padding(horizontal = 18.dp, vertical = 12.dp).semantics { contentDescription = "Performance" },
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("${ui.fps} fps", style = num, color = Color.White, maxLines = 1)
+            Text(ui.frameMs, style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"), color = Ember, maxLines = 1)
+        }
+        Text(ui.rays, style = MaterialTheme.typography.bodyMedium, color = Color(0xE6FFFFFF))
+        for (l in ui.laps) Column(Modifier.padding(top = 4.dp)) {
+            Text(l.where, style = MaterialTheme.typography.titleSmall, color = Color(0xCCFFFFFF))
+            Text("Bending light: ${ms(l.lightOld)} before, ${ms(l.lightNew)} now", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            Text("Whole frame: ${ms(l.frameOld)} before, ${ms(l.frameNew)} now", style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            if (!ui.doorway) {
+                Chip(if (ui.racing) "Timing" else "Time old and new", ui.racing) { host.race() }
+                Chip("Old way", ui.oldWay) { host.oldWay(!ui.oldWay) }
+            }
+        }
+        if (!ui.busy) Text(ui.numbers, style = MaterialTheme.typography.bodySmall, color = Color(0x99FFFFFF), modifier = Modifier.padding(top = 2.dp))
+    }
+}
+private fun ms(x: Double) = if (x < 9.95) "%.1f ms".format(x) else "%.0f ms".format(x)
 
 private class Mark(val along: Float, val across: Float, val title: String, val text: String)
 private val marks = listOf(

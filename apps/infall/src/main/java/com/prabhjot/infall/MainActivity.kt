@@ -49,6 +49,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.function.Consumer
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     private val controls = Controls()
@@ -132,6 +133,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
             "star" -> lifecycleScope.launch { while (!engine.firstFrame) delay(50); throwIn(Morsel.STAR, 0.72f, 0.80f, null, null) }
             "eat" -> lifecycleScope.launch { while (!engine.roomTracking) delay(50); delay(1500); eatRoom(true) }
         }
+        if (intent.getBooleanExtra("race", false)) lifecycleScope.launch { while (!engine.firstFrame) delay(50); while (true) { race(); do delay(200) while (engine.race.on); delay(4000) } }
         engine.fixedStep = intent.getFloatExtra("frame", 0f).toDouble()
         engine.skipRide = intent.getFloatExtra("skip", 0f).toDouble()
         engine.maxStep = intent.getFloatExtra("step", 0.05f).toDouble().coerceIn(0.05, 1.0)
@@ -149,11 +151,16 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
             if (s != swallowed) { swallowed = s; sound.hit(1); touch.gone() }
             if (ui.labels || n % 4 == 0) { ui.holeX = engine.holeX; ui.holeY = engine.holeY; ui.holeR = engine.holeR; ui.axisX = engine.axisX; ui.axisY = engine.axisY; ui.viewW = maxOf(stats.width, 1); ui.viewH = maxOf(stats.height, 1) }
             if (n++ % 8 == 0) {
-                if (ui.panel) ui.numbers = "${"%.0f".format(stats.fps)} fps · GPU ${"%.1f".format(stats.gpuMs)} ms · rays ${(stats.scale * 100).toInt()}% of ${stats.width}×${stats.height}\n" +
-                    "heat ${stats.heat} · screen ${"%.1f".format(engine.headroom)}× white${if (engine.hdrSurface) " (HDR)" else ""}${if (ui.place == Place.GLASS) if (engine.eyeSpot.seen) " · eyes followed" else " · tilt" else ""}${if (ui.place == Place.ROOM) if (room?.walkable == true) " · walking" else " · turning" else ""}\n${stats.renderer}"
+                if (ui.panel) {
+                    ui.fps = stats.fps.roundToInt(); ui.frameMs = if (stats.ms > 0) "${"%.1f".format(stats.ms)} ms a frame" else ""
+                    ui.rays = (if (stats.scale > 0.995f) "Full detail" else "${(stats.scale * 100).roundToInt()}% detail") + " at ${stats.width} × ${stats.height}. The phone is ${when (stats.heat) { 0 -> "cool"; 1 -> "warm"; 2 -> "hot"; else -> "very hot" }}."
+                    ui.numbers = "Screen ${"%.1f".format(engine.headroom)}× white${if (engine.hdrSurface) " (HDR)" else ""}${if (ui.place == Place.GLASS) if (engine.eyeSpot.seen) " · eyes followed" else " · tilt" else ""}${if (ui.place == Place.ROOM) if (room?.walkable == true) " · walking" else " · turning" else ""}\n${stats.renderer}"
+                    ui.racing = engine.race.on; ui.laps = engine.race.laps
+                }
                 roomNote()
             }
-            if (chatty && n % 25 == 0) Log.i(TAG, "stats fps=${stats.fps} gpu=${stats.gpuMs} scale=${stats.scale} size=${stats.width}x${stats.height} place=${ui.place} leg=${engine.ride.leg} r=${engine.ride.radius} way=${engine.ride.me.way} hov=${engine.hover.phase} age=${engine.hover.age} door=${if (engine.door.on) "${engine.door.side} ${engine.door.rel.len}" else "-"} tau=${if (engine.crash.on) engine.crash.tau else 0.0} swallowed=${engine.feeder.out.swallowed} flare=${engine.feeder.out.flare} devour=${engine.devour} ${engine.bearings}")
+            if (n % 160 == 0) engine.warmth = getSystemService(PowerManager::class.java).getThermalHeadroom(10).takeIf { it.isFinite() } ?: 0f
+            if (chatty && n % 25 == 0) Log.i(TAG, "stats fps=${stats.fps} ms=${stats.ms} target=${stats.target} scale=${stats.scale} size=${stats.width}x${stats.height} place=${ui.place} leg=${engine.ride.leg} r=${engine.ride.radius} way=${engine.ride.me.way} hov=${engine.hover.phase} age=${engine.hover.age} door=${if (engine.door.on) "${engine.door.side} ${engine.door.rel.len}" else "-"} tau=${if (engine.crash.on) engine.crash.tau else 0.0} swallowed=${engine.feeder.out.swallowed} flare=${engine.feeder.out.flare} devour=${engine.devour} ${engine.bearings}")
         }
     }
 
@@ -366,6 +373,8 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
     }
 
     override fun eatRoom(on: Boolean) { ui.eating = on; if (on) touch.swell(1200, 0.8f); view?.queueEvent { if (on) engine.startDevour() else engine.healRoom() } }
+    override fun race() { touch.tick(); ui.racing = true; view?.queueEvent { engine.beginRace() } }
+    override fun oldWay(on: Boolean) { touch.tick(); ui.oldWay = on; engine.oldWay = on }
     override fun tick(s: Float) = touch.tick(s)
     override fun setHdr(on: Boolean) { ui.hdr = on; prefs.edit().putBoolean("hdr", on).apply(); applyHdr() }
 
@@ -403,9 +412,15 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
 
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); window.decorView.post { measure() } }
 
+    private var asked = 0.0
     override fun doFrame(t: Long) {
         if (!resumed) return
-        val gap = 1e9 / engine.targetFps
+        val want = engine.targetFps; val gap = 1e9 / want
+        if (want != asked) {
+            asked = want
+            // tells the screen how often there'll be a new picture; it refreshes faster only while that's worth it
+            runCatching { view?.holder?.surface?.takeIf { it.isValid }?.setFrameRate(want.toFloat(), android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT) }
+        }
         if (t - lastFrame >= gap - 2_500_000) { lastFrame = t; view?.requestRender() }
         Choreographer.getInstance().postFrameCallback(this)
     }
@@ -416,7 +431,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
         ui.cameraAllowed = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         val pm = getSystemService(PowerManager::class.java)
         engine.heat = pm.currentThermalStatus; pm.addThermalStatusListener(mainExecutor, thermal)
-        engine.targetFps = if (pm.isPowerSaveMode) 30.0 else 60.0
+        engine.mostFps = if (pm.isPowerSaveMode) 30.0 else (display?.supportedModes?.maxOfOrNull { it.refreshRate } ?: 60f).toDouble().coerceIn(60.0, 120.0); asked = 0.0
         measure()
         view?.onResume(); tilt.resume(); sound.start()
         room?.let { r -> try { r.resume() } catch (e: Exception) { Log.w(TAG, "camera: ${e.message}"); closeRoom(); openRoom() } }
