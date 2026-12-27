@@ -5,6 +5,7 @@ import android.util.Log
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Follows light the quick way. Neighbouring rays take almost the same path, so only one in sixteen is worked out from
@@ -59,13 +60,13 @@ class Lattice(private val programs: Programs) {
     private fun paint(eye: Eye, look: Look, noise: Tex, pix: Double) {
         if (gasTex == 0) makeGas()
         // rows go where the picture needs them; when that has moved too far the map is laid out again
-        val k = max(pix * eye.r * 820, 0.5); val a = max(look.discIn * 0.55, 1.0); val b = look.discOut * 1.12
+        val k = max(pix * min(eye.r, FAR_OUT) * 820, 0.5); val a = max(look.discIn * 0.55, 1.0); val b = look.discOut * 1.12
         if (abs(ln(k / max(knee, 1e-6))) > 0.10 || abs(look.spin - spin) > 0.004 || a < lo * 0.999 || b > hi * 1.001 || a > lo * 1.15 || b < hi * 0.87) {
             knee = k; lo = max(a * 0.96, 1.0); hi = b * 1.05; spin = look.spin; stale = true
         }
         for (i in 0 until BANDS) if (abs(look.time - drawn[i]) > 6) stale = true
         val p = programs["gas"].use()
-        look.disc(p); p.tex("uNoise", noise); p.f("uPix", pix.toFloat()); p.f("uCamR", eye.r.toFloat()); rows(p)
+        look.disc(p); p.tex("uNoise", noise); p.f("uPix", pix.toFloat()); p.f("uCamR", min(eye.r, FAR_OUT).toFloat()); rows(p)
         GLES30.glViewport(0, 0, AROUND, ROWS + 2)
         repeat(if (stale) BANDS else 1) {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, gasFbo[next]); GLES30.glInvalidateFramebuffer(GLES30.GL_FRAMEBUFFER, 1, ONE, 0)

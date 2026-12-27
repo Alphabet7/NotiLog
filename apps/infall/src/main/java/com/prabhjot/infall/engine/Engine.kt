@@ -387,7 +387,7 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
             p.f("uTame", if (hover.on) hover.tame.toFloat() else if (descent.on) descent.tame.toFloat() else 1f)
             if (merging) twoHoles(p)
             if (ride.on) rideLight(p)
-            p.f("uCamR", eye.r.toFloat()); p.f("uCamMu", eye.mu.toFloat()); p.f("uCamPhi", eye.phi.toFloat())
+            p.f("uCamR", min(eye.r, FAR_OUT).toFloat()); p.f("uCamMu", eye.mu.toFloat()); p.f("uCamPhi", eye.phi.toFloat())
             p.v("uEr", eye.er); p.v("uEth", eye.eth); p.v("uEph", eye.eph)
             p.f("uDelta", if (descent.on) (0.24 * descent.stride).toFloat() else 0.24f); p.f("uJitter", halton(frame % 32 + 1, 2).toFloat()); p.f("uSub", subX.toFloat(), subY.toFloat())
             p.f("uPix", eye.pixelAngle(t.h).toFloat()); p.f("uRingGlow", ride.ringGlow.toFloat())
