@@ -3,6 +3,7 @@ uniform float uAge;            // log10 of years from now
 uniform float uFlow;           // how far the stars have streamed, radians
 uniform float uPop;            // clock of the supernovae
 uniform float uFew;            // 1 when the whole sky is squeezed into a small circle
+uniform float uBlue;           // how far light may be shifted up before the eye gives in
 uniform sampler2D uGalaxy;
 uniform vec3 uM31, uM31Pole;   // where Andromeda is, and how it's tilted, in galactic directions
 uniform float uM31Size;        // its radius on the sky, radians
@@ -46,7 +47,7 @@ vec3 crowd(vec3 g, vec3 gx, vec3 gy, float big, float apart, float seed) {
 }
 
 vec3 agedSky(vec3 g, vec3 gx, vec3 gy, float shift, float pixArea) {
-    float foot = max(length(gx), length(gy)), s = mix(clamp(shift, 0.0, 2.8), clamp(sqrt(shift) * 1.25, 0.7, 1.9), uFew); shift = s;
+    float foot = max(length(gx), length(gy)), s = mix(clamp(shift, 0.0, uBlue), clamp(sqrt(shift) * 1.25, 0.7, 1.9), uFew); shift = s;
     float meet = smoothstep(9.30, 9.72, uAge), after = smoothstep(9.62, 9.95, uAge);        // Andromeda: near, and merged
     float old = smoothstep(10.2, 13.6, uAge), dark = smoothstep(13.3, 14.4, uAge);
     // stars stream past in three currents, each star keeping its own

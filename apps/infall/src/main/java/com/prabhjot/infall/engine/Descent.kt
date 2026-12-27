@@ -57,6 +57,10 @@ class Descent {
     var light = 0.0; private set
     var tame = 1.0; private set
     var flow = 0.0; private set; var pop = 0.0; private set; var few = 0.0; private set
+    /** At the very end the last of the sky is one line, and all its light is in it. */
+    val blue get() = if (part == Part.INSIDE) 2.8 + 3.4 * smooth(38.0, 52.0, x) else 2.8
+    /** How much of that line there is. */
+    val last get() = if (part == Part.INSIDE) smooth(55.5, 61.0, x) * (0.8 + 0.2 * smooth(10.0, 1.0, left)) else 0.0
     /** Longer strides for the light very close to the end, where paths are long and straight. */
     val stride get() = if (radius < 0.1) min(3.0, 0.8 + 0.02 / max(radius, 0.002)) else 1.0
     /** The sky moves on while you wait at the edge. */
@@ -74,6 +78,7 @@ class Descent {
     @Volatile var weight = 0.0; private set                // how much of the sky is gone
     @Volatile var falling = 0.0; private set
 
+    val clock get() = all
     var radius = 900.0; private set
     private var t = 0.0; private var all = 0.0; private var lift = 0.0; private var fresh = 0.0
     private var eps = 0.03; private var tau = 0.0; private var pushed = 0.0; private var x = 0.0
@@ -148,10 +153,10 @@ class Descent {
         look(e, dt, r, f, aspect, tiltX, tiltY)
 
         // --- light, clocks, body
-        few = if (hovering) smooth(3.0, 9.0, f) else 1.0
+        few = if (hovering) smooth(3.0, 9.0, f) else 1 - smooth(15.0, 36.0, x)
         light = when (part) {
             Part.FAR -> smooth(0.5, 5.0, t); Part.DARK -> if (t < 0.35) 1.0 else if (t < 0.55) 0.25 else if (t < 1.15) 1.0 else if (t < 1.45) 0.1 else if (t < 2.0) 0.9 else if (t < BLACK) 1 - smooth(2.0, 2.3, t) else 0.0
-            Part.INSIDE -> smooth(1.0, 6.0, t) * smooth(3.0, 11.0, left); Part.END, Part.AFTER -> 0.0; Part.OUT -> 1 - smooth(13.0, 15.0, t); else -> 1.0
+            Part.INSIDE -> smooth(1.0, 6.0, t); Part.END, Part.AFTER -> 0.0; Part.OUT -> 1 - smooth(13.0, 15.0, t); else -> 1.0
         }
         scale = if (part == Part.FAR) smooth(27.0, 29.0, t) * (1 - smooth(43.0, 45.0, t)) * (1 - smooth(0.02, 0.2, lift)) else 0.0
         ring = if (part == Part.FAR) smooth(34.5, 36.0, t) else 0.0

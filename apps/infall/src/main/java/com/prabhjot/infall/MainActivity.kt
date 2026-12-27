@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
             "eat" -> lifecycleScope.launch { while (!engine.roomTracking) delay(50); delay(1500); eatRoom(true) }
         }
         if (intent.getBooleanExtra("race", false)) lifecycleScope.launch { while (!engine.firstFrame) delay(50); while (true) { race(); do delay(200) while (engine.race.on); delay(4000) } }
-        engine.fixedStep = intent.getFloatExtra("frame", 0f).toDouble()
+        engine.fixedStep = intent.getFloatExtra("frame", 0f).toDouble(); engine.stamp = intent.getBooleanExtra("stamp", false)
         engine.skipRide = intent.getFloatExtra("skip", 0f).toDouble()
         engine.maxStep = intent.getFloatExtra("step", 0.05f).toDouble().coerceIn(0.05, 1.0)
     }
@@ -159,8 +159,8 @@ class MainActivity : ComponentActivity(), Host, Choreographer.FrameCallback {
             if (n++ % 8 == 0) {
                 if (ui.panel) {
                     ui.fps = stats.fps.roundToInt(); ui.frameMs = if (stats.ms > 0) "${"%.1f".format(stats.ms)} ms a frame" else ""
-                    ui.rays = (if (stats.scale > 0.995f) "Full detail" else "${(stats.scale * 100).roundToInt()}% detail") + " at ${stats.width} × ${stats.height}. The phone is ${when (stats.heat) { 0 -> "cool"; 1 -> "warm"; 2 -> "hot"; else -> "very hot" }}."
-                    ui.numbers = "Screen ${"%.1f".format(engine.headroom)}× white${if (engine.hdrSurface) " (HDR)" else ""}${if (ui.place == Place.GLASS) if (engine.eyeSpot.seen) " · eyes followed" else " · tilt" else ""}${if (ui.place == Place.ROOM) if (room?.walkable == true) " · walking" else " · turning" else ""}\n${stats.renderer}"
+                    ui.rays = (if (stats.scale > 0.995f) "Full detail" else "${(stats.scale * 100).roundToInt()}% detail") + " at ${stats.width} × ${stats.height}. The phone is ${when (stats.heat) { 0 -> "cool"; 1 -> "warm"; 2 -> "hot"; else -> "very hot" }}." + if (engine.lattice.works) "" else " The faster way doesn't run on this graphics chip, so this is the old one."
+                    ui.numbers = "Screen ${"%.1f".format(engine.headroom)}× white${if (engine.hdrSurface) " (HDR)" else ""}${if (ui.place == Place.GLASS) if (engine.eyeSpot.seen) " · eyes followed" else " · tilt" else ""}${if (ui.place == Place.ROOM) if (room?.walkable == true) " · walking" else " · turning" else ""}\n${stats.renderer}${if (engine.lattice.works) "" else "\n${engine.lattice.why}"}"
                     ui.racing = engine.race.on; ui.laps = engine.race.laps
                 }
                 roomNote()

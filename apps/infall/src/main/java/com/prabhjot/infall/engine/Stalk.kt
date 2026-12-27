@@ -30,6 +30,7 @@ class Stalk {
     /** 1 a heartbeat, 2 it has come closer, 3 a blink, 4 the end */
     val events = java.util.concurrent.ConcurrentLinkedQueue<Int>()
     @Volatile var near = 0.0; private set
+    val clock get() = t
 
     private var t = 0.0; private var away = 0.0; private var watched = 0.0; private var steps = 0; private var told = 0
     private var blink = 0; private var shut = 0.0; private var wait = 0.0; private var end = -1.0

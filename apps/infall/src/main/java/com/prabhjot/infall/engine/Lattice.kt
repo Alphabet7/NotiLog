@@ -16,7 +16,9 @@ class Lattice(private val programs: Programs) {
     enum class Gas { DISC, PAIR, NONE }
 
     /** False on a graphics chip that can't do this; everything then goes the old way. */
-    var works = true; private set
+    @Volatile var works = true; private set
+    /** Why not, in the graphics chip's words. */
+    @Volatile var why = ""; private set
     private var nodes: Target? = null
     private var mask: Target? = null
     private var tw = 0; private var th = 0
@@ -100,7 +102,7 @@ class Lattice(private val programs: Programs) {
             Gl.drawQuad()
             return true
         } catch (e: GlFailure) {
-            Log.w(TAG, "the quick way isn't possible here: ${e.message}"); works = false; Gl.drainErrors("lattice"); return false
+            Log.w(TAG, "the quick way isn't possible here: ${e.message}"); works = false; why = e.message ?: ""; Gl.drainErrors("lattice"); return false
         }
     }
 

@@ -19,6 +19,9 @@ uniform sampler2D uTrace, uBend, uBloom;
 uniform vec2 uTraceSize, uOutSize, uSub;
 uniform vec3 uRay0, uRayX, uRayY;
 uniform float uBloomGain;
+#ifdef AGE
+uniform vec3 uRadial; uniform float uLast;                       // the whole sky pressed into one line, just before the end
+#endif
 
 #include "film.glsl"
 
@@ -66,6 +69,16 @@ void main() {
 #endif
 #endif
     }
+#ifdef AGE
+    if (uLast > 0.0) {
+        // thinner than a pixel by now, so it's drawn as what it is: all the light there ever was, side by side
+        float hgt = dot(dir, uRadial), w = max(length(vec2(dFdx(hgt), dFdy(hgt))), 1e-5), y = hgt / w; vec3 t1 = normalize(cross(uRadial, vec3(0.0, 0.0, 1.0)));
+        float along = atan(dot(dir, cross(uRadial, t1)), dot(dir, t1)) / TAU;
+        vec4 nz = textureLod(uNoise, vec2(along * 3.0, 0.31), 1.0); float b = 0.35 + 2.2 * nz.r * nz.g + 1.2 * smoothstep(0.55, 0.8, nz.b);
+        vec3 hue = mix(vec3(0.72, 0.84, 1.12), vec3(1.10, 0.92, 0.74), smoothstep(0.35, 0.7, nz.a));
+        col += uLast * (hue * b * 5.0 * exp(-0.5 * y * y / 0.9) + vec3(0.62, 0.74, 1.0) * (0.16 * exp(-abs(hgt) * 60.0) + 0.028 * exp(-abs(hgt) * 9.0)));
+    }
+#endif
     vec3 bl = texture(uBloom, vUv).rgb;
     // glow around bright gas, but no grey haze inside the shadow: on this screen black should be black
     float bm = max(bl.r, max(bl.g, bl.b));

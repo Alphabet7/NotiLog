@@ -322,7 +322,7 @@ part_big_deep2() { big 88-deep-c 50 6 12 --es act deep --ef at 128; big 88-deep-
 part_big_stalk() { adb shell pm grant $PKG android.permission.CAMERA; big 89-stalk 60 14 9 --es place ROOM --es act stalk; }
 clip() { name=$1; secs=$2; shift 2
   adb shell wm size 720x1600; adb shell wm density 257; sleep 4
-  quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ef frame 0.0333 --ef detail 0.64 "$@"; sleep 1
+  quit; adb shell rm -f /sdcard/c.mp4; open --ez bare true --ez stamp true --ef frame 0.0333 --ef detail 0.64 "$@"; sleep 1
   timeout $((secs + 30)) "$ADB" shell screenrecord --bit-rate 16000000 --time-limit "$secs" /sdcard/c.mp4; sleep 2
   adb pull /sdcard/c.mp4 "$OUT/$name.mp4" >/dev/null; ls -la "$OUT/$name.mp4"; }
 part_clip_in() { clip clip-1-in 175 --es act ring --ef skip 9.5; }

@@ -23,6 +23,7 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -36,7 +37,7 @@ class EyeSpot { @Volatile var x = 0.0; @Volatile var y = 0.0; @Volatile var z = 
 class Engine(private val assets: AssetManager, val controls: Controls, val stats: Stats) : GLSurfaceView.Renderer {
     private val programs = Programs(ShaderSource(assets))
     private val quality = Quality(stats)
-    private val lattice = Lattice(programs)
+    val lattice = Lattice(programs)
     /** Old way against new way, timed on this very phone. */
     val race = Race()
     /** Follow every ray from scratch, the way it used to be. */
@@ -100,6 +101,8 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     @Volatile var maxStep = 0.05
     /** When set, every frame advances by exactly this much, so a slow machine can still record smooth video. */
     @Volatile var fixedStep = 0.0
+    /** For recordings: writes which moment this is along the bottom edge, as black and white squares. */
+    @Volatile var stamp = false
     /** Recording only: hurry through this many seconds of whatever is going on first. */
     @Volatile var skipRide = 0.0
 
@@ -468,6 +471,12 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
         if (place == Place.GLASS && !ride.on) glassUniforms(c)
         Gl.drawQuad()
         if (place == Place.GLASS && !ride.on) drawDust()
+        if (stamp) {
+            val n = ((if (descent.on) descent.clock else if (stalk.on) stalk.clock else 0.0) * 30).roundToInt()
+            GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+            for (i in 0 until 16) { GLES30.glScissor(i * 24, 0, 24, 24); val c1 = if (i == 0 || (i > 1 && n shr (i - 2) and 1 == 1)) 1f else 0f; GLES30.glClearColor(c1, c1, c1, 1f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT) }
+            GLES30.glDisable(GLES30.GL_SCISSOR_TEST); GLES30.glClearColor(0f, 0f, 0f, 0f)
+        }
         probed()
         if (inRoom && !ride.on && !crash.on && dv <= 0.0) growPano()
         if (ride.on) skies.prepare(ride.worlds) else if (inRoom && !busy) skies.prepare(arrayOf(door.next.sky))
@@ -830,10 +839,10 @@ class Engine(private val assets: AssetManager, val controls: Controls, val stats
     private fun agedSky(c: Program) {
         c.tex("uGalaxy", galaxy ?: noise)
         if (descent.on) {
-            c.f("uAge", descent.home.toFloat()); c.f("uFlow", descent.flow.toFloat()); c.f("uPop", (descent.pop % 4000).toFloat()); c.f("uFew", descent.few.toFloat())
+            c.f("uAge", descent.home.toFloat()); c.f("uFlow", descent.flow.toFloat()); c.f("uPop", (descent.pop % 4000).toFloat()); c.f("uFew", descent.few.toFloat()); c.f("uBlue", descent.blue.toFloat()); c.f("uLast", descent.last.toFloat()); c.v("uRadial", eye.er)
             c.v("uM31", Hover.M31); c.v("uM31Pole", Hover.M31_POLE); c.f("uM31Size", 0f); return
         }
-        c.f("uAge", hover.age.toFloat()); c.f("uFlow", hover.flow.toFloat()); c.f("uPop", (hover.pop % 4000).toFloat()); c.f("uFew", if (hover.on) hover.turn.toFloat() else 0f)
+        c.f("uAge", hover.age.toFloat()); c.f("uFlow", hover.flow.toFloat()); c.f("uPop", (hover.pop % 4000).toFloat()); c.f("uFew", if (hover.on) hover.turn.toFloat() else 0f); c.f("uBlue", 2.8f); c.f("uLast", 0f)
         c.v("uM31", Hover.M31); c.v("uM31Pole", Hover.M31_POLE); c.f("uM31Size", hover.m31.toFloat())
     }
 
