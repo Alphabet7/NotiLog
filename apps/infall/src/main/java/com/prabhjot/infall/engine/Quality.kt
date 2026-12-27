@@ -70,7 +70,7 @@ class Quality(private val stats: Stats) {
         val full = fixed != null || level == levels.lastIndex
         val short = ms > room * 1.06 || (late > 1.0 && ms > room * 0.7)
         if (target > 60 && (short || late > 1.5)) { target = 60.0; barred = bar; bar = (bar * 2).coerceAtMost(600.0); again(0.5); return false }
-        if (target >= 60 && target < most && full && barred <= 0 && heat == 0 && warmth < 0.85f && late == 0.0 && ms < 1000 / most * 0.68) { target = most; again(1.0); return false }
+        if (target >= 60 && target < most && full && barred <= 0 && heat == 0 && warmth < 0.85f && late == 0.0 && ms < 1000 / most * 0.78) { target = most; again(1.0); return false }
         if (fixed != null) return false
         val was = level
         if (short) { level = (level - 1).coerceAtLeast(0); while (level > 0 && guess(ms, (levels[level] / levels[was]).toDouble()) > room * 0.94) level-- }

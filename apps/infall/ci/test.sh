@@ -175,8 +175,8 @@ adb shell pm grant $PKG android.permission.CAMERA; quit; open --es place ROOM --
 tap "Don’t look away"; sleep 3; shot 74-stalk-ask; tap "Go"; for i in $(seq -w 1 36); do sleep 3; shot "74-stalk-$i"; done; stats 30; alive stalk
 back; sleep 5; shot 74-stalk-back; stays "stalk back"; stats 2
 say "true sizes"
-tap "Shape the hole"; sleep 3; seek "Earth"; sleep 3; shot 75-sizes; back; sleep 5; shot 75-earth
-tap "Shape the hole"; sleep 3; seek "Neptune"; sleep 2; back; sleep 5; shot 75-neptune; alive sizes; back; stays "sizes"
+tap "Shape the hole"; sleep 3; seek "Earth"; sleep 7; shot 75-earth
+tap "Shape the hole"; sleep 3; seek "Neptune"; sleep 7; shot 75-neptune; alive sizes; back; stays "sizes"
 }
 part_wall() {
 say "wallpaper"

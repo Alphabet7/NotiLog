@@ -32,11 +32,12 @@ void main() {
     vec2 p = (vUv - uSub) * uTraceSize - 0.5; ivec2 i = ivec2(floor(p)); vec2 f = p - vec2(i);
     ivec2 mx = ivec2(uTraceSize) - 1;
     vec4 sum = vec4(0.0); float ws = 1e-6;
-    vec4 b0 = texelFetch(uBend, clamp(ivec2(p + 0.5), ivec2(0), mx), 0);
+    vec4 bs[4];
+    for (int k = 0; k < 4; k++) bs[k] = texelFetch(uBend, clamp(i + ivec2(k & 1, k >> 1), ivec2(0), mx), 0);
+    vec4 b0 = bs[(f.x >= 0.5 ? 1 : 0) + (f.y >= 0.5 ? 2 : 0)];
     for (int k = 0; k < 4; k++) {
         ivec2 c = ivec2(k & 1, k >> 1);
-        ivec2 t = clamp(i + c, ivec2(0), mx);
-        vec4 b = texelFetch(uBend, t, 0);
+        vec4 b = bs[k];
         vec2 wv = mix(1.0 - f, f, vec2(c));
 #ifdef WORLDS
         bool same = floor(b.w * 0.5) == floor(b0.w * 0.5);
