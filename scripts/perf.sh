@@ -57,14 +57,6 @@ measure() {
   ui tap "Filter by app, person or words"; sleep 9; c0=$(cpu); u0=$(ui_ms)
   for l in k a y a k; do adb shell input text $l; sleep 0.5; done; sleep 1
   echo "RESULT $1 typing 5 letters: $(( $(cpu) - c0 )) ms of processor, $(( $(ui_ms) - u0 )) on the app's own thread"
-  # 100 new notifications while the log is open, then 100 in the background
-  adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; rebind; sleep 6
-  post() { adb shell "for i in \$(seq 1 100); do cmd notification post -t Title\$i $1\$i 'perf body '\$i >/dev/null 2>&1; done"; sleep 4; }
-  n0=$(log 'SELECT COUNT(*) FROM notifications'); s0=$(date +%s%N); c0=$(cpu); post a; c1=$(cpu)
-  echo "RESULT $1 100 notifications, app open: $(( c1 - c0 )) ms of processor over $(( ($(date +%s%N) - s0)/1000000000 )) s, $(( $(log 'SELECT COUNT(*) FROM notifications') - n0 )) logged"
-  adb shell input keyevent KEYCODE_HOME; sleep 8
-  n0=$(log 'SELECT COUNT(*) FROM notifications'); c0=$(cpu); post b; c1=$(cpu)
-  echo "RESULT $1 100 notifications, in background: $(( c1 - c0 )) ms of processor, $(( $(log 'SELECT COUNT(*) FROM notifications') - n0 )) logged"
   echo "RESULT $1 memory: $(adb shell dumpsys meminfo $P | tr -d '\r' | grep -m1 "TOTAL PSS" | grep -oE "[0-9]+" | head -1) KB"
 }
 mkdir -p perfshots

@@ -4,12 +4,16 @@ name: Speed test (before and after)
 on:
   push:
     branches: [secure-fast]
-    paths: ["scripts/perf.sh", ".github/workflows/perf.yml", "apps/notilog/src/main/**", "core/**"]
+    paths: ["scripts/logtest.sh", "apps/notilog/src/main/**", "core/**"]
   workflow_dispatch:
     inputs:
       base:
         description: Older version to compare with
         default: origin/main
+      log_only:
+        description: Only check that logging works
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -65,4 +69,7 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
-          script: bash scripts/perf.sh before.apk after.apk
+          script: |
+            bash scripts/logtest.sh before.apk before
+            bash scripts/logtest.sh after.apk after
+            [ "${{ inputs.log_only }}" = "true" ] || bash scripts/perf.sh before.apk after.apk
