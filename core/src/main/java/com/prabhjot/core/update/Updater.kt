@@ -19,6 +19,7 @@ import org.json.JSONArray
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 /** The GitHub repo CI publishes releases to. GitHub redirects if it's ever renamed. */
 const val GITHUB_REPO = "Alphabet7/NotiLog"
@@ -26,7 +27,7 @@ const val GITHUB_REPO = "Alphabet7/NotiLog"
 sealed interface UpdateState {
     data object Idle : UpdateState
     data object UpToDate : UpdateState
-    data class Available(val version: String, val url: String, val bytes: Long) : UpdateState
+    data class Available(val version: String, val url: String, val bytes: Long, val sha256: String) : UpdateState
     data class Downloading(val version: String, val progress: Float) : UpdateState
     data object Installing : UpdateState
     data object NeedsPermission : UpdateState
@@ -65,24 +66,24 @@ class Updater(private val context: Context, private val slug: String) {
         } catch (_: Exception) {
             return // offline or rate-limited: try again next open
         }
-        _state.value = if (found != null && found.first > currentRun) {
-            UpdateState.Available(found.second, found.third, found.fourth).also { lastAvailable = it }
+        _state.value = if (found != null && found.run > currentRun) {
+            UpdateState.Available(found.version, found.url, found.bytes, found.sha256).also { lastAvailable = it }
         } else {
             UpdateState.UpToDate
         }
     }
 
-    private data class Quad(val first: Long, val second: String, val third: String, val fourth: Long)
+    private data class Release(val run: Long, val version: String, val url: String, val bytes: Long, val sha256: String)
 
-    private fun newestRelease(): Quad? {
-        val conn = URL("https://api.github.com/repos/$GITHUB_REPO/releases?per_page=50")
+    private fun newestRelease(): Release? {
+        val conn = URL("https://api.github.com/repos/$GITHUB_REPO/releases?per_page=100")
             .openConnection() as HttpURLConnection
         conn.setRequestProperty("Accept", "application/vnd.github+json")
         conn.connectTimeout = 10_000
         conn.readTimeout = 15_000
         val body = conn.inputStream.bufferedReader().use { it.readText() }
         val releases = JSONArray(body)
-        var best: Quad? = null
+        var best: Release? = null
         val prefix = "$slug-v1."
         for (i in 0 until releases.length()) {
             val r = releases.getJSONObject(i)
@@ -92,8 +93,8 @@ class Updater(private val context: Context, private val slug: String) {
             val assets = r.optJSONArray("assets") ?: continue
             for (j in 0 until assets.length()) {
                 val a = assets.getJSONObject(j)
-                if (a.optString("name").endsWith(".apk") && (best == null || run > best.first)) {
-                    best = Quad(run, "1.$run", a.getString("browser_download_url"), a.optLong("size"))
+                if (a.optString("name").endsWith(".apk") && (best == null || run > best.run)) {
+                    best = Release(run, "1.$run", a.getString("browser_download_url"), a.optLong("size"), a.optString("digest").removePrefix("sha256:"))
                 }
             }
         }
@@ -116,13 +117,19 @@ class Updater(private val context: Context, private val slug: String) {
         try {
             val apk = withContext(Dispatchers.IO) { download(available) }
             _state.value = UpdateState.Installing
-            withContext(Dispatchers.IO) { install(apk) }
+            withContext(Dispatchers.IO) { try { install(apk) } finally { apk.delete() } }
         } catch (e: Exception) {
             _state.value = UpdateState.Failed(e.message ?: "Update failed")
         }
     }
 
+    /**
+     * Android itself refuses an update that isn't signed with the same key as the installed app, so a
+     * swapped file can't install. The fingerprint check also catches damaged or half-finished downloads.
+     */
     private fun download(available: UpdateState.Available): File {
+        require(available.url.startsWith("https://github.com/")) { "Unexpected download address" }
+        val sha = MessageDigest.getInstance("SHA-256")
         val out = File(context.cacheDir, "update.apk")
         val conn = URL(available.url).openConnection() as HttpURLConnection
         conn.instanceFollowRedirects = true
@@ -137,10 +144,16 @@ class Updater(private val context: Context, private val slug: String) {
                     val n = input.read(buf)
                     if (n < 0) break
                     output.write(buf, 0, n)
+                    sha.update(buf, 0, n)
                     done += n
                     if (total > 0) _state.value = UpdateState.Downloading(available.version, done.toFloat() / total)
                 }
             }
+        }
+        val got = sha.digest().joinToString("") { "%02x".format(it) }
+        if (available.sha256.length == 64 && got != available.sha256) {
+            out.delete()
+            error("The download was damaged. Try again.")
         }
         return out
     }

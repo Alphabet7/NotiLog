@@ -111,6 +111,7 @@ fun AskScreen(
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     var expandedId by remember { mutableStateOf<Long?>(null) }
+    val sourceActions = remember(actions) { RowActions(onTogglePin = actions.onTogglePin) }
     val focus = LocalFocusManager.current
     val haptics = LocalHapticFeedback.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -165,7 +166,7 @@ fun AskScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            AiStatusCard(aiStatus, onDownload, onRetryAi)
+            AiStatusCard(aiStatus, active, onDownload, onRetryAi)
 
             AnimatedVisibility(
                 visible = state.phase == AskPhase.Idle,
@@ -204,7 +205,7 @@ fun AskScreen(
                                 expanded = expandedId == e.id,
                                 onClick = { expandedId = if (expandedId == e.id) null else e.id },
                                 modifier = Modifier.staggeredEntrance(i, enabled = true),
-                                actions = RowActions(onTogglePin = actions.onTogglePin),
+                                actions = sourceActions,
                             )
                         }
                     }
@@ -243,7 +244,7 @@ fun AskScreen(
 }
 
 @Composable
-private fun AiStatusCard(status: AiStatus, onDownload: () -> Unit, onRetry: () -> Unit) {
+private fun AiStatusCard(status: AiStatus, active: Boolean, onDownload: () -> Unit, onRetry: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     when (status) {
         AiStatus.Checking -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
@@ -259,7 +260,7 @@ private fun AiStatusCard(status: AiStatus, onDownload: () -> Unit, onRetry: () -
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 ShapeBadge(
                     icon = Icons.Filled.Star,
-                    spinning = true,
+                    spinning = active, // stands still while the page is off screen
                     container = scheme.tertiary,
                     content = scheme.onTertiary,
                     size = 48.dp,
@@ -400,7 +401,7 @@ private fun AnswerCardContent(state: AskState, shown: AskPhase, onClear: () -> U
                     Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(onClick = {
                             context.getSystemService(ClipboardManager::class.java)
-                                .setPrimaryClip(ClipData.newPlainText("Answer", state.answer))
+                                .setPrimaryClip(privateClip("Answer", state.answer))
                         }) { Text("Copy") }
                         TextButton(onClick = {
                             context.startActivity(

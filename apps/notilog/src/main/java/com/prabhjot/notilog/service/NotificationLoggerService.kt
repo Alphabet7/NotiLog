@@ -30,7 +30,7 @@ class NotificationLoggerService : NotificationListenerService() {
             private set
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1)) // in order, one at a time
     private lateinit var store: NotificationStore
 
     override fun onCreate() {

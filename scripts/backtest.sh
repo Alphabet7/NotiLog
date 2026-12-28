@@ -47,6 +47,26 @@ if need "About me" notilog; then
   fi
 fi
 
+# --- NotiLog: app lock (off by default). Turn on with the PIN -> locked on a fresh start -> PIN opens it -> off again
+pin() { sleep 3; adb shell input text 1234; adb shell input keyevent 66; sleep 4; }
+adb shell locksettings set-pin 1234 >/dev/null
+adb shell am force-stop $P; start $P; sleep 5
+if need "More" notilog && need "Turn on app lock" notilog; then
+  pin; check $P "NotiLog lock on, log still showing" "Notification log"
+  adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 4
+  adb shell input keyevent 4; sleep 3   # back out of the PIN screen
+  check $P "NotiLog stays locked when you back out" "NotiLog is locked"
+  if ui has "Notification log"; then echo "::error::FAIL lock: the log is visible while locked"; fail=1; else echo "PASS lock: nothing from the log on the lock screen"; fi
+  adb exec-out screencap -p > failshots/lock.png
+  if need "Unlock" notilog; then pin; check $P "NotiLog PIN opens the log" "Notification log"; fi
+  adb shell input keyevent KEYCODE_HOME; sleep 2; start $P; sleep 2
+  check $P "NotiLog quick app switch doesn't ask again" "Notification log"
+  if need "More" notilog && need "Turn off app lock" notilog; then pin; fi
+  adb shell am force-stop $P; start $P; sleep 5
+  check $P "NotiLog lock off again" "Notification log"
+fi
+adb shell locksettings clear --old 1234 >/dev/null
+
 # --- Gallery: viewer (back + swipe-down), search, albums, album, selection
 P=com.prabhjot.shots
 # A real system screenshot (lands in Pictures/Screenshots and MediaStore like on the phone).

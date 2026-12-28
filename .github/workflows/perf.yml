@@ -1,0 +1,67 @@
+name: Speed test (before and after)
+
+# Builds NotiLog twice, from the older ref and from this one, and measures both on the same emulator.
+on:
+  push:
+    branches: [secure-fast]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Older version to compare with
+        default: origin/main
+
+permissions:
+  contents: read
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+      - name: Install newest Android 37 platform
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          PKG=$(sdkmanager --list 2>/dev/null | grep -oE "platforms;android-37[^ ]*" | sort -u | head -1)
+          sdkmanager "$PKG" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :notilog:testDebugUnitTest --tests '*RulesTest*' --tests '*SearchTest*' 2>&1 | tail -40; exit ${PIPESTATUS[0]}
+      - name: Build both versions
+        env:
+          BASE: ${{ inputs.base || 'origin/main' }}
+        run: |
+          ./gradlew :notilog:assembleRelease -Psmoke 2>&1 | grep -E "^e: |BUILD|error:|went wrong" -A4 | head -60; [ ${PIPESTATUS[0]} = 0 ]
+          cp apps/notilog/build/outputs/apk/release/notilog-release.apk after.apk
+          git worktree add -q ../old "$BASE"; cp local.properties ../old/ 2>/dev/null || true
+          (cd ../old && chmod +x gradlew && ./gradlew :notilog:assembleRelease -Psmoke 2>&1 | grep -E "^e: |BUILD" ; [ ${PIPESTATUS[0]} = 0 ])
+          cp ../old/apps/notilog/build/outputs/apk/release/notilog-release.apk before.apk
+          for a in before after; do echo "$a: $(stat -c %s $a.apk) bytes, profile: $(unzip -l $a.apk | grep baseline.prof | head -1)"; done
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: bash scripts/perf.sh before.apk after.apk

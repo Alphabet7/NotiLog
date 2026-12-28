@@ -19,6 +19,8 @@ import java.time.ZoneId
 class LearnStore private constructor(context: Context) :
     SQLiteOpenHelper(context.applicationContext, "learn.db", null, 1) {
 
+    init { setWriteAheadLoggingEnabled(true) }
+
     private val _version = MutableStateFlow(0L)
     val version: StateFlow<Long> = _version.asStateFlow()
     private fun changed() { _version.value = _version.value + 1 }

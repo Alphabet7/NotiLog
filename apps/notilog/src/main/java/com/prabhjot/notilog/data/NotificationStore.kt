@@ -26,7 +26,10 @@ data class NotificationEntry(
     /** Known only at the moment it arrives; not stored in the log. */
     val isMessage: Boolean = false,
     val isGroup: Boolean = false,
-)
+) {
+    /** Lower-case text for searching, made once per entry and reused for every keystroke. */
+    val haystack: String by lazy(LazyThreadSafetyMode.PUBLICATION) { "$app $title $body ${subText.orEmpty()}".lowercase() }
+}
 
 /**
  * Plain SQLite store (no annotation processors, nothing to break on upgrades).
@@ -35,6 +38,11 @@ data class NotificationEntry(
  */
 class NotificationStore private constructor(context: Context) :
     SQLiteOpenHelper(context.applicationContext, "notilog.db", null, 2) {
+
+    init {
+        // Readers and the writer no longer wait for each other, and each write costs far less disk work.
+        setWriteAheadLoggingEnabled(true)
+    }
 
     private val _version = MutableStateFlow(0L)
     val version: StateFlow<Long> = _version.asStateFlow()
@@ -69,8 +77,12 @@ class NotificationStore private constructor(context: Context) :
     @Synchronized
     fun insert(entry: NotificationEntry): Boolean {
         val db = writableDatabase
+        // Expired ones are already hidden by [recent]; sweeping them out every 10 minutes is enough.
         val now = System.currentTimeMillis()
-        db.delete("notifications", "post_time < ? AND pinned = 0", arrayOf((now - RETENTION_MS).toString()))
+        if (now - lastSweep > 10 * 60_000L || now < lastSweep) {
+            lastSweep = now
+            db.delete("notifications", "post_time < ? AND pinned = 0", arrayOf((now - RETENTION_MS).toString()))
+        }
 
         // Apps re-post the same notification all the time (progress, re-alerts, group updates).
         db.rawQuery(
@@ -100,14 +112,33 @@ class NotificationStore private constructor(context: Context) :
         return ok
     }
 
+    private var lastSweep = 0L
+
+    // Logged notifications never change (except "saved"), so only new ones are read from disk.
+    private val known = HashMap<Long, NotificationEntry>()
+    private val readLock = Any()
+
     /** Everything from the last 48 hours, newest first. */
-    fun recent(): List<NotificationEntry> {
-        val cutoff = System.currentTimeMillis() - RETENTION_MS
-        return readableDatabase.rawQuery(
-            "SELECT id, nkey, pkg, app, title, body, sub, category, post_time, pinned FROM notifications " +
-                "WHERE post_time >= ? OR pinned = 1 ORDER BY post_time DESC",
-            arrayOf(cutoff.toString()),
-        ).use { c -> buildList { while (c.moveToNext()) add(c.toEntry()) } }
+    fun recent(): List<NotificationEntry> = synchronized(readLock) {
+        val db = readableDatabase
+        val cutoff = (System.currentTimeMillis() - RETENTION_MS).toString()
+        val rows = db.rawQuery(
+            "SELECT id, pinned FROM notifications WHERE post_time >= ? OR pinned = 1 ORDER BY post_time DESC, id DESC", arrayOf(cutoff),
+        ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0) to (c.getInt(1) == 1)) } }
+
+        val missing = rows.map { it.first }.filter { it !in known }
+        val columns = "id, nkey, pkg, app, title, body, sub, category, post_time, pinned"
+        missing.chunked(500).forEach { ids ->
+            db.rawQuery("SELECT $columns FROM notifications WHERE id IN (${ids.joinToString(",")})", null).use { c ->
+                while (c.moveToNext()) c.toEntry().let { known[it.id] = it }
+            }
+        }
+        val list = rows.mapNotNull { (id, pinned) ->
+            val e = known[id] ?: return@mapNotNull null
+            if (e.pinned == pinned) e else e.copy(pinned = pinned).also { known[id] = it }
+        }
+        if (known.size > list.size) known.keys.retainAll(list.mapTo(HashSet()) { it.id })
+        list
     }
 
     @Synchronized

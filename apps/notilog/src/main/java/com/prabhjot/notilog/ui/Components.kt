@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +67,7 @@ import android.widget.Toast
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.os.PersistableBundle
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.Delete
@@ -141,7 +143,7 @@ private fun RowActionBar(entry: NotificationEntry, actions: RowActions?) {
             Text("Share")
         }
         OutlinedButton(onClick = {
-            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Notification", text))
+            context.getSystemService(ClipboardManager::class.java).setPrimaryClip(privateClip("Notification", text))
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         }) { Text("Copy") }
         actions?.onMute?.let { mute ->
@@ -164,6 +166,11 @@ private fun RowActionBar(entry: NotificationEntry, actions: RowActions?) {
     }
 }
 
+/** Marked sensitive: Android hides it in the copy preview and keeps it out of keyboard suggestions. */
+fun privateClip(label: String, text: String): ClipData = ClipData.newPlainText(label, text).apply {
+    description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+}
+
 private object AppIcons {
     private val cache = LruCache<String, ImageBitmap>(80)
 
@@ -179,9 +186,9 @@ private object AppIcons {
 @Composable
 fun AppIcon(pkg: String, label: String, size: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val icon by produceState(initialValue = AppIcons.peek(pkg), pkg) {
-        value = withContext(Dispatchers.IO) { AppIcons.load(context, pkg) }
-    }
+    val icon by key(pkg) { produceState(initialValue = AppIcons.peek(pkg)) {
+        if (value == null) value = withContext(Dispatchers.IO) { AppIcons.load(context, pkg) }
+    } }
     val bmp = icon
     if (bmp != null) {
         Image(bitmap = bmp, contentDescription = null, modifier = modifier.size(size))
@@ -249,7 +256,7 @@ fun NotificationRow(
                         )
                     }
                     Text(
-                        text = NotificationSearch.timeLabel(entry.postTime),
+                        text = remember(entry.postTime) { NotificationSearch.timeLabel(entry.postTime) },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

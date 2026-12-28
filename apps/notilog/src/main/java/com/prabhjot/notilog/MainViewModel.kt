@@ -21,7 +21,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -49,10 +50,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val entries: StateFlow<List<NotificationEntry>> =
+    /** Null until the log has been read once, so the screen never flashes "nothing logged". */
+    val entries: StateFlow<List<NotificationEntry>?> =
         combine(store.version, ticker) { _, _ -> }
-            .map { withContext(Dispatchers.IO) { store.recent() } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .conflate() // a burst of notifications is one refresh, not one each
+            .transform { emit(withContext(Dispatchers.IO) { store.recent() }); delay(150) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _listenerEnabled = MutableStateFlow(false)
     val listenerEnabled: StateFlow<Boolean> = _listenerEnabled.asStateFlow()
@@ -65,10 +68,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private var askJob: Job? = null
 
-    private val _recentQuestions = MutableStateFlow(NotificationStore.recentQuestions(app))
+    private val _recentQuestions = MutableStateFlow<List<String>>(emptyList())
     val recentQuestions: StateFlow<List<String>> = _recentQuestions.asStateFlow()
 
-    private val _muted = MutableStateFlow(NotificationStore.mutedApps(app))
+    private val _muted = MutableStateFlow<Set<String>>(emptySet())
     val muted: StateFlow<Set<String>> = _muted.asStateFlow()
 
     fun togglePin(e: NotificationEntry) {
@@ -101,6 +104,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // Read from disk while the first frame is being built, not before it.
+        viewModelScope.launch(Dispatchers.IO) {
+            _muted.value = NotificationStore.mutedApps(app)
+            _recentQuestions.value = NotificationStore.recentQuestions(app)
+            store.recent()
+        }
+    }
+
+    private var aiWanted = false
+
+    /** Gemini Nano is only looked up once the app is on screen; it isn't needed to show the log. */
+    fun warmUpAi() {
+        if (aiWanted) return
+        aiWanted = true
         checkAi()
     }
 
@@ -108,7 +125,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         _listenerEnabled.value = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
         viewModelScope.launch(Dispatchers.IO) { store.prune() }
-        if (_aiStatus.value !is AiStatus.Ready && _aiStatus.value !is AiStatus.Downloading) checkAi()
+        if (aiWanted && _aiStatus.value !is AiStatus.Checking && _aiStatus.value !is AiStatus.Ready && _aiStatus.value !is AiStatus.Downloading) checkAi()
     }
 
     fun clearLog() {

@@ -87,18 +87,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.prabhjot.notilog.AppLock
 import com.prabhjot.notilog.MainViewModel
 import com.prabhjot.notilog.learn.AboutViewModel
 import com.prabhjot.notilog.service.NotificationLoggerService
 
 @Composable
-fun NotiLogApp(vm: MainViewModel, about: AboutViewModel) {
+fun NotiLogApp(vm: MainViewModel, about: AboutViewModel, lock: AppLock) {
     val context = LocalContext.current
-    val entries by vm.entries.collectAsStateWithLifecycle()
+    val log by vm.entries.collectAsStateWithLifecycle()
+    val entries = log ?: emptyList()
+    val lockOn by lock.enabled.collectAsStateWithLifecycle()
+
+    // First the log, then everything it doesn't need: the Ask AI page and the Gemini check.
+    var warm by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(700); warm = true; vm.warmUpAi() }
     val enabled by vm.listenerEnabled.collectAsStateWithLifecycle()
     val aiStatus by vm.aiStatus.collectAsStateWithLifecycle()
     val askState by vm.ask.collectAsStateWithLifecycle()
@@ -183,6 +191,13 @@ fun NotiLogApp(vm: MainViewModel, about: AboutViewModel) {
                                 onClick = { showMenu = false; showMuted = true },
                             )
                             DropdownMenuItem(
+                                text = { Text(if (lockOn) "Turn off app lock" else "Turn on app lock") },
+                                onClick = {
+                                    showMenu = false
+                                    lock.toggle { message -> scope.launch { snackbar.showSnackbar(message) } }
+                                },
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Clear log") },
                                 enabled = entries.isNotEmpty(),
                                 onClick = { showMenu = false; confirmClear = true },
@@ -212,7 +227,7 @@ fun NotiLogApp(vm: MainViewModel, about: AboutViewModel) {
         ) {
             HorizontalPager(
                 state = pager,
-                beyondViewportPageCount = 1,
+                beyondViewportPageCount = if (warm) 1 else 0,
                 modifier = Modifier.fillMaxSize(),
             ) { index ->
                 // iOS-style depth while swiping: the page leaving shrinks and dims slightly.
@@ -230,9 +245,10 @@ fun NotiLogApp(vm: MainViewModel, about: AboutViewModel) {
                 ) {
                     if (index == 0) {
                         LogScreen(
+                            loaded = log != null,
                             entries = entries,
                             enabled = enabled,
-                            isCurrent = pager.currentPage == 0,
+                            isCurrent = pager.currentPage == 0 && !showAbout,
                             actions = actions,
                             onGrantAccess = { openListenerSettings(context) },
                             onOpenAppInfo = { openAppInfo(context) },

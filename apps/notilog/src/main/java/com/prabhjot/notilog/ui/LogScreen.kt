@@ -66,6 +66,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -86,11 +87,38 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.prabhjot.notilog.ai.NotificationSearch
 import com.prabhjot.notilog.data.NotificationEntry
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.max
 
 private data class AppCount(val pkg: String, val label: String, val count: Int)
+
+/** Everything the log list shows, worked out ahead of drawing. */
+private class LogView(
+    val ready: Boolean = false,
+    val savedCount: Int = 0,
+    val topApps: List<AppCount> = emptyList(),
+    val sections: List<Pair<String, List<NotificationEntry>>> = emptyList(),
+)
+
+private fun buildLogView(entries: List<NotificationEntry>, query: String, app: String?, savedOnly: Boolean): LogView {
+    val shown = NotificationSearch.filter(entries, query, app).let { l -> if (savedOnly) l.filter { it.pinned } else l }
+    return LogView(
+        ready = true,
+        savedCount = entries.count { it.pinned },
+        topApps = entries.groupBy { it.pkg }
+            .map { (pkg, list) -> AppCount(pkg, list.first().app, list.size) }
+            .sortedByDescending { it.count }
+            .take(15),
+        sections = when {
+            shown.isEmpty() -> emptyList()
+            savedOnly -> listOf("Saved" to shown)
+            else -> NotificationSearch.byDay(shown)
+        },
+    )
+}
 
 /** Everything a notification row can do; null means "not offered here". */
 class RowActions(
@@ -101,6 +129,7 @@ class RowActions(
 
 @Composable
 fun LogScreen(
+    loaded: Boolean,
     entries: List<NotificationEntry>,
     enabled: Boolean,
     isCurrent: Boolean,
@@ -135,18 +164,9 @@ fun LogScreen(
         intro = false
     }
 
-    val savedCount = remember(entries) { entries.count { it.pinned } }
-    val topApps = remember(entries) {
-        entries.groupBy { it.pkg }
-            .map { (pkg, list) -> AppCount(pkg, list.first().app, list.size) }
-            .sortedByDescending { it.count }
-            .take(15)
-    }
-    val filtered = remember(entries, query, appFilter, savedOnly) {
-        NotificationSearch.filter(entries, query, appFilter).let { l -> if (savedOnly) l.filter { it.pinned } else l }
-    }
-    val sections = remember(filtered) {
-        filtered.groupBy { if (it.pinned && savedOnly) "Saved" else NotificationSearch.dayLabel(it.postTime) }
+    // Counting, filtering and grouping happen off the drawing thread; the last result stays up meanwhile.
+    val view by produceState(LogView(), entries, query, appFilter, savedOnly) {
+        value = withContext(Dispatchers.Default) { buildLogView(entries, query, appFilter, savedOnly) }
     }
 
     LazyColumn(
@@ -158,7 +178,7 @@ fun LogScreen(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         item(key = "status") {
-            StatusCard(enabled, entries, onGrantAccess, onOpenAppInfo)
+            StatusCard(enabled, isCurrent, entries, onGrantAccess, onOpenAppInfo)
             Spacer(Modifier.height(14.dp))
         }
 
@@ -187,17 +207,17 @@ fun LogScreen(
             }
             item(key = "apps") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (savedCount > 0) {
+                    if (view.savedCount > 0) {
                         item(key = "saved") {
                             FilterChip(
                                 selected = savedOnly,
                                 onClick = { savedOnly = !savedOnly },
-                                label = { Text("Saved · $savedCount") },
+                                label = { Text("Saved · ${view.savedCount}") },
                                 leadingIcon = { Icon(Icons.Filled.Star, null, Modifier.size(18.dp)) },
                             )
                         }
                     }
-                    items(topApps, key = { it.pkg }) { app ->
+                    items(view.topApps, key = { it.pkg }) { app ->
                         FilterChip(
                             selected = appFilter == app.pkg,
                             onClick = { appFilter = if (appFilter == app.pkg) null else app.pkg },
@@ -217,7 +237,7 @@ fun LogScreen(
             }
         }
 
-        if (filtered.isEmpty()) {
+        if (loaded && view.ready && view.sections.isEmpty()) {
             item(key = "empty") {
                 EmptyState(
                     when {
@@ -231,7 +251,7 @@ fun LogScreen(
         }
 
         var rowIndex = 0
-        sections.forEach { (day, list) ->
+        view.sections.forEach { (day, list) ->
             item(key = "header_$day") {
                 Text(
                     text = "$day · ${list.size}",
@@ -244,7 +264,7 @@ fun LogScreen(
             }
             val base = rowIndex
             rowIndex += list.size
-            itemsIndexed(list, key = { _, e -> e.id }) { i, e ->
+            itemsIndexed(list, key = { _, e -> e.id }, contentType = { _, _ -> "row" }) { i, e ->
                 val shape = segmentShape(i, list.size)
                 SwipeRow(
                     entry = e,
@@ -340,7 +360,7 @@ private fun SwipeRow(
 }
 
 @Composable
-private fun StatusCard(enabled: Boolean, entries: List<NotificationEntry>, onGrantAccess: () -> Unit, onOpenAppInfo: () -> Unit) {
+private fun StatusCard(enabled: Boolean, onScreen: Boolean, entries: List<NotificationEntry>, onGrantAccess: () -> Unit, onOpenAppInfo: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val container by animateColorAsState(if (enabled) scheme.primaryContainer else scheme.errorContainer, label = "status")
     val onContainer = if (enabled) scheme.onPrimaryContainer else scheme.onErrorContainer
@@ -357,7 +377,7 @@ private fun StatusCard(enabled: Boolean, entries: List<NotificationEntry>, onGra
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             ShapeBadge(
                 icon = if (enabled) Icons.Filled.Notifications else Icons.Filled.Warning,
-                spinning = enabled,
+                spinning = enabled && onScreen,
                 container = if (enabled) scheme.primary else scheme.error,
                 content = if (enabled) scheme.onPrimary else scheme.onError,
             )

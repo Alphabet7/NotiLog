@@ -44,7 +44,7 @@ jobs:
         run: ./gradlew :cobralink:testDebugUnitTest :hudstudio:testDebugUnitTest --continue
 
       - name: Unit tests (NotiLog "About me" rules)
-        run: ./gradlew :notilog:testDebugUnitTest --tests '*RulesTest*'
+        run: ./gradlew :notilog:testDebugUnitTest --tests '*RulesTest*' --tests '*SearchTest*'
 
       - name: Install ffmpeg (for frame sheets)
         run: sudo apt-get install -y -qq ffmpeg > /dev/null
