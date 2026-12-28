@@ -6,6 +6,8 @@ P=com.prabhjot.notilog; L=$P/$P.service.NotificationLoggerService
 ui() { python3 scripts/ui.py "$@"; }
 adb root >/dev/null; sleep 5; adb wait-for-device
 cpu() { adb shell "cat /proc/\$(pidof $P)/stat" | awk '{print ($14+$15)*10}'; }   # ms of processor time used so far
+ui_ms() { adb shell "p=\$(pidof $P); cat /proc/\$p/task/\$p/stat" | awk '{print ($14+$15)*10}'; }   # the app's own drawing thread only
+rebind() { adb shell cmd notification disallow_listener $L; sleep 1; adb shell cmd notification allow_listener $L; sleep 5; }
 frames() { adb shell dumpsys gfxinfo $P | tr -d '\r' | grep -m1 "Total frames rendered" | grep -oE "[0-9]+"; }
 log() { adb shell "sqlite3 /data/data/$P/databases/notilog.db \"$1\"" | tr -d '\r'; }
 
@@ -43,23 +45,24 @@ measure() {
   echo "RESULT $1 cold start ms (median of 12): $(printf '%s\n' "${t[@]}" | sort -n | sed -n 6p)   all: ${t[*]}"
   # Log on screen, nobody touching it, 20 s
   sleep 12; f0=$(frames); c0=$(cpu); sleep 20; echo "RESULT $1 idle 20 s: $(( $(frames) - f0 )) frames drawn, $(( $(cpu) - c0 )) ms of processor"
+  adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 9; echo "RESULT $1 app's own thread, first 9 s: $(ui_ms) ms"
   adb exec-out screencap -p > perfshots/$1.png
   # Scrolling
-  adb shell dumpsys gfxinfo $P reset >/dev/null; c0=$(cpu)
+  adb shell dumpsys gfxinfo $P reset >/dev/null; c0=$(cpu); u0=$(ui_ms)
   for i in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 500 120; sleep 0.7; done
   for i in 1 2 3 4 5 6; do adb shell input swipe 540 600 540 1800 120; sleep 0.7; done
-  echo "RESULT $1 scrolling: $(( $(cpu) - c0 )) ms of processor; $(adb shell dumpsys gfxinfo $P | tr -d '\r' | grep -E "Janky frames:|50th percentile|90th percentile|95th percentile" | sort -u | tr '\n' ';')"
+  echo "RESULT $1 scrolling: $(( $(cpu) - c0 )) ms of processor, $(( $(ui_ms) - u0 )) on the app's own thread; $(adb shell dumpsys gfxinfo $P | tr -d '\r' | grep -E "Janky frames:|50th percentile|90th percentile|95th percentile" | sort -u | tr '\n' ';')"
   # Typing in the filter
   for i in 1 2 3; do adb shell input swipe 540 600 540 1900 80; done; sleep 2
-  ui tap "Filter by app, person or words"; sleep 3; c0=$(cpu)
+  ui tap "Filter by app, person or words"; sleep 9; c0=$(cpu); u0=$(ui_ms)
   for l in k a y a k; do adb shell input text $l; sleep 0.5; done; sleep 1
-  echo "RESULT $1 typing 5 letters: $(( $(cpu) - c0 )) ms of processor"
+  echo "RESULT $1 typing 5 letters: $(( $(cpu) - c0 )) ms of processor, $(( $(ui_ms) - u0 )) on the app's own thread"
   # 100 new notifications while the log is open, then 100 in the background
-  adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 8
+  adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; rebind; sleep 6
   post() { adb shell "for i in \$(seq 1 100); do cmd notification post -t Title\$i $1\$i 'perf body '\$i >/dev/null 2>&1; done"; sleep 4; }
   n0=$(log 'SELECT COUNT(*) FROM notifications'); s0=$(date +%s%N); c0=$(cpu); post a; c1=$(cpu)
   echo "RESULT $1 100 notifications, app open: $(( c1 - c0 )) ms of processor over $(( ($(date +%s%N) - s0)/1000000000 )) s, $(( $(log 'SELECT COUNT(*) FROM notifications') - n0 )) logged"
-  adb shell service call notification 1 >/dev/null 2>&1; adb shell input keyevent KEYCODE_HOME; sleep 8
+  adb shell input keyevent KEYCODE_HOME; sleep 8
   n0=$(log 'SELECT COUNT(*) FROM notifications'); c0=$(cpu); post b; c1=$(cpu)
   echo "RESULT $1 100 notifications, in background: $(( c1 - c0 )) ms of processor, $(( $(log 'SELECT COUNT(*) FROM notifications') - n0 )) logged"
   echo "RESULT $1 memory: $(adb shell dumpsys meminfo $P | tr -d '\r' | grep -m1 "TOTAL PSS" | grep -oE "[0-9]+" | head -1) KB"

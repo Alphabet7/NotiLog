@@ -246,6 +246,13 @@ fun AskScreen(
 @Composable
 private fun AiStatusCard(status: AiStatus, active: Boolean, onDownload: () -> Unit, onRetry: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    // Spins when you arrive on the page, then rests.
+    var lively by remember { mutableStateOf(false) }
+    LaunchedEffect(active) {
+        lively = active
+        delay(5_000)
+        lively = false
+    }
     when (status) {
         AiStatus.Checking -> Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
             LoadingIndicator(Modifier.size(32.dp))
@@ -260,7 +267,7 @@ private fun AiStatusCard(status: AiStatus, active: Boolean, onDownload: () -> Un
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 ShapeBadge(
                     icon = Icons.Filled.Star,
-                    spinning = active, // stands still while the page is off screen
+                    spinning = lively,
                     container = scheme.tertiary,
                     content = scheme.onTertiary,
                     size = 48.dp,

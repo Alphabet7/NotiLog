@@ -369,6 +369,16 @@ private fun StatusCard(enabled: Boolean, onScreen: Boolean, entries: List<Notifi
         entries.count { it.postTime >= cutoff }
     }
 
+    // Comes alive when you open the log and whenever a notification lands, then rests: a badge that
+    // never stops keeps the screen redrawing for as long as the app is open.
+    var lively by remember { mutableStateOf(false) }
+    val newest = entries.firstOrNull()?.id
+    LaunchedEffect(newest, onScreen) {
+        lively = onScreen
+        delay(5_000)
+        lively = false
+    }
+
     Card(
         shape = RoundedCornerShape(32.dp),
         colors = CardDefaults.cardColors(containerColor = container, contentColor = onContainer),
@@ -377,7 +387,7 @@ private fun StatusCard(enabled: Boolean, onScreen: Boolean, entries: List<Notifi
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             ShapeBadge(
                 icon = if (enabled) Icons.Filled.Notifications else Icons.Filled.Warning,
-                spinning = enabled && onScreen,
+                spinning = enabled && lively,
                 container = if (enabled) scheme.primary else scheme.error,
                 content = if (enabled) scheme.onPrimary else scheme.onError,
             )

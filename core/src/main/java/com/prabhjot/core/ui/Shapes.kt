@@ -2,6 +2,9 @@
 
 package com.prabhjot.core.ui
 
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -53,8 +56,12 @@ fun ShapeBadge(
     // Not spinning = no animation running at all.
     val rotation = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(spinning) {
-        if (!spinning) return@LaunchedEffect
         val from = rotation.floatValue
+        if (!spinning) {
+            // Glide to a stop instead of freezing; after that nothing is drawn any more.
+            if (from != 0f) animate(from, from + 14f, animationSpec = tween(1_100, easing = LinearOutSlowInEasing)) { v, _ -> rotation.floatValue = v }
+            return@LaunchedEffect
+        }
         val start = withFrameMillis { it }
         while (true) {
             delay(28)
