@@ -262,14 +262,18 @@ for p in SPACE ROOM GLASS; do
 done
 }
 
-part_long() {
-say "long run"
-quit; open --ef step 0.4; sleep 10
+mash() {
+say "random taps, seed $1"
+quit; open --ef step 0.4; sleep 25
 adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java Heap" | head -5
-adb shell monkey -p $PKG --throttle 250 --pct-touch 40 --pct-motion 35 --pct-pinchzoom 25 -s 42 "${MONKEY:-1200}" 2>&1 | tail -3
+timeout 200 "$ADB" shell monkey -p $PKG --throttle 250 --pct-touch 40 --pct-motion 35 --pct-pinchzoom 25 --ignore-timeouts -s "$1" "${MONKEY:-700}" 2>&1 | grep -vE "Allowing|Sending|^ *//" | tail -8
 sleep 6; adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|Graphics|Native Heap|Java Heap" | head -5
-shot 70-after-monkey; adb shell pidof $PKG >/dev/null || echo "(app not running after monkey: it may have been backed out)"
+adb shell dumpsys activity lastanr-traces 2>/dev/null | grep -m1 -A26 '"main"'
+shot "70-after-monkey-$1"; adb shell pidof $PKG >/dev/null || echo "(app not running after monkey: it may have been backed out)"
 }
+part_long() { mash 42; }
+part_long2() { mash 7; }
+part_long3() { mash 1234; }
 
 # Hand-over pictures at the phone's real size. Slow here, so every frame advances by a fixed 1/30 s and the picture is sharp.
 part_beauty() {
