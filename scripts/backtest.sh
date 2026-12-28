@@ -59,7 +59,7 @@ if need "More" notilog && need "Turn on app lock" notilog; then
   if ui has "Notification log"; then echo "::error::FAIL lock: the log is visible while locked"; fail=1; else echo "PASS lock: nothing from the log on the lock screen"; fi
   adb exec-out screencap -p > failshots/lock.png
   if need "Unlock" notilog; then pin; check $P "NotiLog PIN opens the log" "Notification log"; fi
-  adb shell input keyevent KEYCODE_HOME; sleep 2; start $P; sleep 2
+  adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -n $P/.MainActivity >/dev/null; sleep 4
   check $P "NotiLog quick app switch doesn't ask again" "Notification log"
   if need "More" notilog && need "Turn off app lock" notilog; then pin; fi
   adb shell am force-stop $P; start $P; sleep 5

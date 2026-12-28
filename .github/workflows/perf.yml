@@ -4,6 +4,7 @@ name: Speed test (before and after)
 on:
   push:
     branches: [secure-fast]
+    paths: ["scripts/perf.sh", ".github/workflows/perf.yml", "apps/notilog/src/main/**", "core/**"]
   workflow_dispatch:
     inputs:
       base:
