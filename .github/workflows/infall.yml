@@ -72,7 +72,15 @@ jobs:
       fail-fast: false
       matrix:
         gpu: [host]
-        part: [long, long2, long3]
+        part: [deep, deep2, stalk, wall, big_deep, big_deep2, big_stalk, race, space, fall, hover, other, feed, refused, steer, ring, crash, crashroom, door, film, room, room2, turn, away, long, long2, long3, beauty, tablet, small]
+        include:
+          - part: soft
+            gpu: swiftshader_indirect
+          - { gpu: host, part: shop, edition: shop }
+          - { gpu: host, part: store, edition: store }
+          - { gpu: host, part: page1, edition: shop }
+          - { gpu: host, part: page2, edition: shop }
+          - { gpu: host, part: page3, edition: shop }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
