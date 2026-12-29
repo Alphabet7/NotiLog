@@ -72,4 +72,4 @@ jobs:
           script: |
             bash scripts/logtest.sh before.apk before
             bash scripts/logtest.sh after.apk after
-            [ "${{ inputs.log_only }}" = "true" ] || bash scripts/perf.sh before.apk after.apk
+            [ "${{ inputs.log_only || github.event_name == 'push' }}" = "true" ] || bash scripts/perf.sh before.apk after.apk

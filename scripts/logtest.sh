@@ -6,7 +6,10 @@ adb root >/dev/null; sleep 4; adb wait-for-device
 adb uninstall $P >/dev/null 2>&1; adb install -g "$1" >/dev/null
 adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 3
 adb shell cmd notification allow_listener $L; sleep 6
-echo "bound: $(adb shell dumpsys notification | grep -A8 "Live notification listeners" | grep -c "$P")"
+echo "bound: $(adb shell dumpsys notification | tr -d '\r' | sed -n '/notification listeners/,/^$/p' | grep -c "$P")"
+adb shell cmd notification allow_listener $L; echo "allowed: $(adb shell settings get secure enabled_notification_listeners)"
+adb shell dumpsys notification | tr -d '\r' | grep -n -i "listeners" -A6 | head -60
+adb logcat -d | grep -iE "ManagedServices|NotificationListeners|notilog" | tail -40
 count() { adb shell "sqlite3 /data/data/$P/databases/notilog.db \"SELECT COUNT(*) FROM notifications WHERE body LIKE '%$1%'\"" | tr -d '\r'; }
 cpu() { adb shell "cat /proc/\$(pidof $P)/stat" | awk '{print ($14+$15)*10}'; }
 echo "one: $(adb shell cmd notification post -t Hello one "'single test'")"; sleep 2; echo "logged: $(count single)"
