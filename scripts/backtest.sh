@@ -216,7 +216,7 @@ if need "6S 9500mAh 90C" lipo-remove; then
   back; check $P "LiPo Watch battery scrolled -> top" "Open store"
   back; check $P "LiPo Watch battery -> home after scroll" "Add battery"
 fi
-if need "Add battery" lipo; then sleep 2; check $P "LiPo Watch add dialog opens" "Paste one or more"; hide_kb; back; check $P "LiPo Watch add dialog -> home" "LiPo Watch"; fi
+if need "Add battery" lipo; then sleep 2; check $P "LiPo Watch add dialog opens" "Paste one or more"; back; check $P "LiPo Watch add dialog -> home" "LiPo Watch"; fi
 # Sharing a page from Chrome that's already watched says so instead of adding it twice.
 adb shell "am start -n $P/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://chinahobbyline.com/products/cnhl-racing-series-9500mah-14-8v-4s-90c-lipo-battery-with-ec5-plug?variant=42646870130902'" >/dev/null; sleep 6
 if ui has "already watching"; then echo "PASS LiPo Watch: shared duplicate link is caught"; else echo "::warning::LiPo Watch: shared link not confirmed"; snap "lipo share"; fi
