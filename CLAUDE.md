@@ -120,3 +120,8 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   check the `quota-w-big-*` screenshots), times shown as clock time because widgets don't tick. `UsageHistory` keeps daily use.
   Theme "Claude × Perplexity" (ivory/clay + teal, serif headings) or Material You. Endpoint reference: steipete/CodexBar.
   `--ez demo true` on an emulator seeds sample accounts for CI screenshots.
+- `lipo` (app name "LiPo Watch"): CNHL battery prices. Reads Shopify's `chinahobbyline.com/products/<handle>.js?country=CA`; without
+  `country=CA` a non-Canadian IP gets US variants in USD, so a response with a "US" variant is rejected, never logged. Lowest price per
+  day in SQLite (`Db.kt`, five starter packs), checked every 6 h by WorkManager and on open. `Deal.kt` (pure, unit tested) decides:
+  CAD prices are converted from USD and drift daily, so under 4% is noise, never a sale; the store's compare-at price is only believed
+  until there are 7 days of our own history. One alert per sale. Add by link or Chrome's Share. Coupon codes are not visible in this data.

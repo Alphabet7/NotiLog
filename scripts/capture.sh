@@ -134,6 +134,18 @@ ui tap "Glass" && sleep 3 && shot quota-w-config-glass
 adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 400; sleep 2; shot quota-w-config-2
 adb shell am force-stop $Q
 
+# LiPo Watch: sample history (emulator-only seed) on top of the photos the live check fetched.
+P=com.prabhjot.lipo
+adb install -r -g apps/lipo/build/outputs/apk/release/lipo-release.apk >/dev/null
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity --ez demo true >/dev/null; sleep 7; shot lipo-1-home
+ui tap "6S 9500mAh 90C" && sleep 3 && shot lipo-2-sale
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 2; shot lipo-3-sale-scrolled
+adb shell cmd statusbar expand-notifications; sleep 2; shot lipo-4-alert; adb shell cmd statusbar collapse
+adb shell am force-stop $P; adb shell cmd uimode night yes; adb shell settings put system font_scale 1.3; sleep 3
+adb shell am start -n $P/.MainActivity --ez demo true >/dev/null; sleep 7; shot lipo-5-dark-big-home
+ui tap "4S 8000mAh 120C" && sleep 3 && shot lipo-6-dark-big-detail
+adb shell am force-stop $P; adb shell cmd uimode night no; adb shell settings put system font_scale 1.0; sleep 2
+
 # CobraLink + HUD Studio: every tab, light and dark (layout/design review without a phone).
 for mode in no yes; do
   adb shell cmd uimode night $mode; sleep 2

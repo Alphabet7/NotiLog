@@ -198,6 +198,31 @@ if need "Settings" quota; then sleep 2
   back; check $P "Quota settings -> home" "Usage"; fi
 if adb logcat -d -b crash | grep -q "com.prabhjot.quota"; then echo "::error::FAIL: Quota crashed"; crashlog; fail=1; else echo "PASS: no Quota crash"; fi
 
+# --- LiPo Watch: live prices from the real store, then detail / dialogs / add -> back returns home
+P=com.prabhjot.lipo
+adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb logcat -c; start $P; sleep 15
+adb logcat -d -s LipoWatch:*
+checks=$(adb logcat -d -s LipoWatch:* | grep -c "checked .* CA ")
+if [ "$checks" -ge 5 ]; then echo "PASS LiPo Watch: 5 live Canadian prices"; else echo "::warning::LiPo Watch: only $checks of 5 live prices (store blocking CI, or its format changed)"; fi
+adb exec-out screencap -p > failshots/lipo-live.png
+if need "6S 9500mAh 90C" lipo; then
+  sleep 2; check $P "LiPo Watch battery opens" "Open store"
+  back; check $P "LiPo Watch battery -> home" "Add battery"
+fi
+if need "6S 9500mAh 90C" lipo-remove; then
+  sleep 2; for _ in 1 2 3; do adb shell input swipe 540 1800 540 500 300; sleep 1; done
+  if need "Stop watching" lipo; then sleep 1; check $P "LiPo Watch delete asks first" "Keep it"; back; check $P "LiPo Watch delete dialog -> battery" "Stop watching"; fi
+  back; check $P "LiPo Watch battery scrolled -> top" "Open store"
+  back; check $P "LiPo Watch battery -> home after scroll" "Add battery"
+fi
+if need "Add battery" lipo; then sleep 2; check $P "LiPo Watch add dialog opens" "Paste one or more"; hide_kb; back; check $P "LiPo Watch add dialog -> home" "LiPo Watch"; fi
+# Sharing a page from Chrome that's already watched says so instead of adding it twice.
+adb shell "am start -n $P/.MainActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://chinahobbyline.com/products/cnhl-racing-series-9500mah-14-8v-4s-90c-lipo-battery-with-ec5-plug?variant=42646870130902'" >/dev/null; sleep 6
+if ui has "already watching"; then echo "PASS LiPo Watch: shared duplicate link is caught"; else echo "::warning::LiPo Watch: shared link not confirmed"; snap "lipo share"; fi
+back
+if adb logcat -d -b crash | grep -q "$P"; then echo "::error::FAIL: LiPo Watch crashed"; crashlog; fail=1; else echo "PASS: no LiPo Watch crash"; fi
+
 # --- CobraLink: other tabs go back to Connect (the main screen) instead of exiting
 P=com.prabhjot.cobralink
 for perm in BLUETOOTH_SCAN BLUETOOTH_CONNECT POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$perm 2>/dev/null; done
