@@ -57,7 +57,7 @@ fun HomeScreen(packs: List<Pack>?, busy: Boolean, list: LazyListState, onOpen: (
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = { view.tap(); onAdd() }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Add battery") })
+            ExtendedFloatingActionButton(onClick = { view.tap(); onAdd() }, icon = { Icon(Icons.Filled.Add, "Add battery") }, text = { Text("Add battery") })
         },
     ) { inner ->
         PullToRefreshBox(isRefreshing = busy, onRefresh = { view.tap(); onRefresh() }, modifier = Modifier.fillMaxSize().padding(top = inner.calculateTopPadding())) {

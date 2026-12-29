@@ -17,11 +17,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +53,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 val open = openPack.value?.takeIf { id -> packs == null || packs.orEmpty().any { it.id == id } }
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                // Surface, not Box: it also sets the text color, so text stays readable in dark mode.
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
                     AnimatedContent(
                         targetState = open,
                         transitionSpec = { (fadeIn(Motion.smooth()) + scaleIn(Motion.smooth(), initialScale = 0.96f)) togetherWith fadeOut(Motion.smooth()) },
