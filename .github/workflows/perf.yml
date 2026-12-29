@@ -72,4 +72,6 @@ jobs:
           script: |
             bash scripts/logtest.sh before.apk before
             bash scripts/logtest.sh after.apk after
+            bash scripts/logtest.sh before.apk before2
+            bash scripts/logtest.sh after.apk after2
             [ "${{ inputs.log_only || github.event_name == 'push' }}" = "true" ] || bash scripts/perf.sh before.apk after.apk
