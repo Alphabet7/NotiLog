@@ -56,6 +56,12 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
 ## Apps
 - `notilog`: logs all notifications for a rolling 48h (NotificationListenerService + SQLite), Open button
   fires the original PendingIntent, Ask AI tab uses on-device Gemini Nano (ML Kit GenAI Prompt API).
+  Private: optional app lock (`AppLock`, off by default, in the menu), blank card in the app switcher, `no_copies.xml` keeps the
+  log out of backup AND phone-to-phone transfer, copied text is marked sensitive (`privateClip`).
+  Fast: nothing may animate forever (badges rest after 5 s; `ShapeBadge` draws nothing when not spinning), counting/filtering/
+  grouping runs off the drawing thread (`buildLogView`), `recent()` reads only new rows, WorkManager is set up on first use
+  (`NotiLogApplication`), Ask AI page and Gemini check start after the first frame. `perf.yml` (run by hand on a branch) compares
+  speed with an older ref: `scripts/perf.sh`, and `scripts/logtest.sh` proves logging works (post as shell, not root).
   "About me" (`learn/`, opened from the person icon, OFF by default): learns lasting facts about the owner so Claude/ChatGPT/Gemini
   know him, via ONE small text file he puts in Google Drive with the system file picker (no OAuth, no MCP, no daily summaries: he
   rejected those). Gemma 4 E2B (LiteRT-LM, pinned revision + SHA-256 in `ModelLimits`, 2.5 GB) runs in its own process `:model`.
