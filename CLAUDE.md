@@ -126,5 +126,6 @@ The owner wants finished work, not check-ins: build, push, let CI go green, repo
   CAD prices are converted from USD and drift daily, so under 4% is noise, never a sale; the store's compare-at price is only believed
   until there are 7 days of our own history. One alert per sale. Add by link or Chrome's Share. Coupon codes are not visible in this data.
 - `voltwatch` (app name "Voltwatch"): the owner's preferred CNHL sale watcher; maintain this one over `lipo`. Canadian warehouse only,
-  notifies ONLY on a sale. Reads a Cloudflare Worker feed (source not in this repo). Rebuilt from his APK on 2027-01-01 after the
+  notifies ONLY on a sale. Reads a Cloudflare Worker feed (source in `servers/voltwatch`; weekly
+  history backup on the branch `voltwatch-history`). Rebuilt from his APK on 2027-01-01 after the
   original chat was deleted: read `apps/voltwatch/README.md` before changing anything, and keep its look and alert rules.

@@ -11,7 +11,7 @@ in place), in-app updates, back gesture, status bar icons that stay readable whe
 ## How it works
 1. **Server**: a Cloudflare Worker on the owner's account, `voltwatch-ca-4b72`, checks CNHL once a day, tries cart
    quantities for multi-buy discounts, and keeps the price history.
-   **Its source is NOT in this repo.** It only exists in the Cloudflare dashboard (Workers & Pages). Copy it here when possible.
+   Its source, rebuild steps and history backup are described in `servers/voltwatch/README.md`.
 2. **App**: reads the server's `/v1` feed daily or weekly (JobScheduler, survives a reboot) and on "Sync now".
 
 ### Feed (`GET /v1`), prices in CAD cents

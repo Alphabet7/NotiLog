@@ -1,0 +1,32 @@
+name: Voltwatch history backup
+
+# Saves the Voltwatch server's price history to the branch `voltwatch-history`, so it survives losing the Cloudflare account.
+on:
+  schedule:
+    - cron: "40 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Save the feed
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 --max-time 30 -o /tmp/raw.json https://voltwatch-ca-4b72.prabhjotlidhar.workers.dev/v1
+          jq -e '.currency == "CAD" and (.rows | length) >= 4 and all(.rows[]; (.points | length) > 0)' /tmp/raw.json > /dev/null
+          jq . /tmp/raw.json > /tmp/feed.json
+          jq -r '.rows[] | "\(.id): \(.points | length) days"' /tmp/feed.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin voltwatch-history; then git checkout -B voltwatch-history FETCH_HEAD
+          else git checkout --orphan voltwatch-history; git rm -rfq .; fi
+          cp /tmp/feed.json feed.json
+          git add feed.json
+          git diff --cached --quiet || git commit -m "Price history $(date -u +%F)"
+          git push origin HEAD:voltwatch-history

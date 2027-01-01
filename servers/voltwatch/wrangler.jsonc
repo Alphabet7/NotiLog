@@ -1,0 +1,14 @@
+{
+  // Voltwatch price server. Live at https://voltwatch-ca-4b72.prabhjotlidhar.workers.dev/v1
+  "name": "voltwatch-ca-4b72",
+  "main": "watch.mjs",
+  "workers_dev": true,
+  // ASSUMED: the live value couldn't be read. This is the day the server was created.
+  "compatibility_date": "2026-12-19",
+  // Price history storage, named "Voltwatch-CA-4packs" in Cloudflare. Everything is under one key: "feed".
+  "kv_namespaces": [{ "binding": "HISTORY", "id": "206d6b5476ba4db78c09b3a2b7c3be51" }],
+  // NOT CONFIRMED: the live schedule couldn't be read. Checks have been landing at 11:15 UTC (6:15 a.m. Montreal).
+  // Deploying replaces the live schedule with this list, so compare it with the dashboard
+  // (voltwatch-ca-4b72 > Settings > Trigger events) first. Extra runs are safe: the server skips when it already has a good check.
+  "triggers": { "crons": ["15 11 * * *"] }
+}
