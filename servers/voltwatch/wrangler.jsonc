@@ -7,8 +7,7 @@
   "compatibility_date": "2026-12-19",
   // Price history storage, named "Voltwatch-CA-4packs" in Cloudflare. Everything is under one key: "feed".
   "kv_namespaces": [{ "binding": "HISTORY", "id": "206d6b5476ba4db78c09b3a2b7c3be51" }],
-  // NOT CONFIRMED: the live schedule couldn't be read. Checks have been landing at 11:15 UTC (6:15 a.m. Montreal).
-  // Deploying replaces the live schedule with this list, so compare it with the dashboard
-  // (voltwatch-ca-4b72 > Settings > Trigger events) first. Extra runs are safe: the server skips when it already has a good check.
+  // Checked against the owner's Cloudflare dashboard on 2027-01-01: one trigger, 11:15 UTC (6:15 a.m. Montreal in winter,
+  // 7:15 a.m. in summer), next run the following day. No queues, email triggers, custom domains or routes.
   "triggers": { "crons": ["15 11 * * *"] }
 }
