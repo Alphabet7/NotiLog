@@ -47,7 +47,7 @@ jobs:
         run: ./gradlew :notilog:testDebugUnitTest --tests '*RulesTest*' --tests '*SearchTest*'
 
       - name: Unit tests (LiPo Watch sale rules)
-        run: ./gradlew :lipo:testDebugUnitTest
+        run: ./gradlew :lipo:testDebugUnitTest :voltwatch:testDebugUnitTest
 
       - name: Install ffmpeg (for frame sheets)
         run: sudo apt-get install -y -qq ffmpeg > /dev/null

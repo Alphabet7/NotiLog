@@ -223,6 +223,24 @@ if ui has "already watching"; then echo "PASS LiPo Watch: shared duplicate link 
 back
 if adb logcat -d -b crash | grep -q "$P"; then echo "::error::FAIL: LiPo Watch crashed"; crashlog; fail=1; else echo "PASS: no LiPo Watch crash"; fi
 
+# --- Voltwatch: live feed from the owner's server, sale alert, card -> back closes it -> scrolled -> top
+P=com.prabhjot.voltwatch
+adb shell pm clear $P >/dev/null; adb shell pm grant $P android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb logcat -c; start $P; sleep 10
+adb logcat -d -s Voltwatch:*
+if adb logcat -d -s Voltwatch:* | grep -q "synced 4 packs"; then echo "PASS Voltwatch: 4 live packs"; else echo "::warning::Voltwatch: live feed not read (server down or unreachable from CI)"; fi
+echo "Voltwatch alerts posted: $(adb shell dumpsys notification --noredact | grep -c "pkg=$P")"
+adb exec-out screencap -p > failshots/volt-live.png
+if need "9,500 mAh" volt; then
+  sleep 2; check $P "Voltwatch card opens" "View at CNHL Canada"; adb exec-out screencap -p > failshots/volt-card.png
+  back
+  if ui has "View at CNHL Canada"; then echo "::error::FAIL back: Voltwatch card still open"; fail=1; else check $P "Voltwatch card closes, app stays" "VOLTWATCH"; fi
+fi
+for _ in 1 2 3; do adb shell input swipe 540 1800 540 500 300; sleep 1; done
+adb exec-out screencap -p > failshots/volt-bottom.png
+back; check $P "Voltwatch scrolled -> top" "VOLTWATCH"
+if adb logcat -d -b crash | grep -q "$P"; then echo "::error::FAIL: Voltwatch crashed"; crashlog; fail=1; else echo "PASS: no Voltwatch crash"; fi
+
 # --- CobraLink: other tabs go back to Connect (the main screen) instead of exiting
 P=com.prabhjot.cobralink
 for perm in BLUETOOTH_SCAN BLUETOOTH_CONNECT POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$perm 2>/dev/null; done
